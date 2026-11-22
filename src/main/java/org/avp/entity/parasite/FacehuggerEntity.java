@@ -181,7 +181,7 @@ public class FacehuggerEntity extends Monster
     public static boolean isValidHost(LivingEntity host)
     {
         if (!host.isAlive() || host instanceof FacehuggerEntity || host.getType().is(ModTags.CANNOT_HOST)
-                || host.isBaby() || host.hasData(ModAttachments.EMBRYO) || hasFacehugger(host))
+                || host.isBaby() || host.hasData(ModAttachments.EMBRYO) || host.hasData(ModAttachments.FOOD_COCOON) || hasFacehugger(host))
         {
             return false;
         }

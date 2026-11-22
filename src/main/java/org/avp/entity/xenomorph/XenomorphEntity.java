@@ -93,6 +93,26 @@ public abstract class XenomorphEntity extends Monster
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand)
     {
+        var stack = player.getItemInHand(hand);
+        boolean basic = stack.is(ModItems.BASIC_JELLY.get()) && isHungry();
+        boolean royal = stack.is(ModItems.ROYALJELLY.get()) && matureInto() != null && jelly < maturityJelly();
+        if (basic || royal)
+        {
+            if (!level().isClientSide)
+            {
+                if (basic)
+                {
+                    feed(25);
+                }
+                else
+                {
+                    addJelly(JELLY_PER_ITEM);
+                }
+                stack.consume(1, player);
+                playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.6F, 1.4F);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (bond != null)
         {
             net.minecraft.world.InteractionResult r = bond.interact(player, hand);
@@ -873,6 +893,37 @@ public abstract class XenomorphEntity extends Monster
         this.hunger = Math.max(0, Math.min(MAX_HUNGER, hunger));
     }
 
+    boolean canSeekRoyalJelly()
+    {
+        if (getTarget() != null || isVehicle() || isFounding() || matureInto() == null || jelly >= maturityJelly())
+        {
+            return false;
+        }
+        var home = hive();
+        return home == null || getUUID().equals(home.heir());
+    }
+
+    boolean eatBasicJelly(ItemEntity item)
+    {
+        if (!isHungry() || !item.isAlive() || !item.getItem().is(ModItems.BASIC_JELLY.get()))
+        {
+            return false;
+        }
+        feed(25);
+        eatJellyItem(item);
+        return true;
+    }
+
+    private void eatJellyItem(ItemEntity item)
+    {
+        item.getItem().shrink(1);
+        if (item.getItem().isEmpty())
+        {
+            item.discard();
+        }
+        playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.6F, 1.4F);
+    }
+
     public void feed(int amount)
     {
         hunger = Math.min(MAX_HUNGER, hunger + amount);
@@ -1015,16 +1066,22 @@ public abstract class XenomorphEntity extends Monster
         {
             heal(1.0F);
         }
-        // eat royal jelly it walks over
-        if (tickCount % 5 == 0)
+        if (tickCount % 5 == 0 && (isHungry() || canSeekRoyalJelly()))
         {
+            boolean royal = canSeekRoyalJelly();
             for (ItemEntity item : level().getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(0.6),
-                    e -> e.getItem().is(ModItems.ROYALJELLY.get())))
+                    e -> e.getItem().is(ModItems.BASIC_JELLY.get()) || royal && e.getItem().is(ModItems.ROYALJELLY.get())))
             {
-                jelly += item.getItem().getCount() * JELLY_PER_ITEM;
-                feed(10 * item.getItem().getCount());
-                playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.6F, 1.4F);
-                item.discard();
+                if (eatBasicJelly(item))
+                {
+                    break;
+                }
+                if (royal && item.getItem().is(ModItems.ROYALJELLY.get()))
+                {
+                    addJelly(JELLY_PER_ITEM);
+                    eatJellyItem(item);
+                    break;
+                }
             }
         }
         // hunger: drains slowly; a full Xenomorph stops chasing animals (but still fights back)
@@ -1343,7 +1400,7 @@ public abstract class XenomorphEntity extends Monster
         @Override
         public boolean canUse()
         {
-            if (xeno.getTarget() != null || xeno.matureInto() == null || xeno.tickCount % 10 >= 2)
+            if (!xeno.canSeekRoyalJelly() || xeno.tickCount % 10 >= 2)
             {
                 return false;
             }
@@ -1356,7 +1413,7 @@ public abstract class XenomorphEntity extends Monster
         @Override
         public boolean canContinueToUse()
         {
-            return target != null && target.isAlive() && !xeno.getNavigation().isDone();
+            return target != null && target.isAlive() && xeno.canSeekRoyalJelly() && !xeno.getNavigation().isDone();
         }
 
         @Override

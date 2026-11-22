@@ -83,31 +83,35 @@ public final class EmbryoEvents
             return;
         }
         String kind = host.hasData(ModAttachments.EMBRYO) ? host.getData(ModAttachments.EMBRYO).kind() : EmbryoKinds.STANDARD;
+        // Leave gestation intact if the game cannot create or add the offspring yet.
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(EmbryoKinds.burster(kind))
+                .or(() -> BuiltInRegistries.ENTITY_TYPE.getOptional(CHESTBURSTER)).orElse(null);
+        if (type == null)
+        {
+            return;
+        }
+        Entity burster = type.create(level, null, host.blockPosition(), MobSpawnType.BREEDING, false, false);
+        if (burster == null)
+        {
+            return;
+        }
+        burster.moveTo(host.getX(), host.getY() + host.getBbHeight() * 0.5, host.getZ(), host.getYRot(), 0);
+        if (burster instanceof org.avp.entity.xenomorph.ChestbursterEntity chestburster)
+        {
+            chestburster.setAdult(EmbryoKinds.adult(kind));
+        }
+        if (hive != null && burster instanceof org.avp.entity.xenomorph.XenomorphEntity xeno)
+        {
+            xeno.setHiveId(hive.id());
+        }
+        if (!level.addFreshEntity(burster))
+        {
+            return;
+        }
         host.removeData(ModAttachments.EMBRYO);
         level.playSound(null, host.blockPosition(), ModSounds.CHESTBURSTER_BURST.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
                 host.getX(), host.getY() + host.getBbHeight() * 0.6, host.getZ(), 60, 0.25, 0.25, 0.25, 0.2);
-
-        // the host's DNA decides what climbs out (EmbryoKinds)
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(EmbryoKinds.burster(kind))
-                .or(() -> BuiltInRegistries.ENTITY_TYPE.getOptional(CHESTBURSTER)).orElse(null);
-        if (type != null)
-        {
-            Entity burster = type.create(level, null, host.blockPosition(), MobSpawnType.BREEDING, false, false);
-            if (burster != null)
-            {
-                burster.moveTo(host.getX(), host.getY() + host.getBbHeight() * 0.5, host.getZ(), host.getYRot(), 0);
-                if (burster instanceof org.avp.entity.xenomorph.ChestbursterEntity chestburster)
-                {
-                    chestburster.setAdult(EmbryoKinds.adult(kind));
-                    if (hive != null)
-                    {
-                        chestburster.setHiveId(hive.id());
-                    }
-                }
-                level.addFreshEntity(burster);
-            }
-        }
         host.hurt(ModDamageTypes.of(level, ModDamageTypes.CHESTBURSTER), Float.MAX_VALUE);
     }
 

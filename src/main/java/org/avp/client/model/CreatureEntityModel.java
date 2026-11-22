@@ -106,15 +106,26 @@ public class CreatureEntityModel<T extends Mob> extends AvpEntityModel<T, Genera
         float walkOpposite = -walk;
         float attack = entity.getAttackAnim(age - entity.tickCount);
         float flap = Mth.sin(age * 0.6F) * 0.7F;
+        float tailSwing = Mth.sin(age * 0.08F) * 0.12F * (1F + swingAmount);
         if (model instanceof MatriarchModel queen)
         {
-            float pulse = Mth.sin(age * 0.11F);
-            queen.sack2.yScale *= 1F + 0.025F * pulse;
-            queen.sack3.yScale *= 1F + 0.035F * Mth.sin(age * 0.11F - 0.7F);
-            queen.sack4.yScale *= 1F + 0.025F * Mth.sin(age * 0.11F - 1.4F);
+            queen.tailRig.yRot += tailSwing;
+            for (int i = 0; i < queen.sac.size(); i++)
+            {
+                ModelPart segment = queen.sac.get(i);
+                float pulse = Mth.sin(age * 0.14F - i * 0.8F) * Mth.sin(i * Mth.PI / queen.sac.size());
+                segment.xScale *= 1F + pulse * 0.12F;
+                segment.yScale *= 1F + pulse * 0.16F;
+            }
+            float mouth = 1F + Mth.sin(age * 0.14F - 5.6F) * 0.12F;
+            queen.ovipositor.xScale *= mouth;
+            queen.ovipositor.yScale *= mouth;
         }
-        alignWarriorTail();
-        swingTail(Mth.sin(age * 0.08F) * 0.12F * (1F + swingAmount));
+        else
+        {
+            alignWarriorTail();
+            swingTail(tailSwing);
+        }
         for (Animated a : animated)
         {
             ModelPart p = a.part;

@@ -48,6 +48,7 @@ public final class ModItems
     public static final DeferredItem<Item> INGOT_ALUMINUM = simple("ingot_aluminum", Tab.CRAFTING, 64);
     public static final DeferredItem<Item> INGOT_COPPER = simple("ingot_copper", Tab.CRAFTING, 64);
     public static final DeferredItem<Item> POLYCARBONATE = simple("polycarbonate", Tab.CRAFTING, 64);
+    public static final DeferredItem<Item> BASIC_JELLY = simple("basic_jelly", Tab.MAIN, 64);
     public static final DeferredItem<Item> ROYALJELLY = simple("royaljelly", Tab.MAIN, 64);
     public static final DeferredItem<Item> BLACKGOO_ITEM = simple("blackgoo_item", Tab.MAIN, 64);
     public static final DeferredItem<Item> PHIAL_GOO = ITEMS.register("phial_goo", () -> new org.avp.fluid.PhialItem(true, new Item.Properties()));

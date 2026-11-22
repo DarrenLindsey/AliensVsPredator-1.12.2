@@ -37,6 +37,7 @@ public class Hive
     private State state;
     private final HiveWork work = new HiveWork();
     private final java.util.Set<UUID> population = new java.util.HashSet<>();
+    private int foodCaptureRotation;
     private int resin;
     private boolean coreBlockPlaced;
     private long nextCorePlacement;
@@ -447,6 +448,18 @@ public class Hive
         return population() < HiveData.populationCap();
     }
 
+    /** For eligible new brood hosts. Full hives use surplus captures for food. */
+    public boolean routeCaptureToFood(ServerLevel level)
+    {
+        if (!hasPopulationRoom())
+        {
+            return true;
+        }
+        foodCaptureRotation = (foodCaptureRotation + 1) % 4;
+        HiveData.get(level).changed();
+        return foodCaptureRotation == 0;
+    }
+
     boolean addMember(UUID member)
     {
         return population.add(member);
@@ -489,6 +502,7 @@ public class Hive
         var members = new net.minecraft.nbt.ListTag();
         population.forEach(member -> members.add(NbtUtils.createUUID(member)));
         tag.put("Population", members);
+        tag.putInt("FoodCaptureRotation", foodCaptureRotation);
         net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
         rooms.forEach(r -> list.add(r.save()));
         tag.put("Rooms", list);
@@ -516,6 +530,7 @@ public class Hive
         hive.heir = tag.hasUUID("Heir") ? tag.getUUID("Heir") : null;
         hive.digger = tag.hasUUID("Digger") ? tag.getUUID("Digger") : null;
         hive.dug = tag.getInt("Dug");
+        hive.foodCaptureRotation = Math.floorMod(tag.getInt("FoodCaptureRotation"), 4);
         for (var member : tag.getList("Population", net.minecraft.nbt.Tag.TAG_INT_ARRAY))
         {
             if (member instanceof net.minecraft.nbt.IntArrayTag uuid && uuid.size() == 4)

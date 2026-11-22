@@ -718,7 +718,7 @@ public final class HiveGoals
                 {
                     if (arrived)
                     {
-                        cocoon(level, host, site);
+                        cocoon(level, hive, host, site);
                         clearSite();
                     }
                     else if (drone.tickCount % 20 == 0)
@@ -728,7 +728,9 @@ public final class HiveGoals
                     return;
                 }
             }
-            boolean isHost = org.avp.entity.parasite.FacehuggerEntity.isValidHost(host) || host instanceof net.minecraft.world.entity.player.Player;
+            boolean isHost = host instanceof net.minecraft.world.entity.player.Player || host.hasData(ModAttachments.EMBRYO)
+                    || org.avp.entity.parasite.FacehuggerEntity.isValidHost(host)
+                            && (hive.hasPopulationRoom() || !AvpConfig.server(AvpConfig.SERVER.hiveLarder));
             boolean feedQueen = !isHost && hive.queen() != null && drone.level() instanceof ServerLevel server
                     && server.getEntity(hive.queen()) instanceof AdultXenomorphEntity queen && queen.isAlive() && queen.isHungry();
             org.avp.world.hive.Room.Type roomType = isHost ? org.avp.world.hive.Room.Type.HATCHERY
@@ -838,7 +840,7 @@ public final class HiveGoals
         }
 
         /** Puts the host against the chosen wall and seals it in. */
-        private void cocoon(ServerLevel level, net.minecraft.world.entity.LivingEntity host, WallSite site)
+        private void cocoon(ServerLevel level, Hive hive, net.minecraft.world.entity.LivingEntity host, WallSite site)
         {
             BlockPos spot = site.floor();
             Direction wall = site.wall();
@@ -856,6 +858,13 @@ public final class HiveGoals
             }
             host.setData(ModAttachments.COCOONED, 0);
             host.setData(ModAttachments.COCOON_POS, spot);
+            if (host instanceof Mob && !host.hasData(ModAttachments.EMBRYO)
+                    && host.getPassengers().stream().noneMatch(org.avp.entity.parasite.FacehuggerEntity.class::isInstance)
+                    && AvpConfig.server(AvpConfig.SERVER.hiveLarder)
+                    && (!org.avp.entity.parasite.FacehuggerEntity.isValidHost(host) || hive.routeCaptureToFood(level)))
+            {
+                host.setData(ModAttachments.FOOD_COCOON, true);
+            }
             CocoonEvents.syncWrap(host);
             if (host instanceof Mob mob)
             {
@@ -1785,6 +1794,8 @@ public final class HiveGoals
         private final XenomorphEntity xeno;
         @Nullable
         private net.minecraft.world.entity.LivingEntity food;
+        @Nullable
+        private net.minecraft.world.entity.item.ItemEntity jelly;
         private int biteCooldown;
 
         public FeedFromLarderGoal(XenomorphEntity xeno)
@@ -1796,7 +1807,8 @@ public final class HiveGoals
         public static boolean isFood(net.minecraft.world.entity.LivingEntity e)
         {
             return e.isAlive() && e.hasData(ModAttachments.COCOONED) && !(e instanceof net.minecraft.world.entity.player.Player)
-                    && !e.hasData(ModAttachments.EMBRYO) && !org.avp.entity.parasite.FacehuggerEntity.isValidHost(e);
+                    && !e.hasData(ModAttachments.EMBRYO) && !e.hasData(ModAttachments.FOOD_COCOON)
+                    && !org.avp.entity.parasite.FacehuggerEntity.isValidHost(e);
         }
 
         @Override
@@ -1809,6 +1821,14 @@ public final class HiveGoals
                 return false;
             }
             Hive hive = xeno.hive();
+            jelly = xeno.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    xeno.getBoundingBox().inflate(24), e -> e.getItem().is(org.avp.registry.ModItems.BASIC_JELLY.get())
+                            && (!xeno.isQueen() || WarriorHiveGoals.inRoyalChamber(hive, e.blockPosition())))
+                    .stream().min(java.util.Comparator.comparingDouble(xeno::distanceToSqr)).orElse(null);
+            if (jelly != null)
+            {
+                return true;
+            }
             food = xeno.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, xeno.getBoundingBox().inflate(24),
                     e -> isFood(e) && (!xeno.isQueen() || hive != null && WarriorHiveGoals.inRoyalChamber(hive, e.blockPosition())))
                     .stream().min(java.util.Comparator.comparingDouble(xeno::distanceToSqr)).orElse(null);
@@ -1818,7 +1838,8 @@ public final class HiveGoals
         @Override
         public boolean canContinueToUse()
         {
-            return food != null && food.isAlive() && xeno.getTarget() == null && xeno.isHungry();
+            return xeno.getTarget() == null && xeno.isHungry()
+                    && (jelly != null ? jelly.isAlive() && !jelly.getItem().isEmpty() : food != null && isFood(food));
         }
 
         @Override
@@ -1831,6 +1852,24 @@ public final class HiveGoals
         @Override
         public void tick()
         {
+            if (jelly != null)
+            {
+                if (xeno.distanceToSqr(jelly) <= 2.25)
+                {
+                    xeno.getNavigation().stop();
+                    if (biteCooldown <= 0)
+                    {
+                        xeno.eatBasicJelly(jelly);
+                        biteCooldown = 10;
+                    }
+                    biteCooldown -= 2;
+                }
+                else if (xeno.tickCount % 20 < 2)
+                {
+                    xeno.navigateTo(jelly, 0.8);
+                }
+                return;
+            }
             if (food == null)
             {
                 return;
@@ -1858,6 +1897,7 @@ public final class HiveGoals
         public void stop()
         {
             food = null;
+            jelly = null;
         }
     }
 

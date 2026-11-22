@@ -25,6 +25,10 @@ public final class ModAttachments
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> COCOONED = ATTACHMENTS.register("cocooned",
             () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
 
+    /** This cocoon is processing food rather than holding a brood host. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> FOOD_COCOON = ATTACHMENTS.register("food_cocoon",
+            () -> AttachmentType.builder(() -> false).serialize(com.mojang.serialization.Codec.BOOL).build());
+
     /** Transient reservation while a drone hunts a live capture. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PreyCapture>> PREY_CAPTURE = ATTACHMENTS.register("prey_capture",
             () -> AttachmentType.builder(() -> new PreyCapture(new java.util.UUID(0, 0), 0)).build());

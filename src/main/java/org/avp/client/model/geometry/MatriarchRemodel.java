@@ -59,21 +59,29 @@ final class MatriarchRemodel
 
     static void addEggSac(PartDefinition root)
     {
-        sacSegment(root, 0, 0, 192, 6, 6, 9, -3F, 14F, -0.32F);
-        sacSegment(root, 1, 34, 192, 9, 8, 11, 0F, 20F, -0.16F);
-        sacSegment(root, 2, 78, 192, 13, 10, 13, 2F, 28F, -0.08F);
-        sacSegment(root, 3, 136, 192, 16, 12, 14, 4F, 37F, -0.04F);
-        sacSegment(root, 4, 0, 222, 14, 11, 12, 6F, 47F, 0.04F);
-        sacSegment(root, 5, 55, 222, 11, 8, 10, 7F, 55F, 0.10F);
-        sacSegment(root, 6, 100, 222, 8, 6, 8, 7.5F, 62F, 0.16F);
-        sacSegment(root, 7, 136, 222, 5, 4, 6, 8F, 67F, 0.22F);
+        sacSegment(root, 0, 0, 192, 7, 7, 10, -2F, 13F, -0.28F);
+        sacSegment(root, 1, 36, 192, 12, 10, 12, 1F, 20F, -0.18F);
+        sacSegment(root, 2, 90, 192, 18, 14, 15, 4F, 29F, -0.12F);
+        sacSegment(root, 3, 156, 192, 23, 18, 17, 7F, 41F, -0.05F);
+        sacSegment(root, 4, 0, 222, 24, 18, 17, 9F, 54F, 0.02F);
+        sacSegment(root, 5, 86, 222, 20, 15, 15, 11F, 67F, 0.08F);
+        sacSegment(root, 6, 160, 222, 15, 12, 12, 12F, 78F, 0.11F);
+        PartDefinition outlet = sacSegment(root, 7, 216, 223, 11, 9, 8, 13F, 86F, 0.15F);
+        outlet.addOrReplaceChild("ovipositor", CubeListBuilder.create()
+                .texOffs(184, 155).addBox(-4.5F, -4.5F, 0F, 9F, 2F, 5F)
+                .texOffs(184, 155).addBox(-4.5F, 2.5F, 0F, 9F, 2F, 5F)
+                .texOffs(220, 155).addBox(-4.5F, -2.5F, 0F, 2F, 5F, 5F)
+                .texOffs(220, 155).addBox(2.5F, -2.5F, 0F, 2F, 5F, 5F)
+                .texOffs(217, 236).addBox(-2.5F, -2.5F, 1F, 5F, 5F, 1F),
+                PartPose.offset(0F, 0F, 5F));
     }
 
-    private static void sacSegment(PartDefinition root, int segment, int u, int v, int width, int height, int depth,
+    private static PartDefinition sacSegment(PartDefinition root, int segment, int u, int v, int width, int height, int depth,
             float y, float z, float pitch)
     {
-        root.addOrReplaceChild("sack" + segment, CubeListBuilder.create().texOffs(u, v)
-                .addBox(-width / 2F, -height / 2F, -2F, width, height, depth),
+        return root.addOrReplaceChild("sack" + segment, CubeListBuilder.create()
+                .texOffs(u, v).addBox(-width / 2F, -height * 0.32F, -2F, width, height * 0.64F, depth)
+                .texOffs(u, v).addBox(-width * 0.37F, -height / 2F, -2F, width * 0.74F, height, depth),
                 PartPose.offsetAndRotation(0, y, z, pitch, 0, 0));
     }
 }

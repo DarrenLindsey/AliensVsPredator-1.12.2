@@ -39,6 +39,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = AliensVsPredator.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public final class CocoonEvents
 {
+    private static final int FOOD_PROCESS_TICKS = 1_200;
+
     /** Last sneak state of each cocooned player (a press = sneak going down). */
     private static final java.util.Map<Player, Boolean> SNEAKING = new java.util.WeakHashMap<>();
 
@@ -99,6 +101,21 @@ public final class CocoonEvents
         if (host.getRandom().nextInt(4) == 0)
         {
             level.sendParticles(ParticleTypes.DRIPPING_OBSIDIAN_TEAR, host.getX(), host.getY() + host.getBbHeight(), host.getZ(), 1, 0.2, 0.1, 0.2, 0);
+        }
+        if (host instanceof Mob && host.hasData(ModAttachments.FOOD_COCOON) && !host.hasData(ModAttachments.EMBRYO))
+        {
+            if (age >= FOOD_PROCESS_TICKS)
+            {
+                var jelly = new net.minecraft.world.item.ItemStack(org.avp.registry.ModItems.BASIC_JELLY.get(),
+                        Math.clamp(net.minecraft.util.Mth.ceil(host.getMaxHealth() / 10F), 1, 4));
+                if (host.spawnAtLocation(jelly) != null)
+                {
+                    level.sendParticles(ParticleTypes.ITEM_SLIME, host.getX(), host.getY() + 0.5, host.getZ(), 20, 0.2, 0.3, 0.2, 0.04);
+                    level.playSound(null, host.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.HOSTILE, 0.7F, 0.7F);
+                    host.discard();
+                }
+            }
+            return;
         }
         if (host instanceof Mob && AvpConfig.server(AvpConfig.SERVER.eggmorphing) && age >= AvpConfig.server(AvpConfig.SERVER.eggmorphTicks)
                 && !host.hasData(ModAttachments.EMBRYO) && org.avp.entity.parasite.FacehuggerEntity.isValidHost(host))
@@ -171,6 +188,7 @@ public final class CocoonEvents
     {
         host.removeData(ModAttachments.COCOONED);
         host.removeData(ModAttachments.COCOON_POS);
+        host.removeData(ModAttachments.FOOD_COCOON);
         syncWrap(host);
         host.removeData(ModAttachments.STRUGGLE);
         if (host instanceof Mob mob)

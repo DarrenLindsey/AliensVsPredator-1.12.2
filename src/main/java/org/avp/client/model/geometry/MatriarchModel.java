@@ -44,6 +44,7 @@ public class MatriarchModel implements GeneratedModel
     public final ModelPart rArm1;
     public final ModelPart rHand;
     public final ModelPart rClaw;
+    public final ModelPart tailRig;
     public final ModelPart tail0;
     public final ModelPart tail1;
     public final ModelPart tail2;
@@ -99,6 +100,8 @@ public class MatriarchModel implements GeneratedModel
     public final ModelPart sack4;
     public final ModelPart sack5;
     public final ModelPart sack6;
+    public final ModelPart ovipositor;
+    public final java.util.List<ModelPart> sac;
 
     public MatriarchModel(ModelPart root)
     {
@@ -139,17 +142,18 @@ public class MatriarchModel implements GeneratedModel
         this.parts.put("rHand", this.rHand);
         this.rClaw = root.getChild("rClaw");
         this.parts.put("rClaw", this.rClaw);
-        this.tail0 = root.getChild("tail0");
+        this.tailRig = root.getChild("tailRig");
+        this.tail0 = tailRig.getChild("tail0");
         this.parts.put("tail0", this.tail0);
-        this.tail1 = root.getChild("tail1");
+        this.tail1 = tailRig.getChild("tail1");
         this.parts.put("tail1", this.tail1);
-        this.tail2 = root.getChild("tail2");
+        this.tail2 = tailRig.getChild("tail2");
         this.parts.put("tail2", this.tail2);
-        this.tail3 = root.getChild("tail3");
+        this.tail3 = tailRig.getChild("tail3");
         this.parts.put("tail3", this.tail3);
-        this.tail4 = root.getChild("tail4");
+        this.tail4 = tailRig.getChild("tail4");
         this.parts.put("tail4", this.tail4);
-        this.tailStabber = root.getChild("tailStabber");
+        this.tailStabber = tailRig.getChild("tailStabber");
         this.parts.put("tailStabber", this.tailStabber);
         this.bStabber0 = root.getChild("bStabber0");
         this.parts.put("bStabber0", this.bStabber0);
@@ -167,15 +171,15 @@ public class MatriarchModel implements GeneratedModel
         this.parts.put("bSpines0", this.bSpines0);
         this.bSpines1 = root.getChild("bSpines1");
         this.parts.put("bSpines1", this.bSpines1);
-        this.bSpines2 = root.getChild("bSpines2");
+        this.bSpines2 = tailRig.getChild("bSpines2");
         this.parts.put("bSpines2", this.bSpines2);
-        this.bSpines3 = root.getChild("bSpines3");
+        this.bSpines3 = tailRig.getChild("bSpines3");
         this.parts.put("bSpines3", this.bSpines3);
-        this.bSpines4 = root.getChild("bSpines4");
+        this.bSpines4 = tailRig.getChild("bSpines4");
         this.parts.put("bSpines4", this.bSpines4);
-        this.bSpines5 = root.getChild("bSpines5");
+        this.bSpines5 = tailRig.getChild("bSpines5");
         this.parts.put("bSpines5", this.bSpines5);
-        this.bSpines6 = root.getChild("bSpines6");
+        this.bSpines6 = tailRig.getChild("bSpines6");
         this.parts.put("bSpines6", this.bSpines6);
         this.lArmMini0 = root.getChild("lArmMini0");
         this.parts.put("lArmMini0", this.lArmMini0);
@@ -249,6 +253,8 @@ public class MatriarchModel implements GeneratedModel
         this.parts.put("sack5", this.sack5);
         this.sack6 = root.getChild("sack6");
         this.parts.put("sack6", this.sack6);
+        this.ovipositor = sack7.getChild("ovipositor");
+        this.sac = java.util.List.of(sack0, sack1, sack2, sack3, sack4, sack5, sack6, sack7);
     }
 
     @Override
@@ -321,24 +327,27 @@ public class MatriarchModel implements GeneratedModel
         PartDefinition p_rClaw = root.addOrReplaceChild("rClaw",
                 CubeListBuilder.create().texOffs(204, 23).addBox(-1.0F, 10.5F, -16.5F, 3.0F, 0.0F, 6.0F),
                 PartPose.offsetAndRotation(-4.5F, -8.0F, 1.0F, 0.3665191F, 0.0F, 0.2443461F));
-        PartDefinition p_tail0 = root.addOrReplaceChild("tail0",
+        PartDefinition tail = root.addOrReplaceChild("tailRig", CubeListBuilder.create()
+                .texOffs(176, 151).addBox(-3.2F, -2.7F, -4F, 6.4F, 5.4F, 5F),
+                PartPose.offset(0F, -3.5F, 16.5F));
+        tail.addOrReplaceChild("tail0",
                 CubeListBuilder.create().texOffs(175, 47).addBox(-2.5F, -2.5F, 0.0F, 5.0F, 5.0F, 11.0F),
-                PartPose.offsetAndRotation(0.0F, -3.5F, 16.5F, -0.2792527F, 0.0F, 0.0F));
-        PartDefinition p_tail1 = root.addOrReplaceChild("tail1",
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.2792527F, 0.0F, 0.0F));
+        tail.addOrReplaceChild("tail1",
                 CubeListBuilder.create().texOffs(144, 47).addBox(-2.0F, -3.5F, 8.0F, 4.0F, 4.0F, 11.0F),
-                PartPose.offsetAndRotation(0.0F, -0.5F, 18.5F, -0.2268928F, 0.0F, 0.0F));
-        PartDefinition p_tail2 = root.addOrReplaceChild("tail2",
+                PartPose.offsetAndRotation(0.0F, 3.0F, 2.0F, -0.2268928F, 0.0F, 0.0F));
+        tail.addOrReplaceChild("tail2",
                 CubeListBuilder.create().texOffs(115, 47).addBox(-1.5F, 1.5F, 18.0F, 3.0F, 3.0F, 11.0F),
-                PartPose.offsetAndRotation(0.0F, -2.5F, 19.5F, -0.122173F, 0.0F, 0.0F));
-        PartDefinition p_tail3 = root.addOrReplaceChild("tail3",
+                PartPose.offsetAndRotation(0.0F, 1.0F, 3.0F, -0.122173F, 0.0F, 0.0F));
+        tail.addOrReplaceChild("tail3",
                 CubeListBuilder.create().texOffs(88, 47).addBox(-1.0F, 2.0F, 28.0F, 2.0F, 2.0F, 11.0F),
-                PartPose.offsetAndRotation(0.0F, -0.5F, 18.5F, -0.0523599F, 0.0F, 0.0F));
-        PartDefinition p_tail4 = root.addOrReplaceChild("tail4",
+                PartPose.offsetAndRotation(0.0F, 3.0F, 2.0F, -0.0523599F, 0.0F, 0.0F));
+        tail.addOrReplaceChild("tail4",
                 CubeListBuilder.create().texOffs(63, 47).addBox(-0.5F, 5.5F, 38.0F, 1.0F, 1.0F, 11.0F),
-                PartPose.offsetAndRotation(0.0F, -0.5F, 18.5F, 0.0349066F, 0.0F, 0.0F));
-        PartDefinition p_tailStabber = root.addOrReplaceChild("tailStabber",
+                PartPose.offsetAndRotation(0.0F, 3.0F, 2.0F, 0.0349066F, 0.0F, 0.0F));
+        tail.addOrReplaceChild("tailStabber",
                 CubeListBuilder.create().texOffs(211, 0).addBox(-2.0F, 6.0F, 48.0F, 4.0F, 0.0F, 12.0F),
-                PartPose.offsetAndRotation(0.0F, -0.5F, 18.5F, 0.0349066F, 0.0F, 0.0F));
+                PartPose.offsetAndRotation(0.0F, 3.0F, 2.0F, 0.0349066F, 0.0F, 0.0F));
         PartDefinition p_bStabber0 = root.addOrReplaceChild("bStabber0",
                 CubeListBuilder.create().texOffs(249, 22).addBox(0.0F, -14.0F, 0.0F, 3.0F, 14.0F, 0.0F),
                 PartPose.offsetAndRotation(2.0F, -8.3F, 14.0F, 0.3665191F, -2.007129F, 0.7504916F));
@@ -363,21 +372,21 @@ public class MatriarchModel implements GeneratedModel
         PartDefinition p_bSpines1 = root.addOrReplaceChild("bSpines1",
                 CubeListBuilder.create().texOffs(185, 23).addBox(0.0F, -13.0F, 6.0F, 0.0F, 6.0F, 12.0F),
                 PartPose.offsetAndRotation(0.0F, -5.0F, 0.0F, -0.3141593F, 0.0F, 0.0F));
-        PartDefinition p_bSpines2 = root.addOrReplaceChild("bSpines2",
+        tail.addOrReplaceChild("bSpines2",
                 CubeListBuilder.create().texOffs(162, 24).addBox(-1.0F, -21.0F, 12.0F, 0.0F, 5.0F, 11.0F),
-                PartPose.offsetAndRotation(1.0F, 7.0F, 0.0F, -0.3141593F, 0.0F, 0.0F));
-        PartDefinition p_bSpines3 = root.addOrReplaceChild("bSpines3",
+                PartPose.offsetAndRotation(1.0F, 10.5F, -16.5F, -0.3141593F, 0.0F, 0.0F));
+        tail.addOrReplaceChild("bSpines3",
                 CubeListBuilder.create().texOffs(139, 24).addBox(-1.0F, -17.8F, 25.0F, 0.0F, 5.0F, 11.0F),
-                PartPose.offsetAndRotation(1.0F, 7.0F, 0.0F, -0.2268928F, 0.0F, 0.0F));
-        PartDefinition p_bSpines4 = root.addOrReplaceChild("bSpines4",
+                PartPose.offsetAndRotation(1.0F, 10.5F, -16.5F, -0.2268928F, 0.0F, 0.0F));
+        tail.addOrReplaceChild("bSpines4",
                 CubeListBuilder.create().texOffs(118, 25).addBox(-1.0F, -13.8F, 37.4F, 0.0F, 4.0F, 10.0F),
-                PartPose.offsetAndRotation(1.0F, 7.0F, 0.0F, -0.1396263F, 0.0F, 0.0F));
-        PartDefinition p_bSpines5 = root.addOrReplaceChild("bSpines5",
+                PartPose.offsetAndRotation(1.0F, 10.5F, -16.5F, -0.1396263F, 0.0F, 0.0F));
+        tail.addOrReplaceChild("bSpines5",
                 CubeListBuilder.create().texOffs(97, 25).addBox(-1.0F, -12.2F, 47.8F, 0.0F, 3.0F, 10.0F),
-                PartPose.offsetAndRotation(1.0F, 7.0F, 0.0F, -0.1047198F, 0.0F, 0.0F));
-        PartDefinition p_bSpines6 = root.addOrReplaceChild("bSpines6",
+                PartPose.offsetAndRotation(1.0F, 10.5F, -16.5F, -0.1047198F, 0.0F, 0.0F));
+        tail.addOrReplaceChild("bSpines6",
                 CubeListBuilder.create().texOffs(74, 24).addBox(-1.0F, -3.2F, 57.0F, 0.0F, 2.0F, 11.0F),
-                PartPose.offsetAndRotation(1.0F, 6.0F, 0.0F, 0.0174533F, 0.0F, 0.0F));
+                PartPose.offsetAndRotation(1.0F, 9.5F, -16.5F, 0.0174533F, 0.0F, 0.0F));
         PartDefinition p_lArmMini0 = root.addOrReplaceChild("lArmMini0",
                 CubeListBuilder.create().texOffs(0, 40).addBox(0.0F, 0.0F, 0.0F, 2.0F, 6.0F, 2.0F),
                 PartPose.offsetAndRotation(1.0F, -6.0F, 0.0F, -0.0523599F, 0.0F, -0.2443461F));

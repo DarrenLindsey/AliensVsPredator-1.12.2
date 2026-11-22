@@ -251,9 +251,9 @@ public final class XenoBond
             }
             return InteractionResult.CONSUME;
         }
-        if (stack.is(org.avp.registry.ModItems.ROYALJELLY.get()) || stack.is(Items.BEEF) || stack.is(Items.PORKCHOP) || stack.is(Items.MUTTON))
+        if (stack.is(Items.BEEF) || stack.is(Items.PORKCHOP) || stack.is(Items.MUTTON))
         {
-            xeno.heal(stack.is(org.avp.registry.ModItems.ROYALJELLY.get()) ? 20F : 6F);
+            xeno.heal(6F);
             stack.consume(1, player);
             xeno.playSound(SoundEvents.GENERIC_EAT, 0.8F, 0.6F);
             return InteractionResult.CONSUME;

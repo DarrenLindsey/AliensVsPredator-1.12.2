@@ -393,7 +393,14 @@ public class AdultXenomorphEntity extends XenomorphEntity
     /** Where her eggs come out: the rear of her egg sac, behind her. */
     public Vec3 eggSacRear()
     {
-        return position().add(Vec3.directionFromRotation(0, yBodyRot).scale(-(getBbWidth() / 2 + 2.5)));
+        Vec3 rearward = Vec3.directionFromRotation(0, yBodyRot).scale(-1);
+        Vec3 start = position().add(0, 0.75, 0);
+        Vec3 tip = start.add(rearward.scale(9 * getScale()));
+        var obstruction = level().clip(new net.minecraft.world.level.ClipContext(start, tip,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        double reach = obstruction.getType() == net.minecraft.world.phys.HitResult.Type.MISS
+                ? start.distanceTo(tip) : Math.max(0, start.distanceTo(obstruction.getLocation()) - 0.75);
+        return position().add(rearward.scale(reach));
     }
 
     @Override

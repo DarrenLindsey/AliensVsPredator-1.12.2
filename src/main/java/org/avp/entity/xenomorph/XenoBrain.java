@@ -157,7 +157,6 @@ public final class XenoBrain
                 if (heard)
                 {
                     xeno.investigate(player.position()); // something's there... go and look
-                    xeno.sharePackInvestigation(player.position());
                 }
             }
             return false;
@@ -242,9 +241,7 @@ public final class XenoBrain
         private Vec3 flankPoint(Player target)
         {
             Vec3 fromTarget = xeno.position().subtract(target.position()).multiply(1, 0, 1).normalize();
-            List<XenomorphEntity> pack = xeno.level().getEntitiesOfClass(XenomorphEntity.class, xeno.getBoundingBox().inflate(24),
-                    x -> x.getTarget() == target);
-            int index = Math.max(0, pack.indexOf(xeno));
+            int index = (int) xeno.packmates().stream().filter(mate -> mate.getUUID().compareTo(xeno.getUUID()) < 0).count();
             float side = (index % 2 == 0 ? 1 : -1) * (60F + 25F * (index / 2));
             Vec3 dir = fromTarget.yRot(side * Mth.DEG_TO_RAD);
             Vec3 point = target.position().add(dir.scale(8));
@@ -674,53 +671,6 @@ public final class XenoBrain
                     melt(level, door, 3.0F, donor);
                 }
             }
-        }
-    }
-
-    // ------------------------------------------------------------------ packs
-
-    /** Idle pack members keep near their leader. */
-    public static class FollowLeaderGoal extends Goal
-    {
-        private final XenomorphEntity xeno;
-        private XenomorphEntity leader;
-
-        public FollowLeaderGoal(XenomorphEntity xeno)
-        {
-            this.xeno = xeno;
-            setFlags(EnumSet.of(Flag.MOVE));
-        }
-
-        @Override
-        public boolean canUse()
-        {
-            if (xeno.getTarget() != null || xeno.investigatePos() != null || xeno.isPackLeader() || xeno.tickCount % 20 >= 2)
-            {
-                return false;
-            }
-            leader = xeno.level() instanceof net.minecraft.server.level.ServerLevel server
-                    && server.getEntity(xeno.packId()) instanceof XenomorphEntity l && l.isAlive() ? l : null;
-            return leader != null && xeno.distanceToSqr(leader) > 10 * 10;
-        }
-
-        @Override
-        public void start()
-        {
-            xeno.setState("FOLLOWING LEADER");
-            xeno.navigateTo(leader, 1.0);
-        }
-
-        @Override
-        public boolean canContinueToUse()
-        {
-            return leader != null && leader.isAlive() && xeno.getTarget() == null && xeno.distanceToSqr(leader) > 5 * 5
-                    && !xeno.getNavigation().isDone();
-        }
-
-        @Override
-        public void stop()
-        {
-            xeno.setState("LURKING");
         }
     }
 

@@ -432,7 +432,7 @@ public final class HiveGoals
                     case BUILD -> drone.isBuilder() ? build : null;
                     case COAT -> drone.isCoater() ? specialistCoat : null;
                     case EGG -> drone.getClass() == DroneEntity.class ? eggs : null;
-                    case SEAL -> throw new IllegalStateException("Leaks use their emergency goal");
+                    case SEAL, COCOON -> throw new IllegalStateException("Emergency sealing and captive placement use separate goals");
                 };
                 if (candidate != null && candidate.canUse())
                 {
@@ -641,6 +641,13 @@ public final class HiveGoals
         @Nullable
         private WallSite site;
         private int searchTicks;
+        private int placementDeadline;
+        @Nullable
+        private HiveWork assignmentOwner;
+        @Nullable
+        private HiveWork.Job assignment;
+        @Nullable
+        private BlockPos unreachable;
 
         private record WallSite(BlockPos floor, Direction wall) {}
 
@@ -660,8 +667,9 @@ public final class HiveGoals
         @Override
         public void start()
         {
-            site = null;
-            searchTicks = 0;
+            clearSite();
+            unreachable = null;
+            searchTicks = Math.floorMod(drone.getId(), 5);
             drone.setTarget(null);
             drone.setState("CARRYING HOST");
         }
@@ -688,6 +696,38 @@ public final class HiveGoals
             {
                 return;
             }
+            ServerLevel level = (ServerLevel) drone.level();
+            long now = level.getGameTime();
+            int height = Math.max(1, net.minecraft.util.Mth.ceil(host.getBbHeight()));
+            if (site != null)
+            {
+                boolean arrived = drone.distanceToSqr(Vec3.atBottomCenterOf(site.floor())) <= 2.5 * 2.5;
+                boolean timedOut = drone.tickCount >= placementDeadline;
+                if (assignmentOwner != hive.work() || assignment == null || !assignmentOwner.renew(assignment, now)
+                        || timedOut || (arrived || drone.tickCount % 10 == 0)
+                                && (!validWall(level, site, height) || occupied(level, site.floor())))
+                {
+                    if (timedOut)
+                    {
+                        unreachable = site.floor();
+                    }
+                    clearSite();
+                    searchTicks = 0;
+                }
+                else
+                {
+                    if (arrived)
+                    {
+                        cocoon(level, host, site);
+                        clearSite();
+                    }
+                    else if (drone.tickCount % 20 == 0)
+                    {
+                        approachWall();
+                    }
+                    return;
+                }
+            }
             boolean isHost = org.avp.entity.parasite.FacehuggerEntity.isValidHost(host) || host instanceof net.minecraft.world.entity.player.Player;
             boolean feedQueen = !isHost && hive.queen() != null && drone.level() instanceof ServerLevel server
                     && server.getEntity(hive.queen()) instanceof AdultXenomorphEntity queen && queen.isAlive() && queen.isHungry();
@@ -707,37 +747,39 @@ public final class HiveGoals
                 }
                 return;
             }
-            ServerLevel level = (ServerLevel) drone.level();
-            if (site == null)
+            if (searchTicks-- > 0)
             {
-                if (searchTicks-- > 0)
-                {
-                    return;
-                }
-                searchTicks = 10;
-                site = findWall(level, host, core, room == null ? 8 : Math.min(17, room.radius() + 1));
-                if (site == null)
-                {
-                    drone.stopJobNavigation();
-                    return;
-                }
-                approachWall();
-            }
-            Vec3 spot = Vec3.atBottomCenterOf(site.floor());
-            if (drone.distanceToSqr(spot) > 2.5 * 2.5)
-            {
-                if (drone.tickCount % 20 == 0)
-                {
-                    approachWall();
-                }
                 return;
             }
-            if (!validWall(level, site, Math.max(1, net.minecraft.util.Mth.ceil(host.getBbHeight()))) || occupied(level, site.floor()))
+            searchTicks = 10;
+            site = findWall(level, hive.work(), host, core, room == null ? 8 : Math.min(17, room.radius() + 1));
+            if (site == null)
+            {
+                unreachable = null;
+                drone.stopJobNavigation();
+                return;
+            }
+            assignment = hive.work().assign(drone.getUUID(), HiveWork.Kind.COCOON, site.floor(), host.getUUID(), now);
+            if (assignment == null)
             {
                 site = null;
                 return;
             }
-            cocoon(level, host, site);
+            assignmentOwner = hive.work();
+            placementDeadline = drone.tickCount + 240;
+            approachWall();
+        }
+
+        private void clearSite()
+        {
+            if (assignment != null)
+            {
+                assignmentOwner.release(assignment);
+                assignment = null;
+                assignmentOwner = null;
+            }
+            site = null;
+            drone.stopJobNavigation();
         }
 
         private void approachWall()
@@ -747,19 +789,22 @@ public final class HiveGoals
         }
 
         @Nullable
-        private static WallSite findWall(ServerLevel level, net.minecraft.world.entity.LivingEntity host, BlockPos centre, int radius)
+        private WallSite findWall(ServerLevel level, HiveWork work, net.minecraft.world.entity.LivingEntity host, BlockPos centre, int radius)
         {
             int height = Math.max(1, net.minecraft.util.Mth.ceil(host.getBbHeight()));
+            long now = level.getGameTime();
             for (BlockPos p : BlockPos.withinManhattan(centre, radius, 2, radius))
             {
-                if (!level.isLoaded(p) || !level.getBlockState(p).isAir() || !level.getBlockState(p.below()).isSolid())
+                if (p.equals(unreachable) || !level.isLoaded(p) || !level.getBlockState(p).isAir()
+                        || !level.getBlockState(p.below()).isSolid())
                 {
                     continue;
                 }
                 for (Direction direction : Direction.Plane.HORIZONTAL)
                 {
                     WallSite candidate = new WallSite(p, direction);
-                    if (validWall(level, candidate, height) && !occupied(level, p))
+                    if (validWall(level, candidate, height) && work.available(drone.getUUID(), HiveWork.Kind.COCOON, p, now)
+                            && !occupied(level, p))
                     {
                         return new WallSite(p.immutable(), direction);
                     }
@@ -839,8 +884,7 @@ public final class HiveGoals
         @Override
         public void stop()
         {
-            site = null;
-            drone.stopJobNavigation();
+            clearSite();
         }
     }
 

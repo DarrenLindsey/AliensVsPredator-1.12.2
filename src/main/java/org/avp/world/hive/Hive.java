@@ -36,6 +36,7 @@ public class Hive
     private BlockPos entrance;
     private State state;
     private final HiveWork work = new HiveWork();
+    private final java.util.Set<UUID> population = new java.util.HashSet<>();
     private int resin;
     private boolean coreBlockPlaced;
     private long nextCorePlacement;
@@ -436,6 +437,26 @@ public class Hive
         this.digger = digger;
     }
 
+    public int population()
+    {
+        return population.size();
+    }
+
+    public boolean hasPopulationRoom()
+    {
+        return population() < HiveData.populationCap();
+    }
+
+    boolean addMember(UUID member)
+    {
+        return population.add(member);
+    }
+
+    boolean removeMember(UUID member)
+    {
+        return population.remove(member);
+    }
+
     public CompoundTag save()
     {
         CompoundTag tag = new CompoundTag();
@@ -465,6 +486,9 @@ public class Hive
             tag.putUUID("Digger", digger);
         }
         tag.putInt("Dug", dug);
+        var members = new net.minecraft.nbt.ListTag();
+        population.forEach(member -> members.add(NbtUtils.createUUID(member)));
+        tag.put("Population", members);
         net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
         rooms.forEach(r -> list.add(r.save()));
         tag.put("Rooms", list);
@@ -492,6 +516,13 @@ public class Hive
         hive.heir = tag.hasUUID("Heir") ? tag.getUUID("Heir") : null;
         hive.digger = tag.hasUUID("Digger") ? tag.getUUID("Digger") : null;
         hive.dug = tag.getInt("Dug");
+        for (var member : tag.getList("Population", net.minecraft.nbt.Tag.TAG_INT_ARRAY))
+        {
+            if (member instanceof net.minecraft.nbt.IntArrayTag uuid && uuid.size() == 4)
+            {
+                hive.population.add(NbtUtils.loadUUID(uuid));
+            }
+        }
         hive.chooseBlueprint = tag.getBoolean("ChooseBlueprint");
         if (tag.contains("Blueprint"))
         {

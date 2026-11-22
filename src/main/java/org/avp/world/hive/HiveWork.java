@@ -21,7 +21,7 @@ import net.minecraft.world.phys.AABB;
 /** The Core assigns work for its hive. Reservations are short-lived and rebuilt after a reload. */
 public final class HiveWork
 {
-    public enum Kind { BUILD, DIG, COAT, EGG, SEAL }
+    public enum Kind { BUILD, DIG, COAT, EGG, SEAL, COCOON }
 
     public enum Directive
     {
@@ -149,7 +149,22 @@ public final class HiveWork
 
     public boolean available(UUID worker, Kind kind, BlockPos target, long now)
     {
-        return free(targets.get(target), worker, now) && (kind != Kind.COAT || free(patches.get(patch(target)), worker, now));
+        if (!free(targets.get(target), worker, now) || kind == Kind.COAT && !free(patches.get(patch(target)), worker, now))
+        {
+            return false;
+        }
+        if (kind == Kind.COCOON)
+        {
+            for (BlockPos near : BlockPos.betweenClosed(target.offset(-1, 0, -1), target.offset(1, 0, 1)))
+            {
+                Job job = targets.get(near);
+                if (job != null && job.kind == Kind.COCOON && !free(job, worker, now))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     public boolean subjectAvailable(UUID worker, UUID subject, long now)
@@ -168,7 +183,7 @@ public final class HiveWork
         Job previous = workers.get(worker);
         if (previous != null)
         {
-            if (previous.expiry > now && previous.kind != kind && kind != Kind.SEAL)
+            if (previous.expiry > now && previous.kind != kind && kind != Kind.SEAL && kind != Kind.COCOON)
             {
                 return null;
             }

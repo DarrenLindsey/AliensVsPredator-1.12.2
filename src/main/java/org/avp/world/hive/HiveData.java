@@ -42,6 +42,38 @@ public class HiveData extends SavedData
         return AvpConfig.server(AvpConfig.SERVER.hiveSpacing);
     }
 
+    public static int populationCap()
+    {
+        return AvpConfig.server(AvpConfig.SERVER.hivePopulationCap);
+    }
+
+    public void addMember(@Nullable UUID hiveId, UUID member)
+    {
+        Hive hive = get(hiveId);
+        if (hive != null && hive.addMember(member))
+        {
+            setDirty();
+        }
+    }
+
+    public void removeMember(@Nullable UUID hiveId, UUID member)
+    {
+        Hive hive = get(hiveId);
+        if (hive != null && hive.removeMember(member))
+        {
+            setDirty();
+        }
+    }
+
+    /** Recognize hosts inside a built hive, including the wings of a PNG blueprint. */
+    public Optional<Hive> broodHive(BlockPos pos, long now)
+    {
+        return hives.values().stream().filter(hive -> hive.state() == Hive.State.ACTIVE
+                && (hive.containsPatrolArea(pos) || hive.blueprint() == null
+                        && hive.core().distSqr(pos) <= sq(hive.buildRadius(now, maxRadius()) + 4)))
+                .min(Comparator.comparingDouble(hive -> hive.core().distSqr(pos)));
+    }
+
     public static int maxRadius()
     {
         return AvpConfig.server(AvpConfig.SERVER.hiveRadius);

@@ -17,8 +17,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Geometry converted automatically from the 1.12.2 ModelMatriarch by tools/convert_models.py.
- * Re-running the script overwrites this file - put custom code in another class.
+ * The original Matriarch rig with the sculpted crest, rib armor and egg sac from MatriarchRemodel.
  */
 @SuppressWarnings("unused")
 public class MatriarchModel implements GeneratedModel
@@ -415,42 +414,7 @@ public class MatriarchModel implements GeneratedModel
         PartDefinition p_head1 = root.addOrReplaceChild("head1",
                 CubeListBuilder.create().texOffs(44, 19).addBox(-2.5F, 4.0F, -6.0F, 5.0F, 5.0F, 6.0F),
                 PartPose.offsetAndRotation(0.0F, -13.5F, -5.0F, -0.122173F, 0.0F, 0.0F));
-        PartDefinition p_headBase0 = root.addOrReplaceChild("headBase0",
-                CubeListBuilder.create().texOffs(19, 36).addBox(-3.5F, -23.0F, -4.2F, 7.0F, 19.0F, 5.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, -0.9075712F, 0.0F, 0.0F));
-        PartDefinition p_headFinL0 = root.addOrReplaceChild("headFinL0",
-                CubeListBuilder.create().texOffs(0, 59).addBox(0.0F, -3.0F, -2.5F, 5.0F, 5.0F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, -0.7853982F, 0.2617994F, 0.8552113F));
-        PartDefinition p_headFinL1 = root.addOrReplaceChild("headFinL1",
-                CubeListBuilder.create().texOffs(15, 61).addBox(2.0F, -10.0F, -3.6F, 4.0F, 6.0F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, -0.9075712F, -0.1570796F, 0.2268928F));
-        PartDefinition p_headFinL2 = root.addOrReplaceChild("headFinL2",
-                CubeListBuilder.create().texOffs(44, 31).addBox(-3.5F, -23.0F, -3.0F, 7.0F, 13.0F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, -0.9250245F, 0.0698132F, 0.3490659F));
-        PartDefinition p_headFinR0 = root.addOrReplaceChild("headFinR0",
-                CubeListBuilder.create().texOffs(0, 67).addBox(-5.0F, -3.0F, -2.5F, 5.0F, 5.0F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, -0.7853982F, -0.2617994F, -0.8552113F));
-        PartDefinition p_headFinR1 = root.addOrReplaceChild("headFinR1",
-                CubeListBuilder.create().texOffs(28, 61).addBox(-5.8F, -10.0F, -3.6F, 4.0F, 6.0F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, -0.9075712F, 0.1570796F, -0.2268928F));
-        PartDefinition p_headFinR2 = root.addOrReplaceChild("headFinR2",
-                CubeListBuilder.create().texOffs(44, 47).addBox(-3.5F, -23.0F, -3.0F, 7.0F, 13.0F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, -0.9250245F, -0.0698132F, -0.3490659F));
-        PartDefinition p_headWebL = root.addOrReplaceChild("headWebL",
-                CubeListBuilder.create().texOffs(15, 70).addBox(1.8F, -5.0F, -1.2F, 3.0F, 6.0F, 0.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, -0.6283185F, -0.122173F, 0.2268928F));
-        PartDefinition p_headSpinesL = root.addOrReplaceChild("headSpinesL",
-                CubeListBuilder.create().texOffs(63, 18).addBox(1.0F, -6.0F, -1.0F, 0.0F, 4.0F, 24.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, 0.6981317F, 0.0F, 0.296706F));
-        PartDefinition p_headSpinesM = root.addOrReplaceChild("headSpinesM",
-                CubeListBuilder.create().texOffs(112, 18).addBox(0.0F, -6.0F, -1.0F, 0.0F, 4.0F, 24.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, 0.6981317F, 0.0F, 0.0F));
-        PartDefinition p_headSpinesR = root.addOrReplaceChild("headSpinesR",
-                CubeListBuilder.create().texOffs(161, 18).addBox(-1.0F, -6.0F, -1.0F, 0.0F, 4.0F, 24.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, 0.6981317F, 0.0F, -0.296706F));
-        PartDefinition p_headWebR = root.addOrReplaceChild("headWebR",
-                CubeListBuilder.create().texOffs(22, 70).addBox(-4.8F, -5.0F, -1.2F, 3.0F, 6.0F, 0.0F),
-                PartPose.offsetAndRotation(0.0F, -13.5F, -6.0F, -0.6283185F, 0.122173F, -0.2268928F));
+        MatriarchRemodel.addCrest(root);
         PartDefinition p_rHip = root.addOrReplaceChild("rHip",
                 CubeListBuilder.create().texOffs(167, 18).addBox(0.0F, -9.0F, -2.5F, 0.0F, 5.0F, 4.0F),
                 PartPose.offsetAndRotation(-4.5F, 0.0F, 16.0F, -0.296706F, 0.0F, 0.0F));
@@ -463,30 +427,8 @@ public class MatriarchModel implements GeneratedModel
         PartDefinition p_rShinSpike = root.addOrReplaceChild("rShinSpike",
                 CubeListBuilder.create().texOffs(150, 26).addBox(-0.5F, 8.0F, -12.0F, 0.0F, 3.0F, 5.0F),
                 PartPose.offsetAndRotation(-4.5F, 0.0F, 16.0F, 0.8028515F, 0.2443461F, 0.418879F));
-        PartDefinition p_sack0 = root.addOrReplaceChild("sack0",
-                CubeListBuilder.create().texOffs(229, 64).addBox(-3.0F, -10.0F, 2.0F, 6.0F, 6.0F, 7.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 11.0F, -0.9599311F, 0.0F, 0.0F));
-        PartDefinition p_sack7 = root.addOrReplaceChild("sack7",
-                CubeListBuilder.create().texOffs(42, 64).addBox(-1.5F, -52.0F, 35.0F, 3.0F, 3.0F, 7.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 11.0F, -1.151917F, 0.0F, 0.0F));
-        PartDefinition p_sack1 = root.addOrReplaceChild("sack1",
-                CubeListBuilder.create().texOffs(192, 64).addBox(-4.0F, -5.0F, 9.0F, 8.0F, 8.0F, 10.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 11.0F, -0.3665191F, 0.0F, 0.0F));
-        PartDefinition p_sack2 = root.addOrReplaceChild("sack2",
-                CubeListBuilder.create().texOffs(149, 64).addBox(-5.0F, -2.5F, 18.0F, 10.0F, 10.0F, 11.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 11.0F, -0.1919862F, 0.0F, 0.0F));
-        PartDefinition p_sack3 = root.addOrReplaceChild("sack3",
-                CubeListBuilder.create().texOffs(104, 64).addBox(-5.5F, -1.5F, 28.0F, 11.0F, 11.0F, 11.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 11.0F, -0.1396263F, 0.0F, 0.0F));
-        PartDefinition p_sack4 = root.addOrReplaceChild("sack4",
-                CubeListBuilder.create().texOffs(63, 64).addBox(-4.5F, 2.5F, 37.0F, 9.0F, 9.0F, 11.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 11.0F, -0.0349066F, 0.0F, 0.0F));
-        PartDefinition p_sack5 = root.addOrReplaceChild("sack5",
-                CubeListBuilder.create().texOffs(223, 47).addBox(-3.5F, 6.0F, 47.2F, 7.0F, 7.0F, 9.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 11.0F, 0.0349066F, 0.0F, 0.0F));
-        PartDefinition p_sack6 = root.addOrReplaceChild("sack6",
-                CubeListBuilder.create().texOffs(38, 75).addBox(-2.5F, -17.0F, 54.0F, 5.0F, 6.0F, 7.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 11.0F, -0.4014257F, 0.0F, 0.0F));
-        return LayerDefinition.create(mesh, 256, 128);
+        MatriarchRemodel.addRibArmor(p_torso0);
+        MatriarchRemodel.addEggSac(root);
+        return LayerDefinition.create(mesh, 256, 256);
     }
 }

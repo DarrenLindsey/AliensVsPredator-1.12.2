@@ -124,7 +124,64 @@ public abstract class XenomorphEntity extends Monster
 
     public void setHiveId(@Nullable java.util.UUID hiveId)
     {
+        if (java.util.Objects.equals(this.hiveId, hiveId))
+        {
+            return;
+        }
+        if (isAddedToLevel() && !(this instanceof OvamorphEntity) && level() instanceof ServerLevel server)
+        {
+            var hives = org.avp.world.hive.HiveData.get(server);
+            hives.removeMember(this.hiveId, getUUID());
+            hives.addMember(hiveId, getUUID());
+        }
         this.hiveId = hiveId;
+    }
+
+    @Override
+    public void onAddedToLevel()
+    {
+        super.onAddedToLevel();
+        if (hiveId != null && isAlive() && !(this instanceof OvamorphEntity) && level() instanceof ServerLevel server)
+        {
+            org.avp.world.hive.HiveData.get(server).addMember(hiveId, getUUID());
+        }
+    }
+
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source)
+    {
+        super.die(source);
+        leavePopulation();
+    }
+
+    @Override
+    public void remove(RemovalReason reason)
+    {
+        if (reason.shouldDestroy() || reason == RemovalReason.CHANGED_DIMENSION)
+        {
+            leavePopulation();
+        }
+        super.remove(reason);
+    }
+
+    @Override
+    public void onRemovedFromLevel()
+    {
+        // Some transitions call Entity.setRemoved directly.
+        var reason = getRemovalReason();
+        if (reason != null && (reason.shouldDestroy() || reason == RemovalReason.CHANGED_DIMENSION))
+        {
+            leavePopulation();
+        }
+        super.onRemovedFromLevel();
+    }
+
+    private void leavePopulation()
+    {
+        if (hiveId != null && !(this instanceof OvamorphEntity) && level() instanceof ServerLevel server)
+        {
+            org.avp.world.hive.HiveData.get(server).removeMember(hiveId, getUUID());
+        }
     }
 
     /** Its hive, if it belongs to one (server only). */
@@ -179,7 +236,7 @@ public abstract class XenomorphEntity extends Monster
         org.avp.world.hive.Hive hive = data.get(hiveId);
         if (hive == null)
         {
-            hiveId = null;
+            setHiveId(null);
             hive = data.nearest(blockPosition(), org.avp.world.hive.HiveData.spacing()).orElse(null);
             if (hive == null && isQueen() && !level.canSeeSky(blockPosition()))
             {
@@ -190,7 +247,11 @@ public abstract class XenomorphEntity extends Monster
             {
                 return;
             }
-            hiveId = hive.id();
+            if (!(this instanceof OvamorphEntity) && !hive.hasPopulationRoom())
+            {
+                return;
+            }
+            setHiveId(hive.id());
         }
         hive.touch(now);
         if (this instanceof BuilderDroneEntity)
@@ -313,7 +374,7 @@ public abstract class XenomorphEntity extends Monster
     /** Which pack it's in: the leader's UUID (its own if it leads or is alone). */
     public java.util.UUID packId()
     {
-        return packLeader == null ? getUUID() : packLeader;
+        return packLeader == null || !activelyPacking() ? getUUID() : packLeader;
     }
 
     public boolean isPackLeader()
@@ -321,10 +382,10 @@ public abstract class XenomorphEntity extends Monster
         return packId().equals(getUUID());
     }
 
-    /** Its packmates nearby (not counting itself). Eggs don't count. */
+    /** Nearby members of the same active hunt or fight. */
     public java.util.List<XenomorphEntity> packmates()
     {
-        if (!org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoPacks))
+        if (!activelyPacking())
         {
             return java.util.List.of();
         }
@@ -334,15 +395,10 @@ public abstract class XenomorphEntity extends Monster
                 x -> x != this && packsWith(x) && x.packId().equals(id));
     }
 
-    /** Pack strength, for choosing a leader: the toughest, then the oldest. */
-    /** Pack rank: the Queen first, then the strongest, then the oldest; ties broken by id so every pack has exactly one leader. */
+    /** The strongest leads, then the oldest, with UUID as a stable tiebreaker. */
     private static int compareRank(XenomorphEntity a, XenomorphEntity b)
     {
-        int c = Boolean.compare(a.isQueen(), b.isQueen());
-        if (c == 0)
-        {
-            c = Float.compare(a.getMaxHealth(), b.getMaxHealth());
-        }
+        int c = Float.compare(a.getMaxHealth(), b.getMaxHealth());
         if (c == 0)
         {
             c = Integer.compare(a.age, b.age);
@@ -350,15 +406,37 @@ public abstract class XenomorphEntity extends Monster
         return c != 0 ? c : a.getUUID().compareTo(b.getUUID());
     }
 
-    /** Can it be in a pack with this one? Adults (not eggs or newborns) of the same hive, or both hiveless. */
     private boolean packsWith(XenomorphEntity other)
     {
-        return other.isAlive() && canPack() && other.canPack() && java.util.Objects.equals(hiveId, other.hiveId);
+        return other.getTarget() == getTarget() && canRecruit(other);
+    }
+
+    private boolean canRecruit(XenomorphEntity other)
+    {
+        return other.canPack() && java.util.Objects.equals(hiveId, other.hiveId);
+    }
+
+    private boolean activelyPacking()
+    {
+        return org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoPacks)
+                && getTarget() != null && getTarget().isAlive() && canPack();
     }
 
     private boolean canPack()
     {
-        return !(this instanceof OvamorphEntity) && !(this instanceof ChestbursterEntity);
+        if (!isAlive() || isVehicle() || isFounding() || isBonded())
+        {
+            return false;
+        }
+        if (this instanceof DroneEntity drone)
+        {
+            return !drone.isWeaver() && !drone.isCommittedToHiveWork();
+        }
+        return this instanceof AdultXenomorphEntity adult && switch (adult.spec().id())
+        {
+            case "warrior", "runner_drone", "runner_warrior", "crusher", "spitter" -> true;
+            default -> false;
+        };
     }
 
     /**
@@ -369,7 +447,7 @@ public abstract class XenomorphEntity extends Monster
      */
     private void updatePack()
     {
-        if (!canPack() || !org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoPacks) || !(level() instanceof ServerLevel server))
+        if (!activelyPacking() || !(level() instanceof ServerLevel server))
         {
             packLeader = null;
             return;
@@ -413,14 +491,15 @@ public abstract class XenomorphEntity extends Monster
             PreyCapture.reserve(drone, target);
             return;
         }
-        if (fromPack)
+        if (fromPack || !activelyPacking())
         {
             return;
         }
-        for (XenomorphEntity mate : packmates())
+        int range = org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoPackRange);
+        for (XenomorphEntity mate : level().getEntitiesOfClass(XenomorphEntity.class, getBoundingBox().inflate(range),
+                x -> x != this && x.getTarget() == null && canRecruit(x)))
         {
-            if (mate.getTarget() == null && !mate.isVehicle() && !"BURROWING".equals(mate.state)
-                    && (mate.wantsToHunt(target) || target == getLastHurtByMob()))
+            if (mate.wantsToHunt(target) || target == getLastHurtByMob() && mate.canAttack(target))
             {
                 mate.fromPack = true;
                 mate.setTarget(target);
@@ -429,18 +508,6 @@ public abstract class XenomorphEntity extends Monster
                 {
                     mate.setState("JOINING PACK HUNT");
                 }
-            }
-        }
-    }
-
-    /** Shares a noise to investigate with the pack. */
-    public void sharePackInvestigation(net.minecraft.world.phys.Vec3 at)
-    {
-        for (XenomorphEntity mate : packmates())
-        {
-            if (mate.getTarget() == null && mate.investigatePos() == null)
-            {
-                mate.investigate(at);
             }
         }
     }
@@ -1002,6 +1069,10 @@ public abstract class XenomorphEntity extends Monster
         {
             var hives = org.avp.world.hive.HiveData.get(level);
             home = hives.nearest(blockPosition(), org.avp.world.hive.HiveData.spacing()).orElse(null);
+            if (home != null && !home.hasPopulationRoom())
+            {
+                return;
+            }
         }
         boolean royalChamberBirth = royal && home != null && home.blueprint() != null;
         if (royalChamberBirth)
@@ -1119,7 +1190,6 @@ public abstract class XenomorphEntity extends Monster
             goalSelector.addGoal(2, new XenoBrain.AcidBreachGoal(this));
             goalSelector.addGoal(5, new XenoBrain.BreakLightsGoal(this));
             goalSelector.addGoal(2, new XenoBrain.DigThroughGoal(this));
-            goalSelector.addGoal(6, new XenoBrain.FollowLeaderGoal(this));
             goalSelector.addGoal(6, new XenoBrain.LurkGoal(this, speed * 0.8));
         }
         else

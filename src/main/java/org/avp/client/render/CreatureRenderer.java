@@ -46,7 +46,7 @@ public class CreatureRenderer<T extends Mob> extends MobRenderer<T, CreatureEnti
         float[] min = { Float.MAX_VALUE, Float.MAX_VALUE }, max = { -Float.MAX_VALUE, -Float.MAX_VALUE };
         model.root().visit(new PoseStack(), (pose, path, index, cube) ->
         {
-            if (CreatureEntityModel.isTail(path))
+            if (CreatureEntityModel.isTail(path) || spec.id().equals("matriarch") && path.startsWith("/sack"))
             {
                 return;
             }

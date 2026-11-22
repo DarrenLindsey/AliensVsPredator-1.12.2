@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.avp.client.model.geometry.MatriarchModel;
 import org.avp.client.model.geometry.WarriorModel;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -105,6 +106,13 @@ public class CreatureEntityModel<T extends Mob> extends AvpEntityModel<T, Genera
         float walkOpposite = -walk;
         float attack = entity.getAttackAnim(age - entity.tickCount);
         float flap = Mth.sin(age * 0.6F) * 0.7F;
+        if (model instanceof MatriarchModel queen)
+        {
+            float pulse = Mth.sin(age * 0.11F);
+            queen.sack2.yScale *= 1F + 0.025F * pulse;
+            queen.sack3.yScale *= 1F + 0.035F * Mth.sin(age * 0.11F - 0.7F);
+            queen.sack4.yScale *= 1F + 0.025F * Mth.sin(age * 0.11F - 1.4F);
+        }
         alignWarriorTail();
         swingTail(Mth.sin(age * 0.08F) * 0.12F * (1F + swingAmount));
         for (Animated a : animated)

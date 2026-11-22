@@ -45,7 +45,16 @@ public final class EmbryoEvents
         {
             return; // paused in creative
         }
-        Embryo embryo = host.getData(ModAttachments.EMBRYO).older();
+        Embryo embryo = host.getData(ModAttachments.EMBRYO);
+        if (embryo.age() >= embryo.gestation())
+        {
+            if (host.tickCount % 20 == Math.floorMod(host.getId(), 20))
+            {
+                burst(host);
+            }
+            return;
+        }
+        embryo = embryo.older();
         host.setData(ModAttachments.EMBRYO, embryo);
 
         if (embryo.isLate() && AvpConfig.server(AvpConfig.SERVER.embryoSymptoms) && host.tickCount % 40 == 0)
@@ -63,12 +72,18 @@ public final class EmbryoEvents
     /** The end: it comes out of the host's chest. */
     public static void burst(LivingEntity host)
     {
-        String kind = host.hasData(ModAttachments.EMBRYO) ? host.getData(ModAttachments.EMBRYO).kind() : EmbryoKinds.STANDARD;
-        host.removeData(ModAttachments.EMBRYO);
         if (!(host.level() instanceof ServerLevel level))
         {
             return;
         }
+        var hive = AvpConfig.server(AvpConfig.SERVER.hives) ? org.avp.world.hive.HiveData.get(level)
+                .broodHive(host.blockPosition(), level.getGameTime()).orElse(null) : null;
+        if (hive != null && !hive.hasPopulationRoom())
+        {
+            return;
+        }
+        String kind = host.hasData(ModAttachments.EMBRYO) ? host.getData(ModAttachments.EMBRYO).kind() : EmbryoKinds.STANDARD;
+        host.removeData(ModAttachments.EMBRYO);
         level.playSound(null, host.blockPosition(), ModSounds.CHESTBURSTER_BURST.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
                 host.getX(), host.getY() + host.getBbHeight() * 0.6, host.getZ(), 60, 0.25, 0.25, 0.25, 0.2);
@@ -85,6 +100,10 @@ public final class EmbryoEvents
                 if (burster instanceof org.avp.entity.xenomorph.ChestbursterEntity chestburster)
                 {
                     chestburster.setAdult(EmbryoKinds.adult(kind));
+                    if (hive != null)
+                    {
+                        chestburster.setHiveId(hive.id());
+                    }
                 }
                 level.addFreshEntity(burster);
             }

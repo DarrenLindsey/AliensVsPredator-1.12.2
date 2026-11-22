@@ -197,6 +197,7 @@ public final class AvpConfig
         public final ModConfigSpec.IntValue queenEggTicks;
         public final ModConfigSpec.BooleanValue hives;
         public final ModConfigSpec.IntValue hiveSpacing;
+        public final ModConfigSpec.IntValue hivePopulationCap;
         public final ModConfigSpec.IntValue hiveRadius;
         public final ModConfigSpec.DoubleValue resinBuildSpeed;
         public final ModConfigSpec.IntValue hiveMaxDugBlocks;
@@ -472,6 +473,9 @@ public final class AvpConfig
             hiveSpacing = b
                     .comment("Only one hive within this many blocks. Xenomorphs inside this range join it instead of starting another.")
                     .defineInRange("hiveSpacing", 256, 32, 4096);
+            hivePopulationCap = b
+                    .comment("Maximum living members per hive, including the Queen and chestbursters. Eggs and facehuggers do not take a slot.")
+                    .defineInRange("hivePopulationCap", 30, 1, 512);
             hiveRadius = b
                     .comment("How far from its core a hive with a Queen digs its rooms and galleries (a hive without a Queen stays a small nest, up to 16).")
                     .defineInRange("hiveRadius", 24, 6, 64);

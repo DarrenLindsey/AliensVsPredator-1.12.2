@@ -348,7 +348,7 @@ public class AdultXenomorphEntity extends XenomorphEntity
         }
         var home = hive();
         if (isNoAi() || getTarget() != null || hunger() < 40 || home == null
-                || !WarriorHiveGoals.inRoyalChamber(home, blockPosition())
+                || !home.hasPopulationRoom() || !WarriorHiveGoals.inRoyalChamber(home, blockPosition())
                 || ++eggTimer < AvpConfig.server(AvpConfig.SERVER.queenEggTicks)) // a contained Queen lays into her cell
         {
             return;

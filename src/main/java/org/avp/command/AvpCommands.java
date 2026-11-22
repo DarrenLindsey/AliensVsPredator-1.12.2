@@ -90,7 +90,8 @@ public final class AvpCommands
         source.sendSuccess(() -> Component.literal("  Queen: " + (hive.hasQueen(now) ? "yes" : "none")
                 + (hive.hasQueen(now) ? "" : ", heir: " + (heir == null ? "none" : heir.getType().getDescription().getString()
                         + (heir instanceof XenomorphEntity x ? " (" + x.jelly() + " jelly)" : "")))), false);
-        source.sendSuccess(() -> Component.literal("  Members: " + members.size() + " " + summary(members)), false);
+        source.sendSuccess(() -> Component.literal("  Population: " + hive.population() + " / " + HiveData.populationCap()
+                + " | Nearby: " + summary(members)), false);
         if (hive.state() == Hive.State.ACTIVE)
         {
             source.sendSuccess(() -> Component.literal("  Work: " + hive.work().directive(level, hive).label()

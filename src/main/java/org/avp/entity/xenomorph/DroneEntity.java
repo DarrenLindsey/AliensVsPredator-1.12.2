@@ -127,7 +127,18 @@ public class DroneEntity extends XenomorphEntity
             super.tick();
             if (drone.getTarget() instanceof Villager villager)
             {
-                drone.getNavigation().setSpeedModifier(drone.isWithinMeleeAttackRange(villager) ? 2.7 : SPRINT);
+                double speed = drone.isWithinMeleeAttackRange(villager) ? 2.7 : SPRINT;
+                if (drone.onGround() && !drone.horizontalCollision && Math.abs(drone.getY() - villager.getY()) <= 0.5
+                        && drone.getSensing().hasLineOfSight(villager))
+                {
+                    // Steer every tick on open ground. A panicking villager can cross several path nodes between replans.
+                    drone.getNavigation().stop();
+                    drone.getMoveControl().setWantedPosition(villager.getX(), villager.getY(), villager.getZ(), speed);
+                }
+                else
+                {
+                    drone.getNavigation().setSpeedModifier(speed);
+                }
             }
         }
     }

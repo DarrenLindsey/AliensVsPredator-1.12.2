@@ -996,8 +996,14 @@ public abstract class XenomorphEntity extends Monster
             return;
         }
         var home = hive();
-        boolean royalChamberBirth = next instanceof XenomorphEntity royal && royal.isQueen()
-                && home != null && home.blueprint() != null;
+        boolean royal = next instanceof XenomorphEntity xeno && xeno.isQueen() && !isBonded()
+                && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.hives);
+        if (royal && home == null)
+        {
+            var hives = org.avp.world.hive.HiveData.get(level);
+            home = hives.nearest(blockPosition(), org.avp.world.hive.HiveData.spacing()).orElse(null);
+        }
+        boolean royalChamberBirth = royal && home != null && home.blueprint() != null;
         if (royalChamberBirth)
         {
             BlockPos core = home.core();
@@ -1025,7 +1031,7 @@ public abstract class XenomorphEntity extends Monster
         if (next instanceof XenomorphEntity xeno)
         {
             xeno.hunger = hunger;
-            xeno.hiveId = hiveId;
+            xeno.hiveId = royalChamberBirth ? home.id() : hiveId;
         }
         if (next instanceof Mob mob && hasCustomName() && !debugNamed)
         {

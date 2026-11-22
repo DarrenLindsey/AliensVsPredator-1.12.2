@@ -37,6 +37,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -48,6 +49,7 @@ import net.minecraft.world.phys.Vec3;
 public class AdultXenomorphEntity extends XenomorphEntity
 {
     private static final EntityDataAccessor<Boolean> CLIMBING = SynchedEntityData.defineId(AdultXenomorphEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final double QUEEN_RENDER_REACH = 11.0;
     private CreatureSpec spec;
     @Nullable
     private ServerBossEvent bossBar;
@@ -157,6 +159,21 @@ public class AdultXenomorphEntity extends XenomorphEntity
         {
             goalSelector.addGoal(2, new CreatureAbilities.ChargeGoal(this));
         }
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling()
+    {
+        AABB box = super.getBoundingBoxForCulling();
+        if (!isQueen())
+        {
+            return box;
+        }
+        // The sac and its animated tip extend behind the hitbox and can face any direction.
+        double scale = getScale();
+        double reach = QUEEN_RENDER_REACH * scale;
+        return box.minmax(new AABB(getX() - reach, box.minY - scale, getZ() - reach,
+                getX() + reach, box.maxY + scale, getZ() + reach));
     }
 
     @Override

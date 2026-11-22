@@ -122,24 +122,32 @@ public class DroneEntity extends XenomorphEntity
         }
 
         @Override
-        public void tick()
+        public void start()
         {
-            super.tick();
-            if (drone.getTarget() instanceof Villager villager)
-            {
-                double speed = drone.isWithinMeleeAttackRange(villager) ? 2.7 : SPRINT;
-                if (drone.onGround() && !drone.horizontalCollision && Math.abs(drone.getY() - villager.getY()) <= 0.5
-                        && drone.getSensing().hasLineOfSight(villager))
-                {
-                    // Steer every tick on open ground. A panicking villager can cross several path nodes between replans.
-                    drone.getNavigation().stop();
-                    drone.getMoveControl().setWantedPosition(villager.getX(), villager.getY(), villager.getZ(), speed);
-                }
-                else
-                {
-                    drone.getNavigation().setSpeedModifier(speed);
-                }
-            }
+            super.start();
+            drone.chasingVillager = true;
+        }
+
+        @Override
+        public void stop()
+        {
+            drone.chasingVillager = false;
+            super.stop();
+        }
+    }
+
+    private boolean chasingVillager;
+
+    @Override
+    protected void customServerAiStep()
+    {
+        super.customServerAiStep();
+        if (chasingVillager && getTarget() instanceof Villager villager && onGround() && !horizontalCollision
+                && Math.abs(getY() - villager.getY()) <= 0.5 && getSensing().hasLineOfSight(villager))
+        {
+            // Steer after navigation updates its waypoint so the drone follows the moving target on clear ground.
+            double speed = isWithinMeleeAttackRange(villager) ? 2.7 : ChaseVillagerGoal.SPRINT;
+            getMoveControl().setWantedPosition(villager.getX(), villager.getY(), villager.getZ(), speed);
         }
     }
 

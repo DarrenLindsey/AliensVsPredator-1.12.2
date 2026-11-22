@@ -4,7 +4,12 @@ import org.avp.client.model.geometry.FacehuggerModel;
 import org.avp.client.model.geometry.RoyalFacehuggerModel;
 import org.avp.entity.parasite.FacehuggerEntity;
 
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.util.Mth;
 
 /**
@@ -18,6 +23,8 @@ public class FacehuggerEntityModel extends AvpEntityModel<FacehuggerEntity, Gene
     private final ModelPart[] rightLegs;
     private final ModelPart[] tail;
     private final ModelPart[] sacs;
+    private final PartPose[] neckCoil;
+    private final PartPose[] cowNeckCoil;
 
     public FacehuggerEntityModel(ModelPart root, boolean royal)
     {
@@ -31,6 +38,8 @@ public class FacehuggerEntityModel extends AvpEntityModel<FacehuggerEntity, Gene
             tail[i] = parts.get("tail" + (i < 9 ? "0" : "") + (i + 1));
         }
         sacs = new ModelPart[] { parts.get("lAirSac"), parts.get("rAirSac") };
+        neckCoil = neckCoil(27.25F, 5.5F, 4.45F);
+        cowNeckCoil = neckCoil(27.8F, 6.5F, 4.8F);
     }
 
     @Override
@@ -49,15 +58,10 @@ public class FacehuggerEntityModel extends AvpEntityModel<FacehuggerEntity, Gene
         }
         if (attached)
         {
-            // The tail drops below the muzzle, turns inward and then coils horizontally around the neck.
-            tail[0].yRot += 0.48F;
-            tail[0].xRot -= 0.20F;
-            tail[1].xRot -= 0.34F;
-            tail[2].xRot -= 0.47F;
-            tail[3].xRot -= 0.43F;
-            for (int k = 4; k < tail.length; k++)
+            PartPose[] coil = hugger.host() instanceof net.minecraft.world.entity.animal.Cow ? cowNeckCoil : neckCoil;
+            for (int i = 0; i < tail.length; i++)
             {
-                tail[k].yRot += hugger.host() instanceof net.minecraft.world.entity.animal.Cow ? 0.32F : 0.43F;
+                tail[i].loadPose(coil[i]);
             }
         }
         else if (!spent)
@@ -74,4 +78,53 @@ public class FacehuggerEntityModel extends AvpEntityModel<FacehuggerEntity, Gene
             sac.zScale = breath;
         }
     }
+    /** Bake the connected joints along an arc around the throat, in the rig's pixel coordinates. */
+    private PartPose[] neckCoil(float centreY, float centreZ, float radius)
+    {
+        final int approachSegments = 4;
+        Vector3f[] points = new Vector3f[tail.length + 1];
+        Vector3f root = new Vector3f(tail[0].x, tail[0].y, tail[0].z);
+        Vector3f front = new Vector3f(0, centreY - radius, centreZ);
+        for (int i = 0; i <= tail.length; i++)
+        {
+            if (i < approachSegments)
+            {
+                points[i] = root.lerp(front, i / (float) approachSegments, new Vector3f());
+            }
+            else
+            {
+                float angle = 2.85F * (i - approachSegments) / (tail.length - approachSegments);
+                points[i] = new Vector3f(radius * Mth.sin(angle), centreY - radius * Mth.cos(angle),
+                        centreZ + 0.4F * Mth.sin(angle * 0.5F));
+            }
+        }
+
+        PartPose[] coil = new PartPose[tail.length];
+        Quaternionf parentRotation = new Quaternionf();
+        Vector3f parentPosition = new Vector3f();
+        Vector3f forward = new Vector3f(0, 0, 1);
+        for (int i = 0; i < tail.length; i++)
+        {
+            Vector3f direction = points[i + 1].sub(points[i], new Vector3f()).normalize();
+            Quaternionf rotation = new Quaternionf().rotationTo(forward, direction);
+            Quaternionf inverseParent = new Quaternionf(parentRotation).conjugate();
+            Vector3f offset = inverseParent.transform(points[i].sub(parentPosition, new Vector3f()));
+            Matrix3f local = new Matrix3f().set(inverseParent.mul(rotation));
+            // ModelPart applies rotations in Z-Y-X order. Extract that same order from the local matrix.
+            double horizontal = Math.hypot(local.m00(), local.m01());
+            float pitch = (float) Math.atan2(local.m12(), local.m22());
+            float yaw = (float) Math.atan2(-local.m02(), horizontal);
+            float roll = (float) Math.atan2(local.m01(), local.m00());
+            if (horizontal < 1.0E-5)
+            {
+                pitch = 0;
+                roll = (float) Math.atan2(-local.m10(), local.m11());
+            }
+            coil[i] = PartPose.offsetAndRotation(offset.x, offset.y, offset.z, pitch, yaw, roll);
+            parentPosition = points[i];
+            parentRotation = rotation;
+        }
+        return coil;
+    }
+
 }

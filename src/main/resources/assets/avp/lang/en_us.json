@@ -560,6 +560,7 @@
   "avp.configuration.cryotubeHarvestTicks.tooltip": "A frozen specimen in a powered tube gives one royal jelly this often.",
   "avp.configuration.cryotubeThawTicks": "Thaw Time Without Power (ticks)",
   "avp.configuration.cryotubeThawTicks.tooltip": "How long a tube can lose power before the specimen breaks out.",
+  "entity.avp.royal_drone": "Royal Drone",
   "entity.avp.drone": "Drone",
   "item.avp.drone_spawn_egg": "Drone Spawn Egg",
   "subtitles.avp.alien.living": "Xenomorph hisses",

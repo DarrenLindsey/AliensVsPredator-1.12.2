@@ -31,6 +31,20 @@ public class HiveData extends SavedData
     private static final long FORGET_AFTER = 120_000;
 
     private final Map<UUID, Hive> hives = new LinkedHashMap<>();
+    private final it.unimi.dsi.fastutil.longs.LongSet seededVillages = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+
+    boolean hasVillageEgg(long village)
+    {
+        return seededVillages.contains(village);
+    }
+
+    void recordVillageEgg(long village)
+    {
+        if (seededVillages.add(village))
+        {
+            setDirty();
+        }
+    }
 
     public static HiveData get(ServerLevel level)
     {
@@ -183,6 +197,10 @@ public class HiveData extends SavedData
     private static HiveData load(CompoundTag tag, HolderLookup.Provider registries)
     {
         HiveData data = new HiveData();
+        for (long village : tag.getLongArray("SeededVillages"))
+        {
+            data.seededVillages.add(village);
+        }
         for (Tag t : tag.getList("Hives", Tag.TAG_COMPOUND))
         {
             Hive hive = Hive.load((CompoundTag) t);
@@ -197,6 +215,7 @@ public class HiveData extends SavedData
         ListTag list = new ListTag();
         hives.values().forEach(h -> list.add(h.save()));
         tag.put("Hives", list);
+        tag.putLongArray("SeededVillages", seededVillages.toLongArray());
         return tag;
     }
 }

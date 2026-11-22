@@ -198,6 +198,7 @@ public final class AvpConfig
         public final ModConfigSpec.BooleanValue hives;
         public final ModConfigSpec.IntValue hiveSpacing;
         public final ModConfigSpec.IntValue hivePopulationCap;
+        public final ModConfigSpec.IntValue villageRoyalEggChance;
         public final ModConfigSpec.IntValue hiveRadius;
         public final ModConfigSpec.DoubleValue resinBuildSpeed;
         public final ModConfigSpec.IntValue hiveMaxDugBlocks;
@@ -476,6 +477,9 @@ public final class AvpConfig
             hivePopulationCap = b
                     .comment("Maximum living members per hive, including the Queen and chestbursters. Eggs and facehuggers do not take a slot.")
                     .defineInRange("hivePopulationCap", 30, 1, 512);
+            villageRoyalEggChance = b
+                    .comment("Percent of generated Overworld villages that can receive one hidden royal founding egg. Set to 0 to disable.")
+                    .defineInRange("villageRoyalEggChance", 10, 0, 100);
             hiveRadius = b
                     .comment("How far from its core a hive with a Queen digs its rooms and galleries (a hive without a Queen stays a small nest, up to 16).")
                     .defineInRange("hiveRadius", 24, 6, 64);

@@ -308,7 +308,10 @@ public abstract class XenomorphEntity extends Monster
         {
             // royal succession: the biggest royal-line member becomes the heir
             Entity heir = hive.heir() == null ? null : level.getEntity(hive.heir());
-            if (heir == null || !heir.isAlive() || heir instanceof net.minecraft.world.entity.LivingEntity current && current.getMaxHealth() < getMaxHealth())
+            boolean foundingHeir = hive.needsStarterEgg() && hive.isMember(hive.heir());
+            boolean royalDroneHeir = heir instanceof DroneEntity drone && drone.isRoyalDrone() && drone.isAlive();
+            if (!foundingHeir && !royalDroneHeir && (heir == null || !heir.isAlive()
+                    || heir instanceof net.minecraft.world.entity.LivingEntity current && current.getMaxHealth() < getMaxHealth()))
             {
                 hive.setHeir(getUUID());
                 data.changed();
@@ -973,7 +976,7 @@ public abstract class XenomorphEntity extends Monster
         {
             return false;
         }
-        return org.avp.entity.parasite.FacehuggerEntity.isValidHost(target) ? hive.needsHosts : hive.needsFood;
+        return org.avp.entity.parasite.FacehuggerEntity.isValidHost(target) ? hive.needsStarterEgg() || hive.needsHosts : hive.needsFood;
     }
 
     /** Eating what it killed: bigger prey fills it up more. */
@@ -1159,6 +1162,10 @@ public abstract class XenomorphEntity extends Monster
         if (next instanceof XenomorphEntity xeno)
         {
             xeno.hunger = hunger;
+            if (xeno instanceof DroneEntity drone && drone.isRoyalDrone())
+            {
+                drone.setPersistenceRequired();
+            }
             xeno.hiveId = royalChamberBirth ? home.id() : hiveId;
         }
         if (next instanceof Mob mob && hasCustomName() && !debugNamed)

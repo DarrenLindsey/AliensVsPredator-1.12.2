@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class ChestbursterEntity extends XenomorphEntity
 {
     public static final ResourceLocation DRONE = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "drone");
+    public static final ResourceLocation ROYAL_DRONE = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "royal_drone");
     private static final EntityDataAccessor<Boolean> CLIMBING = SynchedEntityData.defineId(ChestbursterEntity.class, EntityDataSerializers.BOOLEAN);
 
     public ChestbursterEntity(EntityType<? extends ChestbursterEntity> type, Level level)

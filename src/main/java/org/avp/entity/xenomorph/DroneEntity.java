@@ -154,6 +154,10 @@ public class DroneEntity extends XenomorphEntity
     @Override
     protected ResourceLocation matureInto()
     {
+        if (isRoyalDrone() && (hive() == null || hive().needsStarterEgg()))
+        {
+            return null;
+        }
         return WARRIOR;
     }
 
@@ -264,6 +268,11 @@ public class DroneEntity extends XenomorphEntity
         return force;
     }
 
+    public boolean isRoyalDrone()
+    {
+        return getType() == org.avp.registry.ModEntities.ROYAL_DRONE.get();
+    }
+
     public boolean canFound()
     {
         return isAlive() && !isBonded() && !isVehicle() && (getClass() == DroneEntity.class || this instanceof BuilderDroneEntity);
@@ -301,7 +310,7 @@ public class DroneEntity extends XenomorphEntity
     private void takeUpCaste(net.minecraft.server.level.ServerLevel level)
     {
         org.avp.world.hive.Hive hive = hive();
-        if (getClass() != DroneEntity.class || hive == null || hive.state() != org.avp.world.hive.Hive.State.ACTIVE
+        if (getClass() != DroneEntity.class || isRoyalDrone() || hive == null || hive.state() != org.avp.world.hive.Hive.State.ACTIVE
                 || getUUID().equals(hive.heir()) || getTarget() != null || isVehicle() || isOnForagingTrip())
         {
             return;
@@ -378,6 +387,7 @@ public class DroneEntity extends XenomorphEntity
     public boolean wantsToHunt(LivingEntity target)
     {
         return (!isWeaver() || isBonded())
+                && (!isRoyalDrone() || hive() != null || !AvpConfig.server(AvpConfig.SERVER.hives) || target == getLastHurtByMob())
                 && (target == getLastHurtByMob() || !isCommittedToHiveWork()) && super.wantsToHunt(target);
     }
 

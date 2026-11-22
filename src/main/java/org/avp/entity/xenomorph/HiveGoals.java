@@ -158,8 +158,8 @@ public final class HiveGoals
             BlockPos entrance = hive.entrance();
             var target = xeno.getTarget();
             forage = target == null && xeno.getClass() == DroneEntity.class && !xeno.isOnForagingTrip()
-                    && (xeno.isHungry() || !xeno.getUUID().equals(hive.heir())
-                            && (hive.needsHosts || hive.needsFood))
+                    && (xeno.isHungry() || hive.needsStarterEgg()
+                            || !xeno.getUUID().equals(hive.heir()) && (hive.needsHosts || hive.needsFood))
                     && hive.canSendForager(level.getGameTime());
             if (!(forage || target != null && target.getY() >= entrance.getY() - 1) || !(xeno.getY() < entrance.getY()
                     && xeno.getY() >= hive.core().getY() - 2
@@ -264,7 +264,7 @@ public final class HiveGoals
                 }
                 return false;
             }
-            if (!forced && (drone.getTarget() != null || drone.tickCount % 100 >= 2))
+            if (!forced && (!drone.isRoyalDrone() || drone.getTarget() != null || drone.tickCount % 100 >= 2))
             {
                 return false;
             }
@@ -283,6 +283,11 @@ public final class HiveGoals
             hive.beginShaft();
             hive.setDigger(drone.getUUID());
             drone.setHiveId(hive.id());
+            if (drone.isRoyalDrone())
+            {
+                hive.setHeir(drone.getUUID());
+                hive.setNeedsStarterEgg(true);
+            }
             data.changed();
             return true;
         }
@@ -699,13 +704,15 @@ public final class HiveGoals
             ServerLevel level = (ServerLevel) drone.level();
             long now = level.getGameTime();
             int height = Math.max(1, net.minecraft.util.Mth.ceil(host.getBbHeight()));
+            boolean starterHost = needsStarterHost(level, hive, host);
             if (site != null)
             {
                 boolean arrived = drone.distanceToSqr(Vec3.atBottomCenterOf(site.floor())) <= 2.5 * 2.5;
                 boolean timedOut = drone.tickCount >= placementDeadline;
                 if (assignmentOwner != hive.work() || assignment == null || !assignmentOwner.renew(assignment, now)
                         || timedOut || (arrived || drone.tickCount % 10 == 0)
-                                && (!validWall(level, site, height) || occupied(level, site.floor())))
+                                && (!validWall(level, site, height) || occupied(level, site.floor())
+                                        || starterHost && !clearEggSpot(level, eggSpot(site))))
                 {
                     if (timedOut)
                     {
@@ -754,7 +761,7 @@ public final class HiveGoals
                 return;
             }
             searchTicks = 10;
-            site = findWall(level, hive.work(), host, core, room == null ? 8 : Math.min(17, room.radius() + 1));
+            site = findWall(level, hive.work(), host, core, room == null ? 8 : Math.min(17, room.radius() + 1), starterHost);
             if (site == null)
             {
                 unreachable = null;
@@ -791,7 +798,8 @@ public final class HiveGoals
         }
 
         @Nullable
-        private WallSite findWall(ServerLevel level, HiveWork work, net.minecraft.world.entity.LivingEntity host, BlockPos centre, int radius)
+        private WallSite findWall(ServerLevel level, HiveWork work, net.minecraft.world.entity.LivingEntity host,
+                BlockPos centre, int radius, boolean starterHost)
         {
             int height = Math.max(1, net.minecraft.util.Mth.ceil(host.getBbHeight()));
             long now = level.getGameTime();
@@ -806,7 +814,7 @@ public final class HiveGoals
                 {
                     WallSite candidate = new WallSite(p, direction);
                     if (validWall(level, candidate, height) && work.available(drone.getUUID(), HiveWork.Kind.COCOON, p, now)
-                            && !occupied(level, p))
+                            && (!starterHost || clearEggSpot(level, eggSpot(candidate))) && !occupied(level, p))
                     {
                         return new WallSite(p.immutable(), direction);
                     }
@@ -858,7 +866,7 @@ public final class HiveGoals
             }
             host.setData(ModAttachments.COCOONED, 0);
             host.setData(ModAttachments.COCOON_POS, spot);
-            if (host instanceof Mob && !host.hasData(ModAttachments.EMBRYO)
+            if (!needsStarterHost(level, hive, host) && host instanceof Mob && !host.hasData(ModAttachments.EMBRYO)
                     && host.getPassengers().stream().noneMatch(org.avp.entity.parasite.FacehuggerEntity.class::isInstance)
                     && AvpConfig.server(AvpConfig.SERVER.hiveLarder)
                     && (!org.avp.entity.parasite.FacehuggerEntity.isValidHost(host) || hive.routeCaptureToFood(level)))
@@ -886,8 +894,43 @@ public final class HiveGoals
                     NaturalResinBlock.cover(level, backing.above(y));
                 }
             }
+            placeStarterEgg(level, hive, host, site);
             level.playSound(null, spot, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.HOSTILE, 1.0F, 0.5F);
             drone.setState("COCOONED HOST");
+        }
+
+        private boolean needsStarterHost(ServerLevel level, Hive hive, net.minecraft.world.entity.LivingEntity host)
+        {
+            return drone.isRoyalDrone() && hive.needsStarterEgg() && !hive.hasQueen(level.getGameTime())
+                    && hive.hasPopulationRoom() && host instanceof Mob
+                    && org.avp.entity.parasite.FacehuggerEntity.isValidHost(host);
+        }
+
+        private static BlockPos eggSpot(WallSite site)
+        {
+            return site.floor().relative(site.wall().getOpposite());
+        }
+
+        private void placeStarterEgg(ServerLevel level, Hive hive, net.minecraft.world.entity.LivingEntity host, WallSite site)
+        {
+            BlockPos at = eggSpot(site);
+            if (!needsStarterHost(level, hive, host) || !clearEggSpot(level, at))
+            {
+                return;
+            }
+            OvamorphEntity egg = org.avp.registry.ModEntities.OVAMORPH.get().create(level);
+            if (egg == null)
+            {
+                return;
+            }
+            egg.setHiveId(hive.id());
+            egg.pairWith(host);
+            egg.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, host.getYRot(), 0);
+            if (level.addFreshEntity(egg))
+            {
+                hive.setNeedsStarterEgg(false);
+                HiveData.get(level).changed();
+            }
         }
 
         @Override
@@ -1420,6 +1463,12 @@ public final class HiveGoals
         }
     }
 
+    private static boolean clearEggSpot(ServerLevel level, BlockPos pos)
+    {
+        return level.isLoaded(pos) && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isSolid()
+                && level.getEntitiesOfClass(OvamorphEntity.class, new net.minecraft.world.phys.AABB(pos)).isEmpty();
+    }
+
     /**
      * Worker Drones take the eggs from the rear of the Queen's egg sac (she lays no more than 3 there)
      * and carry them to the cocooned hosts - or set them out around her chamber.
@@ -1484,9 +1533,8 @@ public final class HiveGoals
                 for (Direction d : java.util.List.of(front, front.getClockWise(), front.getCounterClockWise(), front.getOpposite()))
                 {
                     BlockPos p = host.blockPosition().relative(d);
-                    if (level.isLoaded(p) && hive.work().available(drone.getUUID(), HiveWork.Kind.EGG, p, level.getGameTime())
-                            && level.getBlockState(p).isAir() && level.getBlockState(p.below()).isSolid()
-                            && level.getEntitiesOfClass(OvamorphEntity.class, new net.minecraft.world.phys.AABB(p)).isEmpty())
+                    if (hive.work().available(drone.getUUID(), HiveWork.Kind.EGG, p, level.getGameTime())
+                            && clearEggSpot(level, p))
                     {
                         captive = host;
                         return p;

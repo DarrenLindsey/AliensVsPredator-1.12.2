@@ -98,7 +98,15 @@ public final class EmbryoEvents
         burster.moveTo(host.getX(), host.getY() + host.getBbHeight() * 0.5, host.getZ(), host.getYRot(), 0);
         if (burster instanceof org.avp.entity.xenomorph.ChestbursterEntity chestburster)
         {
-            chestburster.setAdult(EmbryoKinds.adult(kind));
+            if (EmbryoKinds.VILLAGE_FOUNDER.equals(kind))
+            {
+                chestburster.setAdult(org.avp.entity.xenomorph.ChestbursterEntity.ROYAL_DRONE);
+                chestburster.setPersistenceRequired();
+            }
+            else
+            {
+                chestburster.setAdult(EmbryoKinds.adult(kind));
+            }
         }
         if (hive != null && burster instanceof org.avp.entity.xenomorph.XenomorphEntity xeno)
         {

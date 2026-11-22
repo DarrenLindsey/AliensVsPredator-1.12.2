@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 public class DroneRenderer extends MobRenderer<DroneEntity, DroneEntityModel>
 {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "textures/entity/drone.png");
+    private static final ResourceLocation ROYAL_TEXTURE = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "textures/entity/royal_drone.png");
 
     public DroneRenderer(EntityRendererProvider.Context context)
     {
@@ -24,7 +25,7 @@ public class DroneRenderer extends MobRenderer<DroneEntity, DroneEntityModel>
     @Override
     public ResourceLocation getTextureLocation(DroneEntity drone)
     {
-        return TEXTURE;
+        return drone.isRoyalDrone() ? ROYAL_TEXTURE : TEXTURE;
     }
 
     /**

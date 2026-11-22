@@ -38,6 +38,7 @@ public class Hive
     private final HiveWork work = new HiveWork();
     private final java.util.Set<UUID> population = new java.util.HashSet<>();
     private int foodCaptureRotation;
+    private boolean needsStarterEgg;
     private int resin;
     private boolean coreBlockPlaced;
     private long nextCorePlacement;
@@ -449,6 +450,16 @@ public class Hive
     }
 
     /** For eligible new brood hosts. Full hives use surplus captures for food. */
+    public boolean needsStarterEgg()
+    {
+        return needsStarterEgg;
+    }
+
+    public void setNeedsStarterEgg(boolean needsStarterEgg)
+    {
+        this.needsStarterEgg = needsStarterEgg;
+    }
+
     public boolean routeCaptureToFood(ServerLevel level)
     {
         if (!hasPopulationRoom())
@@ -458,6 +469,11 @@ public class Hive
         foodCaptureRotation = (foodCaptureRotation + 1) % 4;
         HiveData.get(level).changed();
         return foodCaptureRotation == 0;
+    }
+
+    public boolean isMember(@Nullable UUID member)
+    {
+        return population.contains(member);
     }
 
     boolean addMember(UUID member)
@@ -503,6 +519,7 @@ public class Hive
         population.forEach(member -> members.add(NbtUtils.createUUID(member)));
         tag.put("Population", members);
         tag.putInt("FoodCaptureRotation", foodCaptureRotation);
+        tag.putBoolean("NeedsStarterEgg", needsStarterEgg);
         net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
         rooms.forEach(r -> list.add(r.save()));
         tag.put("Rooms", list);
@@ -531,6 +548,7 @@ public class Hive
         hive.digger = tag.hasUUID("Digger") ? tag.getUUID("Digger") : null;
         hive.dug = tag.getInt("Dug");
         hive.foodCaptureRotation = Math.floorMod(tag.getInt("FoodCaptureRotation"), 4);
+        hive.needsStarterEgg = tag.getBoolean("NeedsStarterEgg");
         for (var member : tag.getList("Population", net.minecraft.nbt.Tag.TAG_INT_ARRAY))
         {
             if (member instanceof net.minecraft.nbt.IntArrayTag uuid && uuid.size() == 4)

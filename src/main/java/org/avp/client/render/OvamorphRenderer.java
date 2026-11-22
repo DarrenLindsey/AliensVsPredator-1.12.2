@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 public class OvamorphRenderer extends MobRenderer<OvamorphEntity, OvamorphEntityModel>
 {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "textures/entity/ovamorph.png");
+    private static final ResourceLocation ROYAL_TEXTURE = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "textures/entity/village_royal_ovamorph.png");
 
     public OvamorphRenderer(EntityRendererProvider.Context context)
     {
@@ -24,7 +25,7 @@ public class OvamorphRenderer extends MobRenderer<OvamorphEntity, OvamorphEntity
     @Override
     public ResourceLocation getTextureLocation(OvamorphEntity egg)
     {
-        return TEXTURE;
+        return egg.isFoundingEgg() ? ROYAL_TEXTURE : TEXTURE;
     }
 
     @Override

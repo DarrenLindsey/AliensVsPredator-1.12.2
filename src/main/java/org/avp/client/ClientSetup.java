@@ -62,7 +62,11 @@ public final class ClientSetup
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void registerCreature(EntityRenderersEvent.RegisterRenderers event, net.minecraft.world.entity.EntityType type, String id)
     {
-        if (org.avp.entity.creature.Creatures.ALL.get(id).family() == org.avp.entity.creature.Family.HUMAN)
+        if (id.equals("royal_facehugger"))
+        {
+            event.registerEntityRenderer(type, context -> new org.avp.client.render.FacehuggerRenderer(context, true));
+        }
+        else if (org.avp.entity.creature.Creatures.ALL.get(id).family() == org.avp.entity.creature.Family.HUMAN)
         {
             event.registerEntityRenderer(type, context -> new org.avp.client.render.HumanRenderer(context, id));
         }
@@ -85,6 +89,7 @@ public final class ClientSetup
         event.registerEntityRenderer(ModEntities.CHESTBURSTER.get(), org.avp.client.render.ChestbursterRenderer::new);
         event.registerEntityRenderer(ModEntities.OVAMORPH.get(), org.avp.client.render.OvamorphRenderer::new);
         event.registerEntityRenderer(ModEntities.DRONE.get(), org.avp.client.render.DroneRenderer::new);
+        event.registerEntityRenderer(ModEntities.ROYAL_DRONE.get(), org.avp.client.render.DroneRenderer::new);
         event.registerEntityRenderer(ModEntities.BUILDER_DRONE.get(), context -> new WeaverRenderer(context, true));
         event.registerEntityRenderer(ModEntities.WORKING_JOE.get(), org.avp.client.render.WorkingJoeRenderer::new);
         event.registerEntityRenderer(ModEntities.CAPSULE.get(), org.avp.client.render.CapsuleRenderer::new);

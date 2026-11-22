@@ -24,6 +24,7 @@ public final class EmbryoKinds
 {
     public static final String STANDARD = "standard";
     public static final String QUEEN = "queen";
+    public static final String VILLAGE_FOUNDER = "village_founder";
     public static final String DEACON = "deacon";
 
     /** kind -> chestburster that climbs out */

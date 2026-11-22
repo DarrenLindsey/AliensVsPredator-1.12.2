@@ -103,6 +103,11 @@ public final class HiveBlueprintCommands
                 hive.beginShaft();
                 hive.setDigger(drone.getUUID());
                 drone.setHiveId(hive.id());
+                if (drone.isRoyalDrone())
+                {
+                    hive.setHeir(drone.getUUID());
+                    hive.setNeedsStarterEgg(true);
+                }
                 data.changed();
                 PREVIEWS.remove(player);
                 source.sendSuccess(() -> Component.literal("Drone assigned to survey and build " + name + " at " + mouth.toShortString() + "."), true);

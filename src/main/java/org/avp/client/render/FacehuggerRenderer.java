@@ -3,6 +3,7 @@ package org.avp.client.render;
 import org.avp.AliensVsPredator;
 import org.avp.client.model.FacehuggerEntityModel;
 import org.avp.client.model.geometry.FacehuggerModel;
+import org.avp.client.model.geometry.RoyalFacehuggerModel;
 import org.avp.entity.parasite.FacehuggerEntity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -13,7 +14,8 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Draws the Facehugger (1.12.2 RenderFacehuggers): 0.9 scale; tilted back mid-leap;
@@ -24,15 +26,32 @@ public class FacehuggerRenderer extends MobRenderer<FacehuggerEntity, Facehugger
 {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "textures/entity/facehugger.png");
 
+    private static final ResourceLocation ROYAL_TEXTURE = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "textures/entity/royalfacehugger.png");
+    private final boolean royal;
+
     public FacehuggerRenderer(EntityRendererProvider.Context context)
     {
-        super(context, new FacehuggerEntityModel(context.bakeLayer(FacehuggerModel.LAYER)), 0.3F);
+        this(context, false);
+    }
+
+    public FacehuggerRenderer(EntityRendererProvider.Context context, boolean royal)
+    {
+        super(context, new FacehuggerEntityModel(context.bakeLayer(royal ? RoyalFacehuggerModel.LAYER : FacehuggerModel.LAYER), royal), 0.3F);
+        this.royal = royal;
     }
 
     @Override
     public ResourceLocation getTextureLocation(FacehuggerEntity hugger)
     {
-        return TEXTURE;
+        return royal ? ROYAL_TEXTURE : TEXTURE;
+    }
+
+    @Override
+    public Vec3 getRenderOffset(FacehuggerEntity hugger, float partialTick)
+    {
+        var host = hugger.host();
+        return host == null ? super.getRenderOffset(hugger, partialTick)
+                : FacehuggerEntity.faceAnchor(host, partialTick).subtract(hugger.getPosition(partialTick));
     }
 
     @Override
@@ -49,22 +68,19 @@ public class FacehuggerRenderer extends MobRenderer<FacehuggerEntity, Facehugger
     @Override
     protected void setupRotations(FacehuggerEntity hugger, PoseStack poseStack, float bob, float yaw, float partialTick, float scale)
     {
-        super.setupRotations(hugger, poseStack, bob, yaw, partialTick, scale);
-        if (hugger.isAttached())
+        var host = hugger.host();
+        if (host != null)
         {
-            if (hugger.host() instanceof Cow cow)
-            {
-                // Put the belly against the muzzle and trail the tail down from the face.
-                poseStack.mulPose(Axis.XP.rotationDegrees(cow.getViewXRot(partialTick)));
-                poseStack.translate(0, 0, -0.15F * scale);
-                poseStack.mulPose(Axis.XP.rotationDegrees(90F));
-            }
-            else
-            {
-                poseStack.mulPose(Axis.XP.rotationDegrees(-90F));
-            }
+            float headYaw = Mth.rotLerp(partialTick, host.yHeadRotO, host.getYHeadRot());
+            poseStack.mulPose(Axis.YP.rotationDegrees(-headYaw));
+            poseStack.mulPose(Axis.XP.rotationDegrees(90F + host.getViewXRot(partialTick)));
+            float modelScale = royal ? 1F : 0.9F;
+            poseStack.translate(0, -(1.501F - 21.2F / 16F) * modelScale * scale,
+                    -(royal ? 1.0F : 0.4F) / 16F * modelScale * scale);
+            return;
         }
-        else if (!hugger.isFertile())
+        super.setupRotations(hugger, poseStack, bob, yaw, partialTick, scale);
+        if (!hugger.isFertile())
         {
             // spent: on its back
             poseStack.translate(0F, 0.3F, 0F);
@@ -79,6 +95,7 @@ public class FacehuggerRenderer extends MobRenderer<FacehuggerEntity, Facehugger
     @Override
     protected void scale(FacehuggerEntity hugger, PoseStack poseStack, float partialTick)
     {
-        poseStack.scale(0.9F, 0.9F, 0.9F);
+        float modelScale = royal ? 1F : 0.9F;
+        poseStack.scale(modelScale, modelScale, modelScale);
     }
 }

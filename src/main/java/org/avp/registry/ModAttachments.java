@@ -25,6 +25,11 @@ public final class ModAttachments
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> COCOONED = ATTACHMENTS.register("cocooned",
             () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
 
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<org.avp.entity.parasite.FacehuggerGrip.Hold>> FACEHUGGER_GRIP =
+            ATTACHMENTS.register("facehugger_grip", () -> AttachmentType.builder(
+                    () -> new org.avp.entity.parasite.FacehuggerGrip.Hold(new java.util.UUID(0, 0), false))
+                    .serialize(org.avp.entity.parasite.FacehuggerGrip.Hold.CODEC).build());
+
     /** This cocoon is processing food rather than holding a brood host. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> FOOD_COCOON = ATTACHMENTS.register("food_cocoon",
             () -> AttachmentType.builder(() -> false).serialize(com.mojang.serialization.Codec.BOOL).build());

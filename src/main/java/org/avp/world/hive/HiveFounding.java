@@ -58,7 +58,7 @@ public final class HiveFounding
 
     public void tick(ServerLevel level, DroneEntity drone)
     {
-        if (!drone.isBuilder())
+        if (!drone.isBuilder() && !drone.isRoyalDrone())
         {
             drone.appointFoundingBuilder(level, hive);
             return;

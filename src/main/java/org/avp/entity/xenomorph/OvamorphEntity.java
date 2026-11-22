@@ -38,7 +38,23 @@ public class OvamorphEntity extends XenomorphEntity
     public static final int MAX_OPEN = 21;
     private static final EntityDataAccessor<Integer> OPEN = SynchedEntityData.defineId(OvamorphEntity.class, EntityDataSerializers.INT);
 
+    private static final EntityDataAccessor<Boolean> FOUNDING_EGG = SynchedEntityData.defineId(OvamorphEntity.class, EntityDataSerializers.BOOLEAN);
     private boolean full = true;
+
+    public void setFoundingEgg()
+    {
+        entityData.set(FOUNDING_EGG, true);
+    }
+
+    public boolean isFoundingEgg()
+    {
+        return entityData.get(FOUNDING_EGG);
+    }
+
+    private boolean canHatchFor(LivingEntity host)
+    {
+        return (!isFoundingEgg() || host instanceof net.minecraft.world.entity.npc.Villager) && FacehuggerEntity.isValidHost(host);
+    }
     private boolean triggered;
     private int hatchTimer;
     private int emptyTicks;
@@ -65,6 +81,7 @@ public class OvamorphEntity extends XenomorphEntity
     {
         super.defineSynchedData(builder);
         builder.define(OPEN, -MAX_OPEN);
+        builder.define(FOUNDING_EGG, false);
     }
 
     @Override
@@ -135,7 +152,7 @@ public class OvamorphEntity extends XenomorphEntity
         }
         LivingEntity captive = pairedHost != null && level.getEntity(pairedHost) instanceof LivingEntity host
                 && host.hasData(ModAttachments.COCOONED) && distanceToSqr(host) <= 8 * 8 && FacehuggerEntity.isValidHost(host) ? host : null;
-        if (triggered || captive != null || !level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(8), FacehuggerEntity::isValidHost).isEmpty())
+        if (triggered || captive != null || !level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(8), this::canHatchFor).isEmpty())
         {
             hatchTimer -= triggered ? 20 : 1;
             if (hatchTimer <= 60)
@@ -156,14 +173,20 @@ public class OvamorphEntity extends XenomorphEntity
     private void hatch(@Nullable LivingEntity captive)
     {
         full = false;
-        FacehuggerEntity hugger = ModEntities.FACEHUGGER.get().create(level());
+        FacehuggerEntity hugger = isFoundingEgg()
+                ? (FacehuggerEntity) ModEntities.CATALOG.get("royal_facehugger").get().create(level())
+                : ModEntities.FACEHUGGER.get().create(level());
         if (hugger == null)
         {
             return;
         }
+        if (isFoundingEgg())
+        {
+            hugger.setVillageFounder();
+        }
         hugger.moveTo(getX(), getY() + 0.9, getZ(), random.nextFloat() * 360F, 0);
         LivingEntity near = captive != null ? captive : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(8),
-                FacehuggerEntity::isValidHost).stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+                this::canHatchFor).stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         Vec3 push = near != null ? FacehuggerEntity.faceAnchor(near).subtract(hugger.position()).multiply(1, 0, 1).normalize().scale(0.45) : Vec3.ZERO;
         hugger.setDeltaMovement(push.x, 0.75, push.z);
         hugger.finalizeSpawn((net.minecraft.server.level.ServerLevel) level(), level().getCurrentDifficultyAt(blockPosition()), MobSpawnType.BREEDING, null);
@@ -212,7 +235,7 @@ public class OvamorphEntity extends XenomorphEntity
     @Override
     protected void doPush(Entity entity)
     {
-        if (entity instanceof LivingEntity living && FacehuggerEntity.isValidHost(living))
+        if (entity instanceof LivingEntity living && canHatchFor(living))
         {
             triggered = true;
         }
@@ -269,6 +292,7 @@ public class OvamorphEntity extends XenomorphEntity
     {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("ContainsFacehugger", full);
+        tag.putBoolean("VillageFoundingEgg", isFoundingEgg());
         tag.putInt("OpenProgress", openProgress());
         tag.putInt("HatchTimer", hatchTimer);
         tag.putInt("EmptyTicks", emptyTicks);
@@ -282,6 +306,7 @@ public class OvamorphEntity extends XenomorphEntity
     public void readAdditionalSaveData(CompoundTag tag)
     {
         super.readAdditionalSaveData(tag);
+        entityData.set(FOUNDING_EGG, tag.getBoolean("VillageFoundingEgg"));
         var name = getCustomName();
         if (name != null && !name.getSiblings().isEmpty() && name.getSiblings().getFirst().equals(getType().getDescription())
                 && name.getString().contains(" | hunger "))

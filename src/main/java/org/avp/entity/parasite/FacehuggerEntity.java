@@ -146,7 +146,7 @@ public class FacehuggerEntity extends Monster
                 h -> h.entityData.get(HOST) == host.getId()).isEmpty();
     }
 
-    private void attachTo(LivingEntity host)
+    void attachTo(LivingEntity host)
     {
         entityData.set(HOST, host.getId());
         hostUuid = host.getUUID();
@@ -154,21 +154,43 @@ public class FacehuggerEntity extends Monster
         noPhysics = true;
         ticksOnHost = 0;
         setTarget(null);
+        FacehuggerGrip.apply(host, getUUID());
         clampToFace(host);
+    }
+
+    boolean holds(LivingEntity host)
+    {
+        return isAlive() && isAttached() && host.getUUID().equals(hostUuid);
     }
 
     private void detach()
     {
+        if (hostUuid != null && level() instanceof net.minecraft.server.level.ServerLevel server
+                && server.getEntity(hostUuid) instanceof LivingEntity host)
+        {
+            FacehuggerGrip.release(host, getUUID());
+        }
         entityData.set(HOST, -1);
         hostUuid = null;
         setNoGravity(false);
         noPhysics = false;
     }
 
+    @Nullable
+    private LivingEntity visualHost;
+    private boolean villageFounder;
+
+    public void setVillageFounder()
+    {
+        villageFounder = true;
+        setPersistenceRequired();
+    }
+
     /** Could this creature carry an embryo right now? */
     public boolean canHost(LivingEntity host)
     {
-        return host != this && (reservedHost == null || reservedHost.equals(host.getUUID())) && isValidHost(host);
+        return host != this && (!villageFounder || host instanceof net.minecraft.world.entity.npc.Villager)
+                && (reservedHost == null || reservedHost.equals(host.getUUID())) && isValidHost(host);
     }
 
     public void preferCaptive(LivingEntity host)
@@ -181,7 +203,7 @@ public class FacehuggerEntity extends Monster
     public static boolean isValidHost(LivingEntity host)
     {
         if (!host.isAlive() || host instanceof FacehuggerEntity || host.getType().is(ModTags.CANNOT_HOST)
-                || host.isBaby() || host.hasData(ModAttachments.EMBRYO) || host.hasData(ModAttachments.FOOD_COCOON) || hasFacehugger(host))
+                || host.isBaby() || host.hasData(ModAttachments.EMBRYO) || host.hasData(ModAttachments.FOOD_COCOON) || host.hasData(ModAttachments.FACEHUGGER_GRIP) || hasFacehugger(host))
         {
             return false;
         }
@@ -206,6 +228,15 @@ public class FacehuggerEntity extends Monster
         }
         if (level().isClientSide)
         {
+            if (visualHost != host)
+            {
+                releaseVisualHost();
+                visualHost = host;
+                if (visualHost != null)
+                {
+                    FacehuggerGrip.apply(visualHost, getUUID());
+                }
+            }
             return;
         }
         if (isAttached() && host == null)
@@ -312,7 +343,8 @@ public class FacehuggerEntity extends Monster
 
     private void implant(LivingEntity host)
     {
-        host.setData(ModAttachments.EMBRYO, new Embryo(0, AvpConfig.server(AvpConfig.SERVER.embryoGestationTicks), EmbryoKinds.forHost(host, embryoKind())));
+        String kind = villageFounder ? EmbryoKinds.VILLAGE_FOUNDER : EmbryoKinds.forHost(host, embryoKind());
+        host.setData(ModAttachments.EMBRYO, new Embryo(0, AvpConfig.server(AvpConfig.SERVER.embryoGestationTicks), kind));
         playSound(ModSounds.FACEHUGGER_IMPLANT.get(), 0.6F, 1.0F);
         setFertile(false);
         reservedHost = null;
@@ -340,11 +372,7 @@ public class FacehuggerEntity extends Monster
             host.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4, false, false));
             host.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 2, false, false));
         }
-        if (host instanceof Mob mob)
-        {
-            mob.getNavigation().stop();
-            mob.setTarget(null);
-        }
+        FacehuggerGrip.apply(host, getUUID());
         ticksOnHost++;
         if (isFertile() && ticksOnHost >= GRIP_TICKS)
         {
@@ -360,25 +388,27 @@ public class FacehuggerEntity extends Monster
     /** Face position shared by the leap, contact check and attached pose. */
     public static Vec3 faceAnchor(LivingEntity host)
     {
-        float yaw = host.getYHeadRot();
-        Vec3 anchor;
+        return faceAnchor(host, 1F);
+    }
+
+    public static Vec3 faceAnchor(LivingEntity host, float partialTick)
+    {
+        float headYaw = net.minecraft.util.Mth.rotLerp(partialTick, host.yHeadRotO, host.getYHeadRot());
+        float pitch = host.getViewXRot(partialTick);
+        Vec3 base = host.getPosition(partialTick);
+        Vec3 facing = Vec3.directionFromRotation(pitch, headYaw);
+        double scale = host.getScale();
         if (host instanceof Cow)
         {
-            // Vanilla's cow head pivots eight model pixels forward of the torso. Its face
-            // is another six pixels forward and follows head yaw and pitch from that pivot.
-            float pitch = host.getXRot();
-            Vec3 neck = Vec3.directionFromRotation(0, host.yBodyRot).scale(8.0 / 16.0).add(0, 20.0 / 16.0, 0);
-            Vec3 muzzle = Vec3.directionFromRotation(pitch, yaw).scale(6.6 / 16.0)
-                    .add(Vec3.directionFromRotation(pitch + 90F, yaw).scale(1.0 / 16.0));
-            anchor = host.position().add(neck.add(muzzle).scale(host.getScale()));
+            float bodyYaw = net.minecraft.util.Mth.rotLerp(partialTick, host.yBodyRotO, host.yBodyRot);
+            Vec3 pivot = Vec3.directionFromRotation(0, bodyYaw).scale(8.0 / 16.0).add(0, 20.0 / 16.0, 0);
+            Vec3 muzzle = facing.scale(6.8 / 16.0)
+                    .add(Vec3.directionFromRotation(pitch + 90F, headYaw).scale(1.0 / 16.0));
+            return base.add(pivot.add(muzzle).scale(scale));
         }
-        else
-        {
-            Vec3 look = Vec3.directionFromRotation(0, yaw);
-            anchor = new Vec3(host.getX(), host.getEyeY() - 0.1, host.getZ())
-                    .add(look.scale(host.getBbWidth() / 2 + 0.05));
-        }
-        return anchor;
+        double depth = host instanceof net.minecraft.world.entity.npc.AbstractVillager ? 0.34 * scale
+                : host instanceof Player ? 0.26 * scale : Math.max(0.18 * scale, host.getBbWidth() * 0.38);
+        return base.add(0, host.getEyeHeight() - 0.13 * scale, 0).add(facing.scale(depth));
     }
 
     private void clampToFace(LivingEntity host)
@@ -393,6 +423,39 @@ public class FacehuggerEntity extends Monster
         yHeadRotO = getYRot();
         setDeltaMovement(Vec3.ZERO);
         fallDistance = 0;
+    }
+
+    @Override
+    public void die(DamageSource source)
+    {
+        detach();
+        super.die(source);
+    }
+
+    @Override
+    public void remove(RemovalReason reason)
+    {
+        if (reason.shouldDestroy() || reason == RemovalReason.CHANGED_DIMENSION)
+        {
+            detach();
+        }
+        super.remove(reason);
+    }
+
+    @Override
+    public void onClientRemoval()
+    {
+        releaseVisualHost();
+        super.onClientRemoval();
+    }
+
+    private void releaseVisualHost()
+    {
+        if (visualHost != null)
+        {
+            FacehuggerGrip.release(visualHost, getUUID());
+            visualHost = null;
+        }
     }
 
     @Override
@@ -432,8 +495,8 @@ public class FacehuggerEntity extends Monster
         {
             return false;
         }
-        boolean hurt = super.hurt(source, amount);
         LivingEntity host = host();
+        boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide && host != null)
         {
             double acid = AvpConfig.server(AvpConfig.SERVER.acidBloodDamage);
@@ -527,6 +590,7 @@ public class FacehuggerEntity extends Monster
     {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Fertile", isFertile());
+        tag.putBoolean("VillageFounder", villageFounder);
         tag.putInt("TicksOnHost", ticksOnHost);
         tag.putInt("TicksSpent", ticksSpent);
         if (hostUuid != null)
@@ -543,6 +607,7 @@ public class FacehuggerEntity extends Monster
     public void readAdditionalSaveData(CompoundTag tag)
     {
         super.readAdditionalSaveData(tag);
+        villageFounder = tag.getBoolean("VillageFounder");
         if (tag.contains("Fertile"))
         {
             setFertile(tag.getBoolean("Fertile"));

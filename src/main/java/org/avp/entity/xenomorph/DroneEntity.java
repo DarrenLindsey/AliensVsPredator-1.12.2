@@ -20,8 +20,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -77,12 +79,13 @@ public class DroneEntity extends XenomorphEntity
             {
                 goalSelector.addGoal(1, new XenoBrain.AvoidTurretGoal(this));
             }
-            goalSelector.addGoal(4, new HiveGoals.FeedFromLarderGoal(this));
+            goalSelector.addGoal(3, new HiveGoals.FeedFromLarderGoal(this));
             goalSelector.addGoal(5, new HiveGoals.ReturnToHiveGoal(this));
             goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         }
         else
         {
+            goalSelector.addGoal(3, new ChaseVillagerGoal(this));
             addHunterGoals(1.0);
         }
         goalSelector.addGoal(isWeaver() ? 2 : 1, new HiveGoals.CarryHostGoal(this));
@@ -91,6 +94,41 @@ public class DroneEntity extends XenomorphEntity
         if (this instanceof BuilderDroneEntity)
         {
             goalSelector.addGoal(2, new HiveGoals.SealLeakGoal(this));
+        }
+    }
+
+    /** A villager's panic speed is higher than a drone's ordinary melee pursuit speed. */
+    private static final class ChaseVillagerGoal extends MeleeAttackGoal
+    {
+        private static final double SPRINT = 3.8;
+        private final DroneEntity drone;
+
+        ChaseVillagerGoal(DroneEntity drone)
+        {
+            super(drone, SPRINT, true);
+            this.drone = drone;
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return drone.getTarget() instanceof Villager && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return drone.getTarget() instanceof Villager && super.canContinueToUse();
+        }
+
+        @Override
+        public void tick()
+        {
+            super.tick();
+            if (drone.getTarget() instanceof Villager villager)
+            {
+                drone.getNavigation().setSpeedModifier(drone.isWithinMeleeAttackRange(villager) ? 2.7 : SPRINT);
+            }
         }
     }
 
@@ -320,13 +358,21 @@ public class DroneEntity extends XenomorphEntity
     @Override
     public boolean wantsToHunt(LivingEntity target)
     {
-        return (!isWeaver() || isBonded()) && super.wantsToHunt(target);
+        return (!isWeaver() || isBonded())
+                && (target == getLastHurtByMob() || !isCommittedToHiveWork()) && super.wantsToHunt(target);
+    }
+
+    boolean isCommittedToHiveWork()
+    {
+        var home = hive();
+        return home != null && home.work().job(getUUID(), level().getGameTime()) != null && !isCriticallyHungry();
     }
 
     @Override
     public void setTarget(@Nullable LivingEntity target)
     {
-        if (target == null || !isWeaver() || isBonded())
+        if (target == null || (!isWeaver() || isBonded())
+                && (target == getLastHurtByMob() || !isCommittedToHiveWork()))
         {
             super.setTarget(target);
         }

@@ -24,7 +24,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 @EventBusSubscriber(modid = AliensVsPredator.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public final class HiveBlueprintLibrary
 {
-    private static final List<String> DEFAULTS = List.of("sample", "split-nursery", "crescent", "citadel");
+    private static final String PREFERRED = "resin-descent-xl";
+    private static final List<String> DEFAULTS = List.of(PREFERRED, "sample", "split-nursery", "crescent", "citadel");
     private static final int MAX_CUSTOM_PLANS = 64;
     private static final Map<MinecraftServer, List<Entry>> LIBRARIES = new WeakHashMap<>();
 
@@ -155,9 +156,31 @@ public final class HiveBlueprintLibrary
         throw new IOException("Put " + name + ".png in the shared blueprint folder: " + folder());
     }
 
-    static List<HiveBlueprint> plans(MinecraftServer server)
+    static List<HiveBlueprint> plans(MinecraftServer server, int seed)
     {
-        return LIBRARIES.getOrDefault(server, List.of()).stream().map(Entry::plan).toList();
+        List<Entry> entries = LIBRARIES.getOrDefault(server, List.of());
+        List<HiveBlueprint> alternatives = new ArrayList<>();
+        HiveBlueprint preferred = null;
+        for (Entry entry : entries)
+        {
+            if (entry.name().equals(PREFERRED))
+            {
+                preferred = entry.plan();
+            }
+            else
+            {
+                alternatives.add(entry.plan());
+            }
+        }
+        if (!alternatives.isEmpty())
+        {
+            java.util.Collections.rotate(alternatives, -Math.floorMod(seed, alternatives.size()));
+        }
+        if (preferred != null)
+        {
+            alternatives.addFirst(preferred);
+        }
+        return alternatives;
     }
 
     public static List<String> names(MinecraftServer server)

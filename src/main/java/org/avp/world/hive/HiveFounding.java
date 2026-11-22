@@ -43,7 +43,6 @@ public final class HiveFounding
     private BlockPos chamber;
     private Iterator<BlockPos> sites;
     private List<HiveBlueprint> candidates = List.of();
-    private int candidateIndex;
     private int attempts;
     private HiveBlueprint candidate;
 
@@ -225,10 +224,9 @@ public final class HiveFounding
         chamber = at;
         if (hive.shouldChooseBlueprint() && hive.blueprint() == null)
         {
-            candidates = HiveBlueprintLibrary.plans(level.getServer());
+            candidates = HiveBlueprintLibrary.plans(level.getServer(), hive.id().hashCode());
             if (!candidates.isEmpty())
             {
-                candidateIndex = Math.floorMod(hive.id().hashCode(), candidates.size());
                 phase = Phase.CHECK_BLUEPRINT;
                 return true;
             }
@@ -250,7 +248,7 @@ public final class HiveFounding
                 finishChoosing(level);
                 return;
             }
-            HiveBlueprint plan = candidates.get((candidateIndex + attempts++) % candidates.size());
+            HiveBlueprint plan = candidates.get(attempts++);
             if (plan.withinBudget(hive.entrance().getY() - chamber.getY()) && plan.hasCoreFloor(level, chamber))
             {
                 candidate = plan;

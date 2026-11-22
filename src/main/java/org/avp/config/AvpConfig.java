@@ -489,7 +489,7 @@ public final class AvpConfig
                     .defineInRange("hiveMaxDugBlocks", 6_000, 0, 1_000_000);
             hiveBlueprintMaxBlocks = b
                     .comment("Maximum blocks surveyed and carved for a designed hive and its shaft. Founding still shares a per-tick budget.")
-                    .defineInRange("hiveBlueprintMaxBlocks", 32_000, 0, 150_000);
+                    .defineInRange("hiveBlueprintMaxBlocks", 64_000, 0, 150_000);
             foundingDigSpeed = b
                     .comment("Speed multiplier for initial shaft, rim and chamber construction. Founding jobs share a capped budget per server tick.")
                     .defineInRange("foundingDigSpeed", 3.0, 0.1, 50.0);

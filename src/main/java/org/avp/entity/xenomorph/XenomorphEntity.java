@@ -712,11 +712,15 @@ public abstract class XenomorphEntity extends Monster
                 String role = hive == null ? "" : getUUID().equals(hive.heir()) ? " | HEIR" : getUUID().equals(hive.digger()) ? " | DIGGER"
                         : this instanceof DroneEntity drone && drone.isBuilder() ? " | BUILDER"
                         : this instanceof DroneEntity drone && drone.isCoater() ? " | COATER" : " | hive";
+                var job = hive == null ? null : hive.work().job(getUUID(), level().getGameTime());
                 // the kind of Xenomorph first (the name is translated on each player's side)
                 setCustomName(net.minecraft.network.chat.Component.empty().append(getType().getDescription()).append(": ")
                         .append(net.minecraft.network.chat.Component.literal(now + (isCrawling() ? " (crawling)" : "")
                         + (usesHunger() ? " | hunger " + hunger + (isHungry() ? " HUNGRY" : "") : "")
-                        + (pack > 1 ? " | pack " + pack + (isPackLeader() ? " LEADER" : "") : "") + role)));
+                        + " | HP " + (int) Math.ceil(getHealth()) + "/" + (int) getMaxHealth()
+                        + " | age " + age / 20 + "s | jelly " + jelly
+                        + (pack > 1 ? " | pack " + pack + (isPackLeader() ? " LEADER" : "") : "") + role
+                        + (job == null ? "" : " | JOB " + job.kind().name()))));
                 setCustomNameVisible(true);
                 debugNamed = true;
             }
@@ -785,6 +789,11 @@ public abstract class XenomorphEntity extends Monster
     public int jelly()
     {
         return jelly;
+    }
+
+    boolean isCriticallyHungry()
+    {
+        return isHungry() && hunger <= org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoHungryBelow) / 2;
     }
 
     public int hunger()
@@ -986,7 +995,29 @@ public abstract class XenomorphEntity extends Monster
         {
             return;
         }
-        next.moveTo(getX(), getY(), getZ(), getYRot(), getXRot());
+        var home = hive();
+        boolean royalChamberBirth = next instanceof XenomorphEntity royal && royal.isQueen()
+                && home != null && home.blueprint() != null;
+        if (royalChamberBirth)
+        {
+            BlockPos core = home.core();
+            long now = level.getGameTime();
+            if (home.state() != org.avp.world.hive.Hive.State.ACTIVE || home.hasQueen(now)
+                    || home.queen() != null && level.getEntity(home.queen()) instanceof XenomorphEntity queen && queen.isAlive()
+                    || !level.isLoaded(core))
+            {
+                return;
+            }
+            next.moveTo(core.getX() + 0.5, core.getY(), core.getZ() + 0.5, getYRot(), getXRot());
+            if (!level.noCollision(next))
+            {
+                return;
+            }
+        }
+        else
+        {
+            next.moveTo(getX(), getY(), getZ(), getYRot(), getXRot());
+        }
         if (next instanceof XenomorphEntity xeno && jelly >= maturityJelly())
         {
             xeno.jelly = jelly - maturityJelly(); // leftover jelly carries over
@@ -996,12 +1027,21 @@ public abstract class XenomorphEntity extends Monster
             xeno.hunger = hunger;
             xeno.hiveId = hiveId;
         }
-        if (next instanceof Mob mob && hasCustomName())
+        if (next instanceof Mob mob && hasCustomName() && !debugNamed)
         {
             mob.setCustomName(getCustomName());
         }
-        level.addFreshEntity(next);
-        level.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY() + 0.3, getZ(), 12, 0.3, 0.3, 0.3, 0.05);
+        if (!level.addFreshEntity(next))
+        {
+            return;
+        }
+        if (royalChamberBirth)
+        {
+            home.setQueen(next.getUUID(), level.getGameTime());
+            home.setHeir(null);
+            org.avp.world.hive.HiveData.get(level).changed();
+        }
+        level.sendParticles(ParticleTypes.ITEM_SLIME, next.getX(), next.getY() + 0.3, next.getZ(), 12, 0.3, 0.3, 0.3, 0.05);
         discard();
     }
 
@@ -1073,7 +1113,7 @@ public abstract class XenomorphEntity extends Monster
             goalSelector.addGoal(6, new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal(this, speed * 0.8));
         }
         goalSelector.addGoal(5, new HiveGoals.ReturnToHiveGoal(this));
-        goalSelector.addGoal(4, new HiveGoals.FeedFromLarderGoal(this));
+        goalSelector.addGoal(this instanceof DroneEntity ? 3 : 4, new HiveGoals.FeedFromLarderGoal(this));
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, net.minecraft.world.entity.player.Player.class, 16F));
         goalSelector.addGoal(8, new net.minecraft.world.entity.ai.goal.RandomLookAroundGoal(this));
 

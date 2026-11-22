@@ -481,8 +481,8 @@ public class AdultXenomorphEntity extends XenomorphEntity
         }
         // a Queen grows in the hive chamber (there's no room for her in the tunnels)
         org.avp.world.hive.Hive hive = hive();
-        if (next != null && next.has(Ability.QUEEN) && hive != null && hive.state() == org.avp.world.hive.Hive.State.ACTIVE
-                && blockPosition().distSqr(hive.core()) > 36)
+        if (next != null && next.has(Ability.QUEEN) && hive != null && hive.blueprint() == null
+                && hive.state() == org.avp.world.hive.Hive.State.ACTIVE && blockPosition().distSqr(hive.core()) > 36)
         {
             return;
         }

@@ -27,7 +27,7 @@ import net.minecraft.world.phys.AABB;
 /** Top-down, one-block-per-pixel floor plan, anchored by its shaft pixel. */
 public final class HiveBlueprint
 {
-    private static final int MAX_SIDE = 96;
+    private static final int MAX_SIDE = 192;
     private static final int ROOM_HEIGHT = 5;
     private static final int MIGRATION_HEIGHT = 8;
     private final int width;
@@ -61,7 +61,7 @@ public final class HiveBlueprint
                 int h = reader.getHeight(0);
                 if (w < 5 || h < 5 || w > MAX_SIDE || h > MAX_SIDE)
                 {
-                    throw new IllegalArgumentException("Blueprint PNGs must be 5–96 pixels on each side.");
+                    throw new IllegalArgumentException("Blueprint PNGs must be 5–192 pixels on each side.");
                 }
                 var pixels = reader.read(0);
                 StringBuilder mask = new StringBuilder(w * h);

@@ -1759,7 +1759,8 @@ public final class HiveGoals
         public boolean canUse()
         {
             if (!enabled() || !AvpConfig.server(AvpConfig.SERVER.hiveLarder) || xeno.getTarget() != null || !xeno.isHungry()
-                    || xeno.isVehicle() || xeno.tickCount % 20 >= 2 || xeno.hive() == null)
+                    || xeno.isVehicle() || xeno.tickCount % 20 >= 2 || xeno.hive() == null
+                    || xeno instanceof DroneEntity drone && drone.isCommittedToHiveWork())
             {
                 return false;
             }

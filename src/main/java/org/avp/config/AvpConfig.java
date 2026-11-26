@@ -148,6 +148,7 @@ public final class AvpConfig
         public final ModConfigSpec.IntValue medpodBoostMinTicks;
         public final ModConfigSpec.IntValue medpodRegenerationTicks;
         public final ModConfigSpec.IntValue medpodAbsorptionTicks;
+        public final ModConfigSpec.BooleanValue cloneDeathRecovery;
 
         public final ModConfigSpec.IntValue solarPanelOutput;
         public final ModConfigSpec.IntValue generatorOutput;
@@ -802,6 +803,12 @@ public final class AvpConfig
             medpodAbsorptionTicks = b
                     .comment("How long the Absorption lasts (golden apple: 2400 = 2 minutes).")
                     .defineInRange("medpodAbsorptionTicks", 600, 0, 12_000);
+            b.pop();
+
+            b.push("cloning");
+            cloneDeathRecovery = b
+                    .comment("Wake up in your nearest ready Shell Storage Pod in the dimension where you died, when it has a clear exit.")
+                    .define("deathRecovery", true);
             b.pop();
         }
     }

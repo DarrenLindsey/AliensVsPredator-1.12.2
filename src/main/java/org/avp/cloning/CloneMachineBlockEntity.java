@@ -1,6 +1,7 @@
 package org.avp.cloning;
 
 import java.util.Comparator;
+import java.util.Set;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -28,6 +29,7 @@ import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -197,7 +199,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
         {
             return status(player, "The source pod must be vacant and the destination must be your loaded, ready shell.");
         }
-        Vec3 exit = target.exitFor(player);
+        Vec3 exit = target.exitFor(level, player);
         if (exit == null)
         {
             return status(player, "Clear a two-block-high exit next to the destination pod.");
@@ -208,24 +210,93 @@ public final class CloneMachineBlockEntity extends BlockEntity
         target.clear(level);
         restore(player, incoming);
         player.teleportTo(exit.x, exit.y, exit.z);
-        player.setDeltaMovement(Vec3.ZERO);
-        player.fallDistance = 0;
-        player.inventoryMenu.broadcastFullState();
-        player.sendSystemMessage(Component.literal("Body transfer complete."));
+        finishTransfer(player, "Body transfer complete.");
         return 1;
     }
 
-    @Nullable
-    private Vec3 exitFor(ServerPlayer player)
+    static boolean recoverAfterDeath(ServerPlayer player, ServerLevel level, BlockPos death)
     {
-        var level = player.serverLevel();
+        var directory = CloneDirectory.get(level);
+        var candidates = directory.pods(player.getUUID()).stream()
+                .sorted(Comparator.<BlockPos>comparingDouble(death::distSqr).thenComparingLong(BlockPos::asLong)).toList();
+        for (BlockPos pos : candidates)
+        {
+            if (!level.getWorldBorder().isWithinBounds(pos) || !level.isInWorldBounds(pos))
+            {
+                continue;
+            }
+            // Wake the nearest saved pod even when this player was the only one loading the area.
+            level.getChunkAt(pos);
+            var pod = storage(level, pos);
+            if (pod == null || pod.body == null || !player.getUUID().equals(pod.owner))
+            {
+                directory.remove(pos);
+                continue;
+            }
+            Vec3 exit = pod.exitFor(level, player);
+            if (exit == null || !player.teleportTo(level, exit.x, exit.y, exit.z, Set.of(), player.getYRot(), 0))
+            {
+                continue;
+            }
+
+            CompoundTag incoming = pod.body;
+            ListTag retained = player.getInventory().save(new ListTag());
+            int retainedXp = experiencePoints(player);
+            pod.clear(level);
+            restore(player, incoming);
+            // Keep vanilla keepInventory (and other mods' retained items) without overwriting the clone's gear.
+            for (Tag entry : retained)
+            {
+                ItemStack stack = ItemStack.parseOptional(level.registryAccess(), (CompoundTag) entry);
+                if (!stack.isEmpty())
+                {
+                    player.getInventory().add(stack);
+                    if (!stack.isEmpty())
+                    {
+                        player.drop(stack, false);
+                    }
+                }
+            }
+            if (retainedXp > 0)
+            {
+                player.giveExperiencePoints(Math.min(retainedXp, Integer.MAX_VALUE - player.totalExperience));
+            }
+            finishTransfer(player, "Clone recovery complete. You woke in your nearest available shell.");
+            return true;
+        }
+        return false;
+    }
+
+    private static int experiencePoints(ServerPlayer player)
+    {
+        // Sum the vanilla per-level costs. Total XP alone can include levels already spent enchanting.
+        long level = player.experienceLevel;
+        long points = level <= 16 ? level * (level + 6)
+                : level <= 31 ? (5 * level * level - 81 * level + 720) / 2
+                : (9 * level * level - 325 * level + 4440) / 2;
+        return (int) Math.min(Integer.MAX_VALUE, points + Math.round(player.experienceProgress * player.getXpNeededForNextLevel()));
+    }
+
+    private static void finishTransfer(ServerPlayer player, String message)
+    {
+        player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0;
+        player.inventoryMenu.broadcastFullState();
+        player.sendSystemMessage(Component.literal(message));
+    }
+
+    @Nullable
+    private Vec3 exitFor(ServerLevel level, ServerPlayer player)
+    {
         for (Direction side : Direction.Plane.HORIZONTAL)
         {
             BlockPos exit = worldPosition.relative(side);
+            BlockPos floor = exit.below();
             Vec3 point = Vec3.atBottomCenterOf(exit);
             if (level.isLoaded(exit) && level.getWorldBorder().isWithinBounds(exit)
                     && level.isEmptyBlock(exit) && level.isEmptyBlock(exit.above())
-                    && level.getBlockState(exit.below()).isFaceSturdy(level, exit.below(), Direction.UP)
+                    && !level.getBlockState(floor).is(Blocks.MAGMA_BLOCK)
+                    && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)
                     && level.noCollision(player, player.getDimensions(Pose.STANDING).makeBoundingBox(point)))
             {
                 return point;

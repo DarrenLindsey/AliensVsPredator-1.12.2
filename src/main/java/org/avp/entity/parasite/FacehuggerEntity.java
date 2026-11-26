@@ -38,6 +38,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -496,10 +497,20 @@ public class FacehuggerEntity extends Monster
             return false;
         }
         LivingEntity host = host();
+        IronGolem golem = source.getDirectEntity() instanceof IronGolem attacker ? attacker : null;
+        if (golem != null)
+        {
+            // The blow still hurts, but one high roll cannot kill a healthy Facehugger outright.
+            amount = Math.min(amount, getMaxHealth() * 0.4F);
+        }
         boolean hurt = super.hurt(source, amount);
-        if (hurt && amount > 0)
+        if (hurt && amount > 0 && !level().isClientSide)
         {
             org.avp.entity.xenomorph.AcidPoolEntity.bleed(this, source);
+            if (golem != null)
+            {
+                corrodeGolem(golem);
+            }
         }
         if (hurt && !level().isClientSide && host != null)
         {
@@ -517,6 +528,16 @@ public class FacehuggerEntity extends Monster
             }
         }
         return hurt;
+    }
+
+    private void corrodeGolem(IronGolem golem)
+    {
+        double acid = AvpConfig.server(AvpConfig.SERVER.xenoAcidSplashDamage);
+        if (acid > 0 && golem.hurt(ModDamageTypes.of(level(), ModDamageTypes.ACID), (float) (acid * 6)))
+        {
+            golem.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+            level().playSound(null, golem.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.7F, 1.3F);
+        }
     }
 
     @Override

@@ -1120,6 +1120,8 @@
   "block.avp.incubation_tank": "W-Y Incubation Tank",
   "block.avp.queen_cell": "Queen Containment Cell",
   "block.avp.xeno_reactor": "Xeno Bio-Reactor",
+  "block.avp.clone_vat": "Clone Vat",
+  "block.avp.shell_storage_pod": "Shell Storage Pod",
   "item.avp.bio_syringe": "Bio-Sampling Syringe",
   "item.avp.xeno_dna_sample": "Xenomorph DNA Sample",
   "item.avp.xeno_embryo_template": "Xenomorph Embryo Template"

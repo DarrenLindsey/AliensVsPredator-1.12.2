@@ -1,0 +1,345 @@
+package org.avp.cloning;
+
+import java.util.Comparator;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
+import org.avp.power.MachineEnergy;
+import org.avp.registry.ModAttachments;
+import org.avp.registry.ModBlockEntities;
+import org.avp.registry.ModBlocks;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Containers;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.food.FoodData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+
+public final class CloneMachineBlockEntity extends BlockEntity
+{
+    private static final int GROWTH_TICKS = 600;
+    private static final int ENERGY_PER_TICK = 20;
+    private final MachineEnergy energy = new MachineEnergy(20_000)
+    {
+        @Override
+        public int receiveEnergy(int amount, boolean simulate)
+        {
+            int received = super.receiveEnergy(amount, simulate);
+            if (!simulate && received > 0)
+            {
+                setChanged();
+            }
+            return received;
+        }
+
+        @Override
+        public boolean canExtract()
+        {
+            return false;
+        }
+
+        @Override
+        public int extractEnergy(int amount, boolean simulate)
+        {
+            return 0;
+        }
+    };
+    @Nullable private UUID owner;
+    @Nullable private CompoundTag body;
+    @Nullable private Direction vatSide;
+    private int remaining;
+
+    public CloneMachineBlockEntity(BlockPos pos, BlockState state)
+    {
+        super(ModBlockEntities.CLONE_MACHINE.get(), pos, state);
+    }
+
+    @Nullable
+    public IEnergyStorage energyFor()
+    {
+        return isVat() ? energy : null;
+    }
+
+    private boolean isVat()
+    {
+        return getBlockState().is(ModBlocks.CLONE_VAT.get());
+    }
+
+    @Nullable
+    private static CloneMachineBlockEntity storage(ServerLevel level, BlockPos pos)
+    {
+        return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof CloneMachineBlockEntity machine && !machine.isVat()
+                ? machine : null;
+    }
+
+    void startGrowth(ServerPlayer player, ItemStack biomass)
+    {
+        if (!player.isSpectator())
+        {
+            for (Direction side : Direction.Plane.HORIZONTAL)
+            {
+                var pod = storage(player.serverLevel(), worldPosition.relative(side));
+                if (pod != null && pod.owner == null)
+                {
+                    biomass.consume(1, player);
+                    pod.owner = player.getUUID();
+                    pod.vatSide = side.getOpposite();
+                    pod.remaining = GROWTH_TICKS;
+                    pod.setChanged();
+                    status(player, "Shell growth started. Supply the vat with 20 FE/t.");
+                    return;
+                }
+            }
+        }
+        status(player, "Place a vacant Shell Storage Pod beside the vat.");
+    }
+
+    static void grow(Level level, BlockPos pos, BlockState state, CloneMachineBlockEntity pod)
+    {
+        if (pod.remaining <= 0 || pod.vatSide == null || !(level instanceof ServerLevel server))
+        {
+            return;
+        }
+        BlockPos vatPos = pos.relative(pod.vatSide);
+        if (!level.isLoaded(vatPos) || !(level.getBlockEntity(vatPos) instanceof CloneMachineBlockEntity vat)
+                || !vat.isVat() || !vat.energy.consume(ENERGY_PER_TICK))
+        {
+            return;
+        }
+        vat.setChanged();
+        if (--pod.remaining == 0)
+        {
+            pod.store(server, pod.owner, new CompoundTag());
+        }
+        pod.setChanged();
+    }
+
+    void interact(ServerPlayer player)
+    {
+        if (isVat())
+        {
+            status(player, "Clone Vat: " + energy.getEnergyStored() + " FE. Use a slimeball to start growth in an adjacent vacant pod.");
+        }
+        else if (owner == null)
+        {
+            showDestinations(player);
+        }
+        else if (!owner.equals(player.getUUID()))
+        {
+            status(player, "This pod is registered to another player.");
+        }
+        else if (remaining > 0)
+        {
+            status(player, "Growing a shell: " + (GROWTH_TICKS - remaining) * 100 / GROWTH_TICKS + "%.");
+        }
+        else
+        {
+            status(player, "Shell ready. Use a vacant storage pod and select this shell.");
+        }
+    }
+
+    private void showDestinations(ServerPlayer player)
+    {
+        var level = player.serverLevel();
+        var destinations = CloneDirectory.get(level).pods(player.getUUID()).stream()
+                .filter(pos -> !pos.equals(worldPosition) && storage(level, pos) != null)
+                .sorted(Comparator.comparingDouble(pos -> pos.distToCenterSqr(player.position()))).limit(12).toList();
+        if (destinations.isEmpty())
+        {
+            status(player, "No stored shells in loaded chunks. Grow a shell in another pod first.");
+            return;
+        }
+        player.sendSystemMessage(Component.literal("Choose a shell. Your current body will stay in this pod."));
+        for (BlockPos destination : destinations)
+        {
+            String command = "/avpclones switch " + coordinates(worldPosition) + " " + coordinates(destination);
+            player.sendSystemMessage(Component.literal("Transfer to " + destination.toShortString())
+                    .withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))));
+        }
+    }
+
+    private static String coordinates(BlockPos pos)
+    {
+        return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+    }
+
+    static int switchBody(ServerPlayer player, BlockPos sourcePos, BlockPos targetPos)
+    {
+        ServerLevel level = player.serverLevel();
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.containerMenu != player.inventoryMenu
+                || player.hasData(ModAttachments.FACEHUGGER_GRIP) || player.hasData(ModAttachments.EMBRYO)
+                || player.hasData(ModAttachments.COCOONED) || sourcePos.distToCenterSqr(player.position()) > 16)
+        {
+            return status(player, "Stand next to your vacant pod with your inventory closed. Transfer is unavailable while restrained or infected.");
+        }
+        var source = storage(level, sourcePos);
+        var target = storage(level, targetPos);
+        if (source == null || source.owner != null || target == null || target.body == null
+                || !player.getUUID().equals(target.owner))
+        {
+            return status(player, "The source pod must be vacant and the destination must be your loaded, ready shell.");
+        }
+        Vec3 exit = target.exitFor(player);
+        if (exit == null)
+        {
+            return status(player, "Clear a two-block-high exit next to the destination pod.");
+        }
+
+        CompoundTag incoming = target.body;
+        source.store(level, player.getUUID(), capture(player));
+        target.clear(level);
+        restore(player, incoming);
+        player.teleportTo(exit.x, exit.y, exit.z);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0;
+        player.inventoryMenu.broadcastFullState();
+        player.sendSystemMessage(Component.literal("Body transfer complete."));
+        return 1;
+    }
+
+    @Nullable
+    private Vec3 exitFor(ServerPlayer player)
+    {
+        var level = player.serverLevel();
+        for (Direction side : Direction.Plane.HORIZONTAL)
+        {
+            BlockPos exit = worldPosition.relative(side);
+            Vec3 point = Vec3.atBottomCenterOf(exit);
+            if (level.isLoaded(exit) && level.getWorldBorder().isWithinBounds(exit)
+                    && level.isEmptyBlock(exit) && level.isEmptyBlock(exit.above())
+                    && level.getBlockState(exit.below()).isFaceSturdy(level, exit.below(), Direction.UP)
+                    && level.noCollision(player, player.getDimensions(Pose.STANDING).makeBoundingBox(point)))
+            {
+                return point;
+            }
+        }
+        return null;
+    }
+
+    private static CompoundTag capture(ServerPlayer player)
+    {
+        var state = new CompoundTag();
+        state.put("Inventory", player.getInventory().save(new ListTag()));
+        state.putInt("Selected", player.getInventory().selected);
+        state.putFloat("Health", player.getHealth());
+        state.putInt("XpLevel", player.experienceLevel);
+        state.putInt("XpTotal", player.totalExperience);
+        state.putFloat("XpProgress", player.experienceProgress);
+        player.getFoodData().addAdditionalSaveData(state);
+        return state;
+    }
+
+    private static void restore(ServerPlayer player, CompoundTag state)
+    {
+        player.getInventory().load(state.getList("Inventory", Tag.TAG_COMPOUND));
+        player.getInventory().selected = state.getInt("Selected");
+        player.setHealth(state.contains("Health") ? Math.max(1, state.getFloat("Health")) : player.getMaxHealth());
+        player.experienceLevel = state.getInt("XpLevel");
+        player.totalExperience = state.getInt("XpTotal");
+        player.experienceProgress = state.getFloat("XpProgress");
+        player.connection.send(new ClientboundSetExperiencePacket(player.experienceProgress, player.totalExperience, player.experienceLevel));
+        if (!state.contains("foodLevel"))
+        {
+            new FoodData().addAdditionalSaveData(state);
+        }
+        player.getFoodData().readAdditionalSaveData(state);
+    }
+
+    private void store(ServerLevel level, UUID player, CompoundTag state)
+    {
+        owner = player;
+        body = state;
+        vatSide = null;
+        CloneDirectory.get(level).add(worldPosition, player);
+        setChanged();
+    }
+
+    private void clear(ServerLevel level)
+    {
+        owner = null;
+        body = null;
+        CloneDirectory.get(level).remove(worldPosition);
+        setChanged();
+    }
+
+    void removeBody()
+    {
+        if (level instanceof ServerLevel server && body != null)
+        {
+            for (Tag entry : body.getList("Inventory", Tag.TAG_COMPOUND))
+            {
+                ItemStack stack = ItemStack.parseOptional(server.registryAccess(), (CompoundTag) entry);
+                if (!stack.isEmpty())
+                {
+                    Containers.dropItemStack(server, worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5, stack);
+                }
+            }
+            clear(server);
+        }
+    }
+
+    @Override
+    public void onLoad()
+    {
+        super.onLoad();
+        if (level instanceof ServerLevel server && body != null && owner != null)
+        {
+            CloneDirectory.get(server).add(worldPosition, owner);
+        }
+    }
+
+    private static int status(ServerPlayer player, String message)
+    {
+        player.displayClientMessage(Component.literal(message), true);
+        return 0;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries)
+    {
+        super.saveAdditional(tag, registries);
+        tag.putInt("Energy", energy.getEnergyStored());
+        if (owner != null)
+        {
+            tag.putUUID("Owner", owner);
+        }
+        if (body != null)
+        {
+            tag.put("Body", body.copy());
+        }
+        if (vatSide != null)
+        {
+            tag.putString("VatSide", vatSide.getName());
+            tag.putInt("Remaining", remaining);
+        }
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries)
+    {
+        super.loadAdditional(tag, registries);
+        energy.setStored(tag.getInt("Energy"));
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        body = owner != null && tag.contains("Body", Tag.TAG_COMPOUND) ? tag.getCompound("Body").copy() : null;
+        vatSide = owner != null && body == null ? Direction.byName(tag.getString("VatSide")) : null;
+        remaining = vatSide == null ? 0 : tag.getInt("Remaining");
+    }
+}

@@ -316,6 +316,12 @@ public final class ModBlocks
     public static final DeferredBlock<org.avp.entity.xenomorph.lab.XenoReactorBlock> XENO_REACTOR = register("xeno_reactor", Tab.BLOCKS,
             () -> new org.avp.entity.xenomorph.lab.XenoReactorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                     .strength(8F, 30F).requiresCorrectToolForDrops().lightLevel(s -> s.getValue(org.avp.entity.xenomorph.lab.XenoReactorBlock.LIT) ? 11 : 3)));
+    public static final DeferredBlock<org.avp.cloning.CloneMachineBlock> CLONE_VAT = register("clone_vat", Tab.BLOCKS,
+            () -> new org.avp.cloning.CloneMachineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(4F, 12F).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<org.avp.cloning.CloneMachineBlock> SHELL_STORAGE_POD = register("shell_storage_pod", Tab.BLOCKS,
+            () -> new org.avp.cloning.CloneMachineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(4F, 12F).requiresCorrectToolForDrops().noOcclusion()));
 
     // ---- Seegson PneuPost (org.avp.pneumatic) ----
     public static final DeferredBlock<org.avp.pneumatic.TubeBlock> PNEUMATIC_TUBE = register("pneumatic_tube", Tab.BLOCKS,

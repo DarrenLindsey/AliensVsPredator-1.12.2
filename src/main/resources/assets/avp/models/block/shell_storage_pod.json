@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "minecraft:block/tinted_glass",
+    "top": "avp:block/queen_cell_top",
+    "bottom": "avp:block/metalpanel2"
+  },
+  "render_type": "minecraft:translucent"
+}

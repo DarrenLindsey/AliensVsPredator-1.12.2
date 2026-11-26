@@ -165,6 +165,8 @@
     "avp:gene_sequencer",
     "avp:incubation_tank",
     "avp:queen_cell",
-    "avp:xeno_reactor"
+    "avp:xeno_reactor",
+    "avp:clone_vat",
+    "avp:shell_storage_pod"
   ]
 }

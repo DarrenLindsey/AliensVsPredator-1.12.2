@@ -1312,6 +1312,10 @@ public abstract class XenomorphEntity extends Monster
         if (hurt && !level().isClientSide)
         {
             XenoBrain.bleedOnto(this, amount); // acid blood eats into iron doors next to it
+            if (amount > 0)
+            {
+                AcidPoolEntity.bleed(this, source);
+            }
         }
         if (hurt && !level().isClientSide && (source.is(org.avp.registry.ModDamageTypes.SENTRY) || source.is(org.avp.registry.ModDamageTypes.SENTRY_AP))
                 && knownTurretTicks < 1100)

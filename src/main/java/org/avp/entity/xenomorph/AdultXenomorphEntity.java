@@ -49,6 +49,7 @@ import net.minecraft.world.phys.Vec3;
 public class AdultXenomorphEntity extends XenomorphEntity
 {
     private static final EntityDataAccessor<Boolean> CLIMBING = SynchedEntityData.defineId(AdultXenomorphEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> EGG_SAC_DEPLOYED = SynchedEntityData.defineId(AdultXenomorphEntity.class, EntityDataSerializers.BOOLEAN);
     private static final double QUEEN_RENDER_REACH = 11.0;
     private CreatureSpec spec;
     @Nullable
@@ -91,6 +92,7 @@ public class AdultXenomorphEntity extends XenomorphEntity
     {
         super.defineSynchedData(builder);
         builder.define(CLIMBING, false);
+        builder.define(EGG_SAC_DEPLOYED, false);
     }
 
     @Override
@@ -165,7 +167,7 @@ public class AdultXenomorphEntity extends XenomorphEntity
     public AABB getBoundingBoxForCulling()
     {
         AABB box = super.getBoundingBoxForCulling();
-        if (!isQueen())
+        if (!hasDeployedEggSac())
         {
             return box;
         }
@@ -180,6 +182,11 @@ public class AdultXenomorphEntity extends XenomorphEntity
     public boolean isQueen()
     {
         return has(Ability.QUEEN);
+    }
+
+    public boolean hasDeployedEggSac()
+    {
+        return entityData.get(EGG_SAC_DEPLOYED);
     }
 
     private boolean hasDefenseDuty()
@@ -364,8 +371,19 @@ public class AdultXenomorphEntity extends XenomorphEntity
             bossBar.setProgress(getHealth() / getMaxHealth());
         }
         var home = hive();
-        if (isNoAi() || getTarget() != null || hunger() < 40 || home == null
-                || !home.hasPopulationRoom() || !WarriorHiveGoals.inRoyalChamber(home, blockPosition())
+        BlockPos pos = blockPosition();
+        boolean settled = home != null && home.state() == org.avp.world.hive.Hive.State.ACTIVE
+                && getUUID().equals(home.queen()) && onGround() && getTarget() == null
+                && pos.distSqr(home.core()) <= 16
+                && home.rooms().stream().anyMatch(room -> room.type() == org.avp.world.hive.Room.Type.QUEEN
+                        && room.done() && room.contains(pos));
+        entityData.set(EGG_SAC_DEPLOYED, settled);
+        if (!settled)
+        {
+            eggTimer = 0;
+            return;
+        }
+        if (isNoAi() || hunger() < 40 || !home.hasPopulationRoom()
                 || ++eggTimer < AvpConfig.server(AvpConfig.SERVER.queenEggTicks)) // a contained Queen lays into her cell
         {
             return;

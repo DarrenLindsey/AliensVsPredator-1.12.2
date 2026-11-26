@@ -96,6 +96,7 @@ public final class ClientSetup
         event.registerEntityRenderer(ModEntities.POWER_LOADER.get(), org.avp.client.render.PowerLoaderRenderer::new);
         event.registerEntityRenderer(ModEntities.COATER_DRONE.get(), context -> new WeaverRenderer(context, false));
         event.registerEntityRenderer(ModEntities.CREATURE_PROJECTILE.get(), NoopRenderer::new); // particles only
+        event.registerEntityRenderer(ModEntities.ACID_POOL.get(), org.avp.client.render.AcidPoolRenderer::new);
         event.registerEntityRenderer(ModEntities.GRENADE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.THROWN_WEAPON.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.LASER_MINE.get(), org.avp.client.render.GearEntityRenderers.LaserMine::new);

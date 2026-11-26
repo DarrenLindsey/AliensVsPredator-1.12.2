@@ -1501,7 +1501,7 @@ public final class HiveGoals
                 return false;
             }
             Vec3 rear = hive.queen() != null && level.getEntity(hive.queen()) instanceof AdultXenomorphEntity queen
-                    && queen.isAlive() && queen.isQueen() && hive.id().equals(queen.hiveId()) ? queen.eggSacRear() : null;
+                    && queen.isAlive() && queen.hasDeployedEggSac() && hive.id().equals(queen.hiveId()) ? queen.eggSacRear() : null;
             var brood = hive.work().brood(level, hive);
             egg = brood.eggs().stream().filter(
                     e -> e.isAlive() && e.isFull() && !e.isPaired() && !e.isPassenger() && e.openProgress() <= -20

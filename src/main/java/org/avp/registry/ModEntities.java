@@ -80,6 +80,10 @@ public final class ModEntities
             () -> EntityType.Builder.<org.avp.entity.creature.CreatureProjectile>of(org.avp.entity.creature.CreatureProjectile::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(6).updateInterval(5).noSummon().build("creature_projectile"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<org.avp.entity.xenomorph.AcidPoolEntity>> ACID_POOL = ENTITIES.register("acid_pool",
+            () -> EntityType.Builder.<org.avp.entity.xenomorph.AcidPoolEntity>of(org.avp.entity.xenomorph.AcidPoolEntity::new, MobCategory.MISC)
+                    .sized(1.6F, 0.05F).clientTrackingRange(6).updateInterval(20).noSummon().build("acid_pool"));
+
     /** Every creature in the catalog (org.avp.entity.creature.Creatures), by id. */
     public static final java.util.Map<String, DeferredHolder<EntityType<?>, EntityType<? extends net.minecraft.world.entity.Mob>>> CATALOG = new java.util.LinkedHashMap<>();
 

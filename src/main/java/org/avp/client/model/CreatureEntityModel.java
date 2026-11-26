@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.avp.client.model.geometry.MatriarchModel;
 import org.avp.client.model.geometry.WarriorModel;
+import org.avp.entity.xenomorph.AdultXenomorphEntity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -110,9 +111,11 @@ public class CreatureEntityModel<T extends Mob> extends AvpEntityModel<T, Genera
         if (model instanceof MatriarchModel queen)
         {
             queen.tailRig.yRot += tailSwing;
+            boolean sacVisible = entity instanceof AdultXenomorphEntity matriarch && matriarch.hasDeployedEggSac();
             for (int i = 0; i < queen.sac.size(); i++)
             {
                 ModelPart segment = queen.sac.get(i);
+                segment.visible = sacVisible;
                 float pulse = Mth.sin(age * 0.14F - i * 0.8F) * Mth.sin(i * Mth.PI / queen.sac.size());
                 segment.xScale *= 1F + pulse * 0.12F;
                 segment.yScale *= 1F + pulse * 0.16F;

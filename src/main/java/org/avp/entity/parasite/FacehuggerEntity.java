@@ -497,6 +497,10 @@ public class FacehuggerEntity extends Monster
         }
         LivingEntity host = host();
         boolean hurt = super.hurt(source, amount);
+        if (hurt && amount > 0)
+        {
+            org.avp.entity.xenomorph.AcidPoolEntity.bleed(this, source);
+        }
         if (hurt && !level().isClientSide && host != null)
         {
             double acid = AvpConfig.server(AvpConfig.SERVER.acidBloodDamage);

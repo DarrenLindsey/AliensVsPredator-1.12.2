@@ -67,6 +67,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
     @Nullable private CompoundTag body;
     @Nullable private Direction vatSide;
     private int remaining;
+    private boolean appearanceInitialized;
 
     public CloneMachineBlockEntity(BlockPos pos, BlockState state)
     {
@@ -115,6 +116,11 @@ public final class CloneMachineBlockEntity extends BlockEntity
 
     static void grow(Level level, BlockPos pos, BlockState state, CloneMachineBlockEntity pod)
     {
+        if (!pod.appearanceInitialized)
+        {
+            pod.appearanceInitialized = true;
+            CloneMachineBlock.updatePodAppearance(level, pos, pod.body != null, true);
+        }
         if (pod.remaining <= 0 || pod.vatSide == null || !(level instanceof ServerLevel server))
         {
             return;
@@ -340,6 +346,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
         body = state;
         vatSide = null;
         CloneDirectory.get(level).add(worldPosition, player);
+        CloneMachineBlock.updatePodAppearance(level, worldPosition, true, false);
         setChanged();
     }
 
@@ -348,6 +355,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
         owner = null;
         body = null;
         CloneDirectory.get(level).remove(worldPosition);
+        CloneMachineBlock.updatePodAppearance(level, worldPosition, false, false);
         setChanged();
     }
 

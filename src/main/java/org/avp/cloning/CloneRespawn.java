@@ -3,6 +3,7 @@ package org.avp.cloning;
 import org.avp.AliensVsPredator;
 import org.avp.config.AvpConfig;
 
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,13 +20,18 @@ public final class CloneRespawn
         {
             return;
         }
-        player.getLastDeathLocation().ifPresent(death -> {
-            var level = player.serverLevel().getServer().getLevel(death.dimension());
-            if (level != null)
+        var server = player.serverLevel().getServer();
+        player.getLastDeathLocation().ifPresent(death -> server.tell(new TickTask(server.getTickCount(), () -> {
+            // Vanilla still finalizes the normal respawn and its packets after firing this event.
+            if (server.getPlayerList().getPlayer(player.getUUID()) == player && player.isAlive() && !player.isSpectator())
             {
-                CloneMachineBlockEntity.recoverAfterDeath(player, level, death.pos());
+                var level = server.getLevel(death.dimension());
+                if (level != null)
+                {
+                    CloneMachineBlockEntity.recoverAfterDeath(player, level, death.pos());
+                }
             }
-        });
+        })));
     }
 
     private CloneRespawn()

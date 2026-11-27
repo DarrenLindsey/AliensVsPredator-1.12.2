@@ -55,6 +55,7 @@ public final class ClientSetup
         event.registerLayerDefinition(WeaverModel.BUILDER, WeaverModel::builderLayer);
         event.registerLayerDefinition(WeaverModel.COATER, WeaverModel::coaterLayer);
         event.registerLayerDefinition(BlastDoorRenderer.ALARM_LAYER, BlastDoorRenderer::createAlarmLight);
+        event.registerLayerDefinition(org.avp.client.render.ClonePodRenderer.LAYER, org.avp.client.render.ClonePodRenderer::createShellLayer);
         event.registerLayerDefinition(org.avp.client.render.HumanRenderer.LAYER, org.avp.client.render.HumanRenderer::createLayer);
         event.registerLayerDefinition(org.avp.client.render.PowerLoaderRenderer.LAYER, org.avp.client.render.PowerLoaderRenderer::createLayer);
     }
@@ -80,6 +81,7 @@ public final class ClientSetup
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event)
     {
         event.registerBlockEntityRenderer(ModBlockEntities.MODEL_BLOCK.get(), ModelBlockRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CLONE_MACHINE.get(), org.avp.client.render.ClonePodRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BELT_ANCHOR.get(), org.avp.client.render.SplineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CABLE_PYLON.get(), org.avp.client.render.SplineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.HOSE_ANCHOR.get(), org.avp.client.render.SplineRenderer::new);

@@ -116,6 +116,11 @@ public final class CloneMachineBlock extends BaseEntityBlock
         return isPod(state) && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER;
     }
 
+    public static boolean hasStoredShell(BlockState state)
+    {
+        return isPod(state) && state.getValue(OCCUPIED);
+    }
+
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation)
     {

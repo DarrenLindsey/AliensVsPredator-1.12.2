@@ -29,8 +29,10 @@ import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
@@ -68,6 +70,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
     @Nullable private Direction vatSide;
     private int remaining;
     private boolean appearanceInitialized;
+    private long lastPoweredGrowth = -100;
 
     public CloneMachineBlockEntity(BlockPos pos, BlockState state)
     {
@@ -114,8 +117,21 @@ public final class CloneMachineBlockEntity extends BlockEntity
         status(player, "Place a vacant Shell Storage Pod beside the vat.");
     }
 
-    static void grow(Level level, BlockPos pos, BlockState state, CloneMachineBlockEntity pod)
+    static void serverTick(Level level, BlockPos pos, BlockState state, CloneMachineBlockEntity pod)
     {
+        if (pod.isVat())
+        {
+            long now = level.getGameTime();
+            if (now % 10 == 0)
+            {
+                boolean lit = now - pod.lastPoweredGrowth <= 12;
+                if (lit != state.getValue(BlockStateProperties.LIT))
+                {
+                    level.setBlock(pos, state.setValue(BlockStateProperties.LIT, lit), Block.UPDATE_CLIENTS);
+                }
+            }
+            return;
+        }
         if (!pod.appearanceInitialized)
         {
             pod.appearanceInitialized = true;
@@ -131,6 +147,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
         {
             return;
         }
+        vat.lastPoweredGrowth = level.getGameTime();
         vat.setChanged();
         if (--pod.remaining == 0)
         {

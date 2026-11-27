@@ -45,7 +45,8 @@ public final class CloneMachineBlock extends BaseEntityBlock
     {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
-                .setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER).setValue(OCCUPIED, false));
+                .setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER)
+                .setValue(BlockStateProperties.LIT, false).setValue(OCCUPIED, false));
     }
 
     @Override
@@ -57,7 +58,7 @@ public final class CloneMachineBlock extends BaseEntityBlock
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.DOUBLE_BLOCK_HALF, OCCUPIED);
+        builder.add(BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.DOUBLE_BLOCK_HALF, BlockStateProperties.LIT, OCCUPIED);
     }
 
     @Nullable
@@ -148,8 +149,8 @@ public final class CloneMachineBlock extends BaseEntityBlock
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type)
     {
-        return level.isClientSide || state.is(ModBlocks.CLONE_VAT.get()) || isUpper(state) ? null
-                : createTickerHelper(type, ModBlockEntities.CLONE_MACHINE.get(), CloneMachineBlockEntity::grow);
+        return level.isClientSide || isUpper(state) ? null
+                : createTickerHelper(type, ModBlockEntities.CLONE_MACHINE.get(), CloneMachineBlockEntity::serverTick);
     }
 
     @Override

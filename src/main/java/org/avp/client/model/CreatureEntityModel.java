@@ -103,9 +103,12 @@ public class CreatureEntityModel<T extends Mob> extends AvpEntityModel<T, Genera
     {
         float yaw = netHeadYaw * Mth.DEG_TO_RAD * 0.6F;
         float pitch = headPitch * Mth.DEG_TO_RAD * 0.4F;
-        float walk = Mth.cos(swing * 0.6662F) * 0.9F * swingAmount;
+        boolean warrior = warriorTail != null;
+        float guard = warrior && entity.isAggressive() ? 1F : 0F;
+        float walk = Mth.cos(swing * 0.6662F) * (warrior ? 1.16F : .9F) * swingAmount;
         float walkOpposite = -walk;
         float attack = entity.getAttackAnim(age - entity.tickCount);
+        float strike = Mth.sin(attack * Mth.PI);
         float flap = Mth.sin(age * 0.6F) * 0.7F;
         float tailSwing = Mth.sin(age * 0.08F) * 0.12F * (1F + swingAmount);
         if (model instanceof MatriarchModel queen)
@@ -127,8 +130,11 @@ public class CreatureEntityModel<T extends Mob> extends AvpEntityModel<T, Genera
         else
         {
             alignWarriorTail();
-            swingTail(tailSwing);
+            swingTail(tailSwing * (1F - guard * .43F) - (warrior ? strike * .27F : 0F));
         }
+        float armSwing = .5F - guard * .38F;
+        float leftArm = walkOpposite * armSwing - guard * .57F - strike * (warrior ? .37F : 1.2F);
+        float rightArm = walk * armSwing - guard * .44F - strike * (warrior ? 1.05F : 1.2F);
         for (Animated a : animated)
         {
             ModelPart p = a.part;
@@ -140,12 +146,12 @@ public class CreatureEntityModel<T extends Mob> extends AvpEntityModel<T, Genera
                 }
                 case JAW -> {
                     p.yRot += yaw;
-                    p.xRot += pitch + Mth.sin(attack * Mth.PI) * 0.5F + Mth.sin(age * 0.05F) * 0.03F;
+                    p.xRot += pitch + strike * (warrior ? .68F : .5F) + guard * .13F + Mth.sin(age * .05F) * .03F;
                 }
                 case LEFT_LEG -> p.xRot += walk;
                 case RIGHT_LEG -> p.xRot += walkOpposite;
-                case LEFT_ARM -> p.xRot += walkOpposite * 0.5F - Mth.sin(attack * Mth.PI) * 1.2F;
-                case RIGHT_ARM -> p.xRot += walk * 0.5F - Mth.sin(attack * Mth.PI) * 1.2F;
+                case LEFT_ARM -> p.xRot += leftArm;
+                case RIGHT_ARM -> p.xRot += rightArm;
                 case TAIL -> {
                     // swung as one piece around its root (see swingTail), so the segments never come apart
                 }

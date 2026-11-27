@@ -301,6 +301,7 @@ public class DroneModel implements GeneratedModel
         PartDefinition p_backhorn4 = root.addOrReplaceChild("backhorn4",
                 CubeListBuilder.create().texOffs(0, 86).addBox(1.5F, -14.0F, 10.0F, 2.0F, 9.0F, 2.0F),
                 PartPose.offsetAndRotation(0.0F, -2.5F, -13.0F, -0.5585054F, 0.0F, 0.1745329F));
+        CasteDetails.drone(p_body1, p_leftarm3, p_rightarm2);
         return LayerDefinition.create(mesh, 256, 256);
     }
 }

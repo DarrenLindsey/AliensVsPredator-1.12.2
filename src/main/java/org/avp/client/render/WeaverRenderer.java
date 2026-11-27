@@ -16,7 +16,7 @@ public final class WeaverRenderer extends MobRenderer<DroneEntity, WeaverModel>
 
     public WeaverRenderer(EntityRendererProvider.Context context, boolean builder)
     {
-        super(context, new WeaverModel(context.bakeLayer(builder ? WeaverModel.BUILDER : WeaverModel.COATER)),
+        super(context, new WeaverModel(context.bakeLayer(builder ? WeaverModel.BUILDER : WeaverModel.COATER), builder),
                 builder ? 0.44F : 0.39F);
         texture = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID,
                 builder ? "textures/entity/builder_weaver.png" : "textures/entity/coater_weaver.png");

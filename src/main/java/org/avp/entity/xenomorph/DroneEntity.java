@@ -12,10 +12,13 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -27,6 +30,7 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Drone (1.12.2 EntityDrone): the first adult Xenomorph - what a Chestburster grows into.
@@ -39,8 +43,12 @@ public class DroneEntity extends XenomorphEntity
 {
     public static final ResourceLocation WARRIOR = ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "warrior");
     private static final EntityDataAccessor<Boolean> CLIMBING = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> WEAVER_WORKING = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
     private float previousCrawlBlend;
     private float crawlBlend;
+    private int workPoseTicks;
+    private float previousWorkBlend;
+    private float workBlend;
 
     public DroneEntity(EntityType<? extends DroneEntity> type, Level level)
     {
@@ -65,6 +73,7 @@ public class DroneEntity extends XenomorphEntity
     {
         super.defineSynchedData(builder);
         builder.define(CLIMBING, false);
+        builder.define(WEAVER_WORKING, false);
     }
 
     @Override
@@ -201,17 +210,37 @@ public class DroneEntity extends XenomorphEntity
         if (!level().isClientSide)
         {
             entityData.set(CLIMBING, wantsToClimb());
+            if (workPoseTicks > 0 && --workPoseTicks == 0)
+            {
+                entityData.set(WEAVER_WORKING, false);
+            }
         }
         else
         {
             previousCrawlBlend = crawlBlend;
             crawlBlend = net.minecraft.util.Mth.approach(crawlBlend, isCrawling() ? 1.0F : 0.0F, 0.2F);
+            previousWorkBlend = workBlend;
+            workBlend = net.minecraft.util.Mth.approach(workBlend, entityData.get(WEAVER_WORKING) ? 1 : 0, .24F);
         }
     }
 
     public float crawlBlend(float partialTick)
     {
         return net.minecraft.util.Mth.lerp(partialTick, previousCrawlBlend, crawlBlend);
+    }
+
+    public void showWeaverWork()
+    {
+        if (!level().isClientSide && isWeaver())
+        {
+            workPoseTicks = 14;
+            entityData.set(WEAVER_WORKING, true);
+        }
+    }
+
+    public float weaverWorkBlend(float partialTick)
+    {
+        return net.minecraft.util.Mth.lerp(partialTick, previousWorkBlend, workBlend);
     }
 
     @Override
@@ -415,6 +444,25 @@ public class DroneEntity extends XenomorphEntity
 
     /** Set while it lets go of what it carried (so a carried player's dismount isn't blocked). */
     public boolean releasing;
+
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale)
+    {
+        if (!isWeaver() && !isCrawling() && passenger instanceof Mob && !(passenger instanceof OvamorphEntity))
+        {
+            // Huddle the host between the forearms. Keep the normal mount point in tight spaces.
+            double height = Math.max(.4, 1.24 - passenger.getBbHeight() * .55);
+            double reach = .53 + passenger.getBbWidth() * .12;
+            Vec3 offset = new Vec3(0, height, reach).scale(getScale()).yRot(-getYRot() * Mth.DEG_TO_RAD);
+            Vec3 feet = position().add(offset);
+            if (!level().getBlockCollisions(passenger, passenger.getBoundingBox().move(feet.subtract(passenger.position())))
+                    .iterator().hasNext())
+            {
+                return offset.add(passenger.getVehicleAttachmentPoint(this));
+            }
+        }
+        return super.getPassengerAttachmentPoint(passenger, dimensions, scale);
+    }
 
     /**
      * A Drone from a hive doesn't kill prey it has worn down: it subdues it and carries it home -

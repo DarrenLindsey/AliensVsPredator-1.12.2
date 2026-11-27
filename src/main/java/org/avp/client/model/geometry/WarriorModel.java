@@ -313,6 +313,7 @@ public class WarriorModel implements GeneratedModel
         PartDefinition p_stabber = root.addOrReplaceChild("stabber",
                 CubeListBuilder.create().texOffs(205, 66).addBox(-1.5F, 0.0F, 0.0F, 3.0F, 0.0F, 11.0F),
                 PartPose.offsetAndRotation(0.0F, 18.5F, 61.5F, -0.0523599F, 0.0F, 0.0F));
+        CasteDetails.warrior(p_chest, p_lArm1, p_rArm1);
         return LayerDefinition.create(mesh, 256, 128);
     }
 }

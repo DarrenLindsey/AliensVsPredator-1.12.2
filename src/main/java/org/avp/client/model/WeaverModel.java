@@ -1,6 +1,7 @@
 package org.avp.client.model;
 
 import org.avp.AliensVsPredator;
+import org.avp.client.model.geometry.CasteDetails;
 import org.avp.entity.xenomorph.DroneEntity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,19 +26,28 @@ public final class WeaverModel extends EntityModel<DroneEntity>
 
     private final ModelPart root;
     private final ModelPart head;
+    private final ModelPart body;
     private final ModelPart leftArm;
     private final ModelPart rightArm;
+    private final ModelPart leftTool;
+    private final ModelPart rightTool;
+    private final ModelPart leftSac;
+    private final ModelPart rightSac;
     private final ModelPart leftLeg;
     private final ModelPart rightLeg;
     private final ModelPart[] tail;
 
-    public WeaverModel(ModelPart root)
+    public WeaverModel(ModelPart root, boolean builder)
     {
         this.root = root;
-        ModelPart body = root.getChild("body");
+        body = root.getChild("body");
         head = body.getChild("neck").getChild("cowl");
         leftArm = body.getChild("left_arm");
         rightArm = body.getChild("right_arm");
+        leftTool = leftArm.getChild("forearm");
+        rightTool = rightArm.getChild("forearm");
+        leftSac = builder ? null : body.getChild("left_sac");
+        rightSac = builder ? null : body.getChild("right_sac");
         leftLeg = body.getChild("left_leg");
         rightLeg = body.getChild("right_leg");
         tail = new ModelPart[5];
@@ -57,13 +67,39 @@ public final class WeaverModel extends EntityModel<DroneEntity>
     public void setupAnim(DroneEntity drone, float swing, float amount, float age, float yaw, float pitch)
     {
         root.getAllParts().forEach(ModelPart::resetPose);
+        float work = drone.weaverWorkBlend(age - drone.tickCount);
         head.yRot = yaw * Mth.DEG_TO_RAD * 0.62F;
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.55F;
-        float walk = Mth.cos(swing * 0.6662F) * amount;
+        float walk = Mth.cos(swing * 0.6662F) * amount * (1 - work * .7F);
         leftLeg.xRot += walk * 0.60F;
         rightLeg.xRot -= walk * 0.60F;
         leftArm.xRot -= walk * 0.48F;
         rightArm.xRot += walk * 0.48F;
+        if (leftSac == null)
+        {
+            float chop = Mth.sin(age * .82F) * work;
+            head.xRot += .13F * work;
+            leftArm.xRot -= .39F * work + chop * .25F;
+            rightArm.xRot -= .39F * work - chop * .25F;
+            leftTool.xRot += chop * .44F;
+            rightTool.xRot -= chop * .44F;
+            leftLeg.xRot -= .16F * work;
+            rightLeg.xRot -= .16F * work;
+            body.zRot += chop * .055F;
+        }
+        else
+        {
+            float sweep = Mth.sin(age * .34F) * work;
+            leftArm.xRot -= .58F * work;
+            rightArm.xRot -= .58F * work;
+            leftArm.yRot += sweep * .52F;
+            rightArm.yRot += sweep * .52F;
+            leftTool.xRot += sweep * .19F;
+            rightTool.xRot -= sweep * .19F;
+            head.yRot += sweep * .29F;
+            leftSac.xScale += sweep * .12F;
+            rightSac.xScale -= sweep * .12F;
+        }
         float curl = drone.updateTailCurl(2.2F * drone.getScale());
         for (int i = 0; i < tail.length; i++)
         {
@@ -144,6 +180,7 @@ public final class WeaverModel extends EntityModel<DroneEntity>
                 PartPose.offsetAndRotation(0, 4.25F, 0, -0.86F, 0, side * 0.11F));
         if (builder)
         {
+            CasteDetails.builderTool(hand);
             hand.addOrReplaceChild("outer_tooth", box(Material.CLAW, -0.75F, 0, -1.1F, 1.5F, 3.9F, 2.2F),
                     PartPose.offsetAndRotation(side * 1.55F, 4.7F, -0.45F, -0.63F, 0, side * -0.31F));
             hand.addOrReplaceChild("inner_tooth", box(Material.CLAW, -0.7F, 0, -1.0F, 1.4F, 3.2F, 2.0F),
@@ -155,6 +192,7 @@ public final class WeaverModel extends EntityModel<DroneEntity>
         }
         else
         {
+            CasteDetails.coaterTool(hand);
             hand.addOrReplaceChild("resin_pad", box(Material.SAC, -1.3F, 0, -1.0F, 2.6F, 3.5F, 2.0F),
                     PartPose.offsetAndRotation(0, 4.1F, -0.7F, -0.28F, 0, 0));
             for (int i = -1; i <= 1; i++)
@@ -165,6 +203,7 @@ public final class WeaverModel extends EntityModel<DroneEntity>
             PartDefinition sac = body.addOrReplaceChild(name + "_sac",
                     box(Material.SAC, -1.5F, -1.2F, -3, 3, 4.2F, 9),
                     PartPose.offsetAndRotation(side * (half + 0.45F), -0.7F, 2.0F, 0.25F, side * 0.21F, side * 0.36F));
+            CasteDetails.coaterSac(sac);
             sac.addOrReplaceChild("sac_cap", box(Material.SHELL, -1.45F, -1.25F, -3.4F, 2.9F, 2.5F, 2.8F), PartPose.ZERO);
             sac.addOrReplaceChild("sac_rim", box(Material.SPINE, -0.75F, -2.1F, -0.7F, 1.5F, 1.3F, 6),
                     PartPose.rotation(0.09F, 0, 0));

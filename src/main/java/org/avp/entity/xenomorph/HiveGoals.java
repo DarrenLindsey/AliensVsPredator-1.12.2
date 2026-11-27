@@ -1042,6 +1042,7 @@ public final class HiveGoals
             progress += speed / (hardness * 20F);
             if (ticks % 6 == 0)
             {
+                drone.showWeaverWork();
                 drone.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 level.destroyBlockProgress(drone.getId(), block, Math.min(9, (int) (progress * 10)));
             }
@@ -1277,6 +1278,7 @@ public final class HiveGoals
                 return;
             }
             drone.getLookControl().setLookAt(net.minecraft.world.phys.Vec3.atCenterOf(job));
+            drone.showWeaverWork();
             drone.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             if (clearing)
             {
@@ -1431,6 +1433,7 @@ public final class HiveGoals
             }
             if (coated > 0)
             {
+                drone.showWeaverWork();
                 drone.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 level.playSound(null, at, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.HOSTILE, 0.7F, 0.5F);
                 hive.addResin(coated);
@@ -1746,6 +1749,7 @@ public final class HiveGoals
             drone.getLookControl().setLookAt(net.minecraft.world.phys.Vec3.atCenterOf(leak));
             if (patch == null)
             {
+                drone.showWeaverWork();
                 drone.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 patch = sealPlan(level, hive, leak);
                 patchIndex = patch.size();

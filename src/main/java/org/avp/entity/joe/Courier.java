@@ -21,7 +21,7 @@ final class Courier implements Task
     private final ApolloCoreBlockEntity core;
     private final ApolloCoreBlockEntity.Job job;
     private final WorkingJoeEntity.Walker walker;
-    private boolean loaded;
+    private int collected;
     private int timeout = 20 * 60 * 5;
 
     private Courier(WorkingJoeEntity joe, ApolloCoreBlockEntity core, ApolloCoreBlockEntity.Job job)
@@ -52,6 +52,10 @@ final class Courier implements Task
             joe.log("Courier: no APOLLO core in reach.");
             return joe.new WaitTask(100);
         }
+        if (!core.online())
+        {
+            return joe.new WaitTask(40);
+        }
         ApolloCoreBlockEntity.Job job = core.nextJob();
         if (job == null)
         {
@@ -80,6 +84,10 @@ final class Courier implements Task
                 {
                     return false;
                 }
+                if (walker.failed || core.isRemoved())
+                {
+                    return true;
+                }
                 for (int i = 0; i < joe.inventory.getContainerSize(); i++)
                 {
                     ItemStack s = joe.inventory.getItem(i);
@@ -106,36 +114,43 @@ final class Courier implements Task
         if (--timeout <= 0)
         {
             joe.report("Delivery abandoned: recipient unreachable.");
-            giveBack();
+            // Undelivered cargo stays in the Joe for the next store command.
             return true;
         }
-        if (!loaded)
+        if (collected == 0)
         {
             if (!walker.reached(core.getBlockPos(), 2.5))
             {
                 return false;
             }
+            if (walker.failed || core.isRemoved())
+            {
+                return true;
+            }
             int left = job.count();
-            while (left > 0 && joe.hasRoom())
+            while (left > 0)
             {
                 ItemStack got = core.take(job.item(), left, false);
                 if (got.isEmpty())
                 {
                     break;
                 }
-                left -= got.getCount();
+                int withdrawn = got.getCount();
                 ItemStack over = joe.store(got);
+                int accepted = withdrawn - over.getCount();
+                collected += accepted;
+                left -= accepted;
                 if (!over.isEmpty())
                 {
                     core.store(over, false);
                     break;
                 }
             }
-            loaded = true;
+
             joe.swing(InteractionHand.MAIN_HAND);
-            if (left == job.count())
+            if (collected == 0)
             {
-                joe.log("Courier: APOLLO had none.");
+                joe.log("Courier: no cargo collected.");
                 return true;
             }
         }
@@ -147,13 +162,13 @@ final class Courier implements Task
         BlockPos at = player.blockPosition();
         if (!walker.reached(at, 2.5))
         {
-            if (walker.failed)
-            {
-                walker.failed = false;
-            }
             return false;
         }
-        int count = job.count();
+        if (walker.failed)
+        {
+            return true;
+        }
+        int count = collected;
         for (int i = 0; i < joe.inventory.getContainerSize() && count > 0; i++)
         {
             ItemStack s = joe.inventory.getItem(i);
@@ -162,7 +177,8 @@ final class Courier implements Task
                 int n = Math.min(count, s.getCount());
                 ItemStack give = s.split(n);
                 count -= n;
-                if (!player.getInventory().add(give))
+                player.getInventory().add(give);
+                if (!give.isEmpty())
                 {
                     player.drop(give, false);
                 }
@@ -173,21 +189,9 @@ final class Courier implements Task
         return true;
     }
 
-    private void giveBack()
-    {
-        for (int i = 0; i < joe.inventory.getContainerSize(); i++)
-        {
-            ItemStack s = joe.inventory.getItem(i);
-            if (ItemStack.isSameItemSameComponents(s, job.item()))
-            {
-                joe.inventory.setItem(i, core.store(s, false));
-            }
-        }
-    }
-
     @Override
     public String describe()
     {
-        return loaded ? "delivering " + job.item().getHoverName().getString() : "collecting from APOLLO";
+        return collected > 0 ? "delivering " + job.item().getHoverName().getString() : "collecting from APOLLO";
     }
 }

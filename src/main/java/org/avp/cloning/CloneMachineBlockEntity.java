@@ -21,6 +21,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
@@ -273,6 +274,13 @@ public final class CloneMachineBlockEntity extends BlockEntity
                 ItemStack stack = ItemStack.parseOptional(level.registryAccess(), (CompoundTag) entry);
                 if (!stack.isEmpty())
                 {
+                    int slot = ((CompoundTag) entry).getByte("Slot") & 255;
+                    int index = slot >= 100 && slot <= 103 ? slot - 100 + 36 : slot == 150 ? 40 : slot;
+                    if (index < player.getInventory().getContainerSize() && player.getInventory().getItem(index).isEmpty())
+                    {
+                        player.getInventory().setItem(index, stack);
+                        continue;
+                    }
                     player.getInventory().add(stack);
                     if (!stack.isEmpty())
                     {
@@ -304,6 +312,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
     {
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0;
+        player.connection.send(new ClientboundSetCarriedItemPacket(player.getInventory().selected));
         player.inventoryMenu.broadcastFullState();
         player.sendSystemMessage(Component.literal(message));
     }

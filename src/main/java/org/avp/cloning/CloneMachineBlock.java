@@ -157,7 +157,7 @@ public final class CloneMachineBlock extends BaseEntityBlock
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit)
     {
-        if (!state.is(ModBlocks.CLONE_VAT.get()) || !stack.is(Items.SLIME_BALL))
+        if (!state.is(ModBlocks.CLONE_VAT.get()) || !(stack.is(Items.SLIME_BALL) || stack.is(org.avp.entity.xenomorph.lab.XenoLab.SAMPLE.get())))
         {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

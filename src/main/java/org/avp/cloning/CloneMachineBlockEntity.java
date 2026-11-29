@@ -6,6 +6,11 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import org.avp.entity.xenomorph.lab.XenoLab;
+import org.avp.registry.ModTags;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import org.avp.power.MachineEnergy;
 import org.avp.registry.ModAttachments;
 import org.avp.registry.ModBlockEntities;
@@ -69,6 +74,8 @@ public final class CloneMachineBlockEntity extends BlockEntity
     @Nullable private UUID owner;
     @Nullable private CompoundTag body;
     @Nullable private Direction vatSide;
+    private static final ResourceLocation CHITIN = ResourceLocation.fromNamespaceAndPath("avp", "clone_chitin");
+    private boolean growingChitin;
     private int remaining;
     private boolean appearanceInitialized;
     private long lastPoweredGrowth = -100;
@@ -98,6 +105,16 @@ public final class CloneMachineBlockEntity extends BlockEntity
 
     void startGrowth(ServerPlayer player, ItemStack biomass)
     {
+        boolean sample = biomass.is(XenoLab.SAMPLE.get());
+        if (sample)
+        {
+            var species = XenoLab.species(biomass);
+            if (species == null || !species.is(ModTags.XENOMORPHS))
+            {
+                status(player, "The vat needs an identified Xenomorph DNA sample.");
+                return;
+            }
+        }
         if (!player.isSpectator())
         {
             for (Direction side : Direction.Plane.HORIZONTAL)
@@ -108,9 +125,10 @@ public final class CloneMachineBlockEntity extends BlockEntity
                     biomass.consume(1, player);
                     pod.owner = player.getUUID();
                     pod.vatSide = side.getOpposite();
+                    pod.growingChitin = sample;
                     pod.remaining = GROWTH_TICKS;
                     pod.setChanged();
-                    status(player, "Shell growth started. Supply the vat with 20 FE/t.");
+                    status(player, (sample ? "Reinforced chitin (+2 armor). " : "") + "Shell growth started. Supply the vat with 20 FE/t.");
                     return;
                 }
             }
@@ -152,7 +170,10 @@ public final class CloneMachineBlockEntity extends BlockEntity
         vat.setChanged();
         if (--pod.remaining == 0)
         {
-            pod.store(server, pod.owner, new CompoundTag());
+            var shell = new CompoundTag();
+            shell.putBoolean("Chitin", pod.growingChitin);
+            pod.growingChitin = false;
+            pod.store(server, pod.owner, shell);
         }
         pod.setChanged();
     }
@@ -161,7 +182,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
     {
         if (isVat())
         {
-            status(player, "Clone Vat: " + energy.getEnergyStored() + " FE. Use a slimeball to start growth in an adjacent vacant pod.");
+            status(player, "Clone Vat: " + energy.getEnergyStored() + " FE. Use a slimeball for an ordinary shell or Xenomorph DNA for reinforced chitin (+2 armor).");
         }
         else if (owner == null)
         {
@@ -177,7 +198,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
         }
         else
         {
-            status(player, "Shell ready. Use a vacant storage pod and select this shell.");
+            status(player, body != null && body.getBoolean("Chitin") ? "Shell ready: reinforced chitin (+2 armor)." : "Ordinary shell ready. Use a vacant pod to transfer.");
         }
     }
 
@@ -340,6 +361,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
     private static CompoundTag capture(ServerPlayer player)
     {
         var state = new CompoundTag();
+        state.putBoolean("Chitin", player.getAttribute(Attributes.ARMOR).hasModifier(CHITIN));
         state.put("Inventory", player.getInventory().save(new ListTag()));
         state.putInt("Selected", player.getInventory().selected);
         state.putFloat("Health", player.getHealth());
@@ -352,6 +374,12 @@ public final class CloneMachineBlockEntity extends BlockEntity
 
     private static void restore(ServerPlayer player, CompoundTag state)
     {
+        var armor = player.getAttribute(Attributes.ARMOR);
+        armor.removeModifier(CHITIN);
+        if (state.getBoolean("Chitin"))
+        {
+            armor.addPermanentModifier(new AttributeModifier(CHITIN, 2.0, AttributeModifier.Operation.ADD_VALUE));
+        }
         player.getInventory().load(state.getList("Inventory", Tag.TAG_COMPOUND));
         player.getInventory().selected = state.getInt("Selected");
         player.setHealth(state.contains("Health") ? Math.max(1, state.getFloat("Health")) : player.getMaxHealth());
@@ -432,6 +460,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
         }
         if (vatSide != null)
         {
+            tag.putBoolean("GrowingChitin", growingChitin);
             tag.putString("VatSide", vatSide.getName());
             tag.putInt("Remaining", remaining);
         }
@@ -445,6 +474,7 @@ public final class CloneMachineBlockEntity extends BlockEntity
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         body = owner != null && tag.contains("Body", Tag.TAG_COMPOUND) ? tag.getCompound("Body").copy() : null;
         vatSide = owner != null && body == null ? Direction.byName(tag.getString("VatSide")) : null;
+        growingChitin = vatSide != null && tag.getBoolean("GrowingChitin");
         remaining = vatSide == null ? 0 : tag.getInt("Remaining");
     }
 }

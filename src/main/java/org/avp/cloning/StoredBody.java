@@ -18,9 +18,15 @@ import net.minecraft.world.item.ItemStack;
  * A body held in a Shell Storage Pod: a freshly grown shell, or the body a player left behind when they
  * transferred out. Its saved form is the NBT below; nothing else reads those keys.
  */
-public record StoredBody(CompoundTag tag)
+public final class StoredBody
 {
     private static final ResourceLocation CHITIN = ResourceLocation.fromNamespaceAndPath("avp", "clone_chitin");
+    private final CompoundTag tag;
+
+    private StoredBody(CompoundTag tag)
+    {
+        this.tag = tag;
+    }
 
     /** A blank shell straight from the vat. */
     public static StoredBody shell(boolean chitin)

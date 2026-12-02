@@ -8,6 +8,7 @@ import org.avp.power.PowerNetwork;
 
 import com.mojang.serialization.MapCodec;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -138,6 +139,13 @@ public final class CloneMachineBlock extends BaseEntityBlock
     protected RenderShape getRenderShape(BlockState state)
     {
         return RenderShape.MODEL;
+    }
+
+    /** Shows a cloning message over the hotbar. Returns 0 so commands can report failure with it. */
+    static int status(ServerPlayer player, String message)
+    {
+        player.displayClientMessage(Component.literal(message), true);
+        return 0;
     }
 
     @Override

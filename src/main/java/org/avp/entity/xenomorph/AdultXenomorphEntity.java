@@ -201,9 +201,9 @@ public class AdultXenomorphEntity extends XenomorphEntity
 
     private boolean canDefendAgainst(LivingEntity target)
     {
-        if (target == getLastHurtByMob() && XenomorphEntity.isPrey(target))
+        if (target == getLastHurtByMob() && (XenomorphEntity.isPrey(target) || target instanceof XenomorphEntity x && x.isBonded()))
         {
-            return true; // always fight back
+            return true; // always fight back, even against a bonded Xeno
         }
         var home = hive();
         return has(Ability.GUARD_QUEEN) ? PraetorianGoals.canFight(this, target, home)
@@ -392,7 +392,7 @@ public class AdultXenomorphEntity extends XenomorphEntity
             eggTimer = 0;
             return;
         }
-        if (isNoAi() || hunger() < 40 || !home.hasPopulationRoom()
+        if (isNoAi() || hunger() < 40 || !home.hasPopulationRoom(level().getGameTime())
                 || ++eggTimer < AvpConfig.server(AvpConfig.SERVER.queenEggTicks)) // a contained Queen lays into her cell
         {
             return;

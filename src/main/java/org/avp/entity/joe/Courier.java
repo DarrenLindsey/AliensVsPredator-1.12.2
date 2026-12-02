@@ -115,7 +115,7 @@ final class Courier implements Task
     {
         if (--timeout <= 0)
         {
-            return abandon("recipient unreachable");
+            return abandon(collected == 0 ? "timed out collecting from APOLLO" : "recipient unreachable");
         }
         if (collected == 0)
         {
@@ -201,7 +201,7 @@ final class Courier implements Task
     {
         if (--pathRetries > 0)
         {
-            walker.failed = false; // try another route
+            walker.retry(); // fresh attempt: the walker only gives up after making no progress for a while
             return false;
         }
         return abandon(why);

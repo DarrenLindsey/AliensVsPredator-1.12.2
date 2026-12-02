@@ -10,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -85,7 +84,7 @@ public final class CloneVatBlockEntity extends BlockEntity
             var species = XenoLab.species(biomass);
             if (species == null || !species.is(ModTags.XENOMORPHS))
             {
-                status(player, "The vat needs an identified Xenomorph DNA sample.");
+                CloneMachineBlock.status(player, "The vat needs an identified Xenomorph DNA sample.");
                 return;
             }
         }
@@ -98,18 +97,18 @@ public final class CloneVatBlockEntity extends BlockEntity
                 {
                     pod.startGrowing(player.getUUID(), side.getOpposite(), biomass.copyWithCount(1));
                     biomass.consume(1, player);
-                    status(player, (sample ? "Reinforced chitin (+2 armor). " : "") + "Shell growth started. Supply the vat with "
+                    CloneMachineBlock.status(player, (sample ? "Reinforced chitin (+2 armor). " : "") + "Shell growth started. Supply the vat with "
                             + AvpConfig.server(AvpConfig.SERVER.clonePower) + " FE/t.");
                     return;
                 }
             }
         }
-        status(player, "Place a vacant Shell Storage Pod beside the vat.");
+        CloneMachineBlock.status(player, "Place a vacant Shell Storage Pod beside the vat.");
     }
 
     void interact(ServerPlayer player)
     {
-        status(player, "Clone Vat: " + energy.getEnergyStored() + " FE. Use a slimeball for an ordinary shell or Xenomorph DNA for reinforced chitin (+2 armor).");
+        CloneMachineBlock.status(player, "Clone Vat: " + energy.getEnergyStored() + " FE. Use a slimeball for an ordinary shell or Xenomorph DNA for reinforced chitin (+2 armor).");
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, CloneVatBlockEntity vat)
@@ -123,12 +122,6 @@ public final class CloneVatBlockEntity extends BlockEntity
                 level.setBlock(pos, state.setValue(BlockStateProperties.LIT, lit), Block.UPDATE_CLIENTS);
             }
         }
-    }
-
-    static int status(ServerPlayer player, String message)
-    {
-        player.displayClientMessage(Component.literal(message), true);
-        return 0;
     }
 
     @Override

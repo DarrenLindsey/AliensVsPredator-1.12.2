@@ -1503,6 +1503,15 @@ public class WorkingJoeEntity extends PathfinderMob
             }
         }
 
+        /** Starts the current route over (another attempt after a failure). */
+        void retry()
+        {
+            tries = 0;
+            best = Double.MAX_VALUE;
+            failed = false;
+            getNavigation().stop();
+        }
+
         boolean reached(BlockPos pos, double range)
         {
             target(pos);

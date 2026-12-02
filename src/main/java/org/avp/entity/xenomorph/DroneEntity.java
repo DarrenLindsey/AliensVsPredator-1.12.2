@@ -321,13 +321,13 @@ public class DroneEntity extends XenomorphEntity
 
     public boolean canFound()
     {
-        return isAlive() && !isBonded() && !isVehicle() && (isPlainWorker() || this instanceof BuilderDroneEntity);
+        return isAlive() && !isBonded() && !isVehicle() && (isWorkerDrone() || this instanceof BuilderDroneEntity);
     }
 
     /** Converts the founder before any terrain work and hands off the same in-progress hive. */
     public void appointFoundingBuilder(ServerLevel level, Hive hive)
     {
-        if (!isPlainWorker() || !canFound() || !getUUID().equals(hive.digger()))
+        if (!isWorkerDrone() || !canFound() || !getUUID().equals(hive.digger()))
         {
             return;
         }
@@ -356,7 +356,7 @@ public class DroneEntity extends XenomorphEntity
     private void takeUpCaste(ServerLevel level)
     {
         Hive hive = hive();
-        if (!isPlainWorker() || isRoyalDrone() || hive == null || hive.state() != Hive.State.ACTIVE
+        if (!isWorkerDrone() || isRoyalDrone() || hive == null || hive.state() != Hive.State.ACTIVE
                 || getUUID().equals(hive.heir()) || getTarget() != null || isVehicle() || isOnForagingTrip())
         {
             return;
@@ -364,7 +364,7 @@ public class DroneEntity extends XenomorphEntity
         List<DroneEntity> castes = level.getEntitiesOfClass(DroneEntity.class,
                 new AABB(hive.core()).inflate(HiveData.maxRadius() + 32),
                 d -> d.isAlive() && hive.id().equals(d.hiveId()));
-        if (castes.stream().noneMatch(d -> d != this && d.isPlainWorker() && !d.getUUID().equals(hive.heir())))
+        if (castes.stream().noneMatch(d -> d != this && d.isWorkerDrone() && !d.getUUID().equals(hive.heir())))
         {
             return; // Keep a dedicated hunter, even when the hive is short on Weavers.
         }
@@ -411,8 +411,8 @@ public class DroneEntity extends XenomorphEntity
         return morph;
     }
 
-    /** An ordinary worker Drone: not a Builder, Coater, Royal Drone or other subclass. */
-    public boolean isPlainWorker()
+    /** A Worker Drone (see CONTEXT.md): the base Drone, not a Builder, Coater or other caste. Royal Drones count too. */
+    public boolean isWorkerDrone()
     {
         return getClass() == DroneEntity.class;
     }

@@ -72,9 +72,11 @@ public class HiveData extends SavedData
         Hive hive = get(hiveId);
         if (hive != null)
         {
-            hive.expireMembers(now);
-            hive.addMember(member, now);
-            setDirty();
+            boolean expired = hive.expireMembers(now);
+            if (hive.addMember(member, now) || expired)
+            {
+                setDirty(); // a refresh alone is saved with the next real change
+            }
         }
     }
 

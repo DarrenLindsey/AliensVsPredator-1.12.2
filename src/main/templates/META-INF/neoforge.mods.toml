@@ -7,6 +7,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
+credits="Cloning (Clone Vat, Shell Storage Pod) is inspired by iChun's Sync (github.com/iChun/Sync). See CREDITS.md."
 description='''${mod_description}'''
 
 [[dependencies.${mod_id}]]

@@ -1,5 +1,6 @@
 package org.avp.entity.xenomorph.lab;
 
+import org.avp.block.entity.ClientSyncedBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -32,17 +33,21 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
+
 
 /**
  * The Gene Sequencer and the Incubation Tank. The sequencer turns a DNA sample, an empty phial and up to
  * three splice items into an embryo template; the tank grows a template (and royal jelly) into a living
  * Xenomorph on top of itself, bonded to whoever placed the tank.
  */
-public class LabBlockEntity extends BlockEntity implements MenuProvider
+public class LabBlockEntity extends ClientSyncedBlockEntity implements MenuProvider
 {
     public static final int JELLY_PER_GROWTH = 4;
     public final LabKind kind;
@@ -146,7 +151,7 @@ public class LabBlockEntity extends BlockEntity implements MenuProvider
         if (be.kind == LabKind.INCUBATION_TANK)
         {
             EntityType<?> s = XenoLab.species(be.items.getStackInSlot(0));
-            String id = s == null ? "" : s.toString();
+            String id = s == null ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(s).toString(); // same form writeSync sends
             if (!id.equals(be.sentSpecies) || (working && level.getGameTime() % 40 == 0))
             {
                 be.sentSpecies = id;
@@ -224,7 +229,7 @@ public class LabBlockEntity extends BlockEntity implements MenuProvider
             status = "Needs " + jelly + " royal jelly";
             return false;
         }
-        if (XenoLab.isQueen(species) && !(level.getBlockState(worldPosition.above()).getBlock() instanceof org.avp.entity.xenomorph.lab.QueenCellBlock))
+        if (XenoLab.isQueen(species) && !(level.getBlockState(worldPosition.above()).getBlock() instanceof QueenCellBlock))
         {
             status = "A Queen can only be grown into a Containment Cell (place one on top)";
             return false;
@@ -275,7 +280,7 @@ public class LabBlockEntity extends BlockEntity implements MenuProvider
             if (p instanceof ServerPlayer sp)
             {
                 sp.sendSystemMessage(Component.literal("[W-Y Genetics] Specimen viable: " + species.getDescription().getString()
-                        + ". It has imprinted on you.").withStyle(net.minecraft.ChatFormatting.DARK_GREEN));
+                        + ". It has imprinted on you.").withStyle(ChatFormatting.DARK_GREEN));
             }
         }
         items.extractItem(0, 1, false);
@@ -309,56 +314,22 @@ public class LabBlockEntity extends BlockEntity implements MenuProvider
     }
 
 
-    // ------------------------------------------------------------------ client sync (what the renderers draw)
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
-    {
-        CompoundTag tag = new CompoundTag();
-        writeSync(tag);
-        return tag;
-    }
-
-    @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket()
-    {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries)
-    {
-        readSync(tag);
-    }
-
-    @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,
-            HolderLookup.Provider registries)
-    {
-        readSync(pkt.getTag());
-    }
-
-    private void sync()
-    {
-        if (level != null && !level.isClientSide)
-        {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        }
-    }
 
     /** Client side: the species gestating in an Incubation Tank ("" if none) and how far along it is. */
     public String clientSpecies = "";
     public float clientProgress;
     private String sentSpecies = "";
 
-    private void writeSync(CompoundTag tag)
+    @Override
+    protected void writeSync(CompoundTag tag)
     {
         EntityType<?> species = kind == LabKind.INCUBATION_TANK ? XenoLab.species(items.getStackInSlot(0)) : null;
         tag.putString("Species", species == null ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(species).toString());
         tag.putFloat("Growth", (float) progress / needed());
     }
 
-    private void readSync(CompoundTag tag)
+    @Override
+    protected void readSync(CompoundTag tag)
     {
         clientSpecies = tag.getString("Species");
         clientProgress = tag.getFloat("Growth");

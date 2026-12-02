@@ -51,17 +51,17 @@ _Avoid_: nest (except for a queenless hive)
 A Xenomorph counted in a hive's population. Eggs and facehuggers are not members.
 
 **Population Cap**:
-The most members a hive can have; a full hive stops adding chestbursters to itself.
+The most members a hive can have. A full hive takes no new members, its Queen stops laying, and its chestbursters are born wild.
 
 **Founding**:
 The start of a hive: a founder digs the shaft and the founding chamber.
 
 **Royal Drone**:
-The Drone form that founds hives; it hatches from a royal founding egg hidden in a village.
+The Drone that founds hives in the wild, hatched from a royal founding egg hidden in a village; once its hive exists it also works as a Worker Drone.
 _Avoid_: founder drone
 
 **Worker Drone**:
-An ordinary Drone with no caste; it hunts, carries hosts and eggs, and can change into a caste.
+A Drone with no caste; it hunts and carries hosts and eggs, and an ordinary one can change into a caste (a Royal Drone never does).
 _Avoid_: plain drone
 
 **Weaver**:

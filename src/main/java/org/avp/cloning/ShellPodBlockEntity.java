@@ -29,6 +29,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.Items;
+import org.avp.entity.xenomorph.lab.XenoLab;
+
 
 /**
  * A Shell Storage Pod: holds one {@link StoredBody} for its owner, or grows one from a Clone Vat beside it.
@@ -79,7 +82,7 @@ public final class ShellPodBlockEntity extends BlockEntity
 
     private boolean chitinBiomass()
     {
-        return biomass.is(org.avp.entity.xenomorph.lab.XenoLab.SAMPLE.get());
+        return biomass.is(XenoLab.SAMPLE.get());
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, ShellPodBlockEntity pod)
@@ -135,16 +138,16 @@ public final class ShellPodBlockEntity extends BlockEntity
         }
         else if (!owner.equals(player.getUUID()))
         {
-            CloneVatBlockEntity.status(player, "This pod is registered to another player.");
+            CloneMachineBlock.status(player, "This pod is registered to another player.");
         }
         else if (isGrowing())
         {
             int total = Math.max(1, CloneVatBlockEntity.growthTicks());
-            CloneVatBlockEntity.status(player, "Growing a shell: " + Math.max(0, total - remaining) * 100 / total + "%.");
+            CloneMachineBlock.status(player, "Growing a shell: " + Math.max(0, total - remaining) * 100 / total + "%.");
         }
         else
         {
-            CloneVatBlockEntity.status(player, body != null && body.chitin() ? "Shell ready: reinforced chitin (+2 armor)."
+            CloneMachineBlock.status(player, body != null && body.chitin() ? "Shell ready: reinforced chitin (+2 armor)."
                     : "Ordinary shell ready. Use a vacant pod to transfer.");
         }
     }
@@ -157,7 +160,7 @@ public final class ShellPodBlockEntity extends BlockEntity
                 .sorted(Comparator.comparingDouble(pos -> pos.distToCenterSqr(player.position()))).limit(12).toList();
         if (destinations.isEmpty())
         {
-            CloneVatBlockEntity.status(player, "No stored shells in loaded chunks. Grow a shell in another pod first.");
+            CloneMachineBlock.status(player, "No stored shells in loaded chunks. Grow a shell in another pod first.");
             return;
         }
         player.sendSystemMessage(Component.literal("Choose a shell. Your current body will stay in this pod."));
@@ -190,19 +193,19 @@ public final class ShellPodBlockEntity extends BlockEntity
                 || player.hasData(ModAttachments.FACEHUGGER_GRIP) || player.hasData(ModAttachments.EMBRYO)
                 || player.hasData(ModAttachments.COCOONED) || sourcePos.distToCenterSqr(player.position()) > 16)
         {
-            return CloneVatBlockEntity.status(player,
+            return CloneMachineBlock.status(player,
                     "Stand next to your vacant pod with your inventory closed. Transfer is unavailable while restrained or infected.");
         }
         var source = at(level, sourcePos);
         var target = at(level, targetPos);
         if (source == null || !source.isVacant() || target == null || target.body == null || !player.getUUID().equals(target.owner))
         {
-            return CloneVatBlockEntity.status(player, "The source pod must be vacant and the destination must be your loaded, ready shell.");
+            return CloneMachineBlock.status(player, "The source pod must be vacant and the destination must be your loaded, ready shell.");
         }
         Vec3 exit = target.exitFor(level, player);
         if (exit == null)
         {
-            return CloneVatBlockEntity.status(player, "Clear a two-block-high exit next to the destination pod.");
+            return CloneMachineBlock.status(player, "Clear a two-block-high exit next to the destination pod.");
         }
         source.store(level, player.getUUID(), StoredBody.capture(player));
         target.wake(level, player);
@@ -404,8 +407,8 @@ public final class ShellPodBlockEntity extends BlockEntity
         if (vatSide != null && biomass.isEmpty())
         {
             // saved before biomass was kept: a DNA-sample shell was flagged GrowingChitin
-            biomass = new ItemStack(tag.getBoolean("GrowingChitin") ? org.avp.entity.xenomorph.lab.XenoLab.SAMPLE.get()
-                    : net.minecraft.world.item.Items.SLIME_BALL);
+            biomass = new ItemStack(tag.getBoolean("GrowingChitin") ? XenoLab.SAMPLE.get()
+                    : Items.SLIME_BALL);
         }
     }
 }

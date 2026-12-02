@@ -183,7 +183,7 @@ public final class HiveGoals
             }
             BlockPos entrance = hive.entrance();
             var target = xeno.getTarget();
-            forage = target == null && xeno instanceof DroneEntity worker && worker.isPlainWorker() && !xeno.isOnForagingTrip()
+            forage = target == null && xeno instanceof DroneEntity worker && worker.isWorkerDrone() && !xeno.isOnForagingTrip()
                     && (xeno.isHungry() || hive.needsStarterEgg()
                             || !xeno.getUUID().equals(hive.heir()) && (hive.needsHosts || hive.needsFood))
                     && hive.canSendForager(level.getGameTime());
@@ -470,7 +470,7 @@ public final class HiveGoals
                     case DIG -> drone.isBuilder() ? dig : null;
                     case BUILD -> drone.isBuilder() ? build : null;
                     case COAT -> drone.isCoater() ? specialistCoat : null;
-                    case EGG -> drone.isPlainWorker() ? eggs : null;
+                    case EGG -> drone.isWorkerDrone() ? eggs : null;
                     case SEAL, COCOON -> throw new IllegalStateException("Emergency sealing and captive placement use separate goals");
                 };
                 if (candidate != null && candidate.canUse())
@@ -771,7 +771,7 @@ public final class HiveGoals
             }
             boolean isHost = host instanceof Player || host.hasData(ModAttachments.EMBRYO)
                     || FacehuggerEntity.isValidHost(host)
-                            && (hive.hasPopulationRoom() || !AvpConfig.server(AvpConfig.SERVER.hiveLarder));
+                            && (hive.hasPopulationRoom(drone.level().getGameTime()) || !AvpConfig.server(AvpConfig.SERVER.hiveLarder));
             boolean feedQueen = !isHost && hive.queen() != null && drone.level() instanceof ServerLevel server
                     && server.getEntity(hive.queen()) instanceof AdultXenomorphEntity queen && queen.isAlive() && queen.isHungry();
             Room.Type roomType = isHost ? Room.Type.HATCHERY
@@ -936,7 +936,7 @@ public final class HiveGoals
         private boolean needsStarterHost(ServerLevel level, Hive hive, LivingEntity host)
         {
             return drone.isRoyalDrone() && hive.needsStarterEgg() && !hive.hasQueen(level.getGameTime())
-                    && hive.hasPopulationRoom() && host instanceof Mob
+                    && hive.hasPopulationRoom(level.getGameTime()) && host instanceof Mob
                     && FacehuggerEntity.isValidHost(host);
         }
 
@@ -1526,7 +1526,7 @@ public final class HiveGoals
         @Override
         public boolean canUse()
         {
-            if (!drone.isPlainWorker() || !(drone.level() instanceof ServerLevel level))
+            if (!drone.isWorkerDrone() || !(drone.level() instanceof ServerLevel level))
             {
                 return false;
             }

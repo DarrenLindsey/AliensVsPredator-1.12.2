@@ -91,7 +91,7 @@ If something fails, copy the **first** error from the console (or `run/logs/late
       Facehugger attaches with a synced "host" id instead of vanilla riding (riding didn't reach the client).
 - [x] Drone: adult Xenomorph AI (hunts players/animals, spares embryo hosts, calls others when hit),
       wall climbing, acid blood (splash + weapon damage), 1.12.2 animation, natural spawning,
-      "Film-Accurate Sizes" option (SCALE attribute), matures into the Warrior once ported.
+      "Film-Accurate Sizes" option (SCALE attribute), matures into the Warrior with royal jelly.
 - [x] Xenomorph hunger meter and film-style behaviour (org.avp.entity.xenomorph.XenoBrain): senses
       (sight + hearing, sneaking, locker hiding), investigating, stalking/flanking, retreat + regeneration,
       learning turret positions, fire avoidance, lurking in the dark, smashing lights and wooden doors.
@@ -134,7 +134,7 @@ If something fails, copy the **first** error from the console (or `run/logs/late
       ambush tunnels), natural caves broken into are taken over. Resin columns in the chambers. Max 6 rooms
       with a Queen (2 without), a dug-block cap, never digs next to water/lava. Founding: an urge - the
       digger ignores prey and hunger; the shaft, rim and chamber are built quickly on a shared per-tick budget
-      (foundingDigSpeed, default 3x); if it dies the nearest Drone takes over at once. The founder becomes the hive's first Builder.
+      (foundingDigSpeed, default 3x); if it dies the nearest Drone takes over at once. An ordinary founder becomes the hive's first Builder; a Royal Drone founder stays a Drone and becomes the heir.
       Castes (once founded the hive keeps fixed numbers; a worker Drone changes into one when it's short):
       Builder Drone (2: stocky, slow, armoured; hivestone) and Coater Drone (2: lean, quick; climbs walls and
       ceilings spraying resin, big caves first). They don't mature further; the rest are workers. Resin creep: resin in a living
@@ -143,7 +143,7 @@ If something fails, copy the **first** error from the console (or `run/logs/late
       the nearest free Drone drops its job and seals it with hivestone from a safe distance: waterfalls and
       springs are filled up to their source (a hivestone pillar), lakes get a hivestone skin. Currents don't
       push Xenomorphs.
-- [ ] Hive pass 2 (later): tuning from play-testing (digging pace, worker count vs castes, room layouts).
+- [ ] Hive tuning (later): from play-testing (digging pace, worker count vs castes, room layouts). Hive pass 2 itself is done: see "Hive pass 2 (Codex, Nov 2026)" below.
       Fixed: a Drone carrying a captured mob stood still (the passenger was steering it, like a chicken jockey).
       Builder Drones: lay hivestone (new block) over holes in room floors, under
       galleries that cross open space, over water/lava leaking in, roof rooms open to the sky, pave floors.
@@ -328,7 +328,7 @@ Seegson "Working Joe" androids you build and set up as a network:
 - They need power (charging stations on the power network) and can be "hacked" or go hostile
   (config), like in Alien: Isolation.
 
-## Planned: cloning (like iChun's Sync)
+## Cloning (inspired by iChun's Sync) - first pass done, see "Hive pass 2 (Codex, Nov 2026)"; original plan below
 
 - A **clone vat / shell constructor** grows a copy of you (costs power, materials, maybe biomass).
 - A **shell storage** pod keeps clones; step into one to switch bodies (each keeps its own inventory).
@@ -408,11 +408,15 @@ the port has its own code that does the same jobs (e.g. `tools/convert_models.py
 - **Population cap** (hivePopulationCap): members are counted per hive (eggs and facehuggers excluded). A member
   not seen loaded for 3 in-game days stops counting until it loads again, so lost entities can't fill a hive.
   A chestburster from a full hive is born wild instead of waiting forever.
-- **Royal Drones and village eggs**: only Royal Drones found hives; one hidden royal egg goes into a share of
+- **Royal Drones and village eggs**: in the wild, new hives are founded by Royal Drones (and by a hiveless Queen
+  underground); `/avp blueprint found` can send any free Drone. One hidden royal egg goes into a share of
   Overworld villages (villageRoyalEggChance), including villages generated before the setting existed.
 - **Castes on duty**: Warriors and Crushers patrol their hive; Praetorians guard the Queen; the Queen calls her
   hive (32 blocks) when hurt. Without a hive (wild spawns, spawn eggs, hives off) they hunt like any Xenomorph
-  and a Queen calls every unbonded, hiveless Xeno within 64 blocks. All of them always fight back.
+  and a Queen calls every unbonded, hiveless Xeno within 64 blocks (a restrained Queen in a containment cell still
+  calls). All of them always fight back, chasing whoever hurt them for a few seconds even outside their patrol area,
+  bonded Xenos included. Bonded Xenos and Coater Drones (like Builders) aren't held back by hive terrain protection:
+  they can dig, smash lights and glass, and their acid blood can melt blocks inside a hive.
 - **Hive blueprints**: PNG floor plans in `avp_blueprints/` (hiveBlueprintDirectory), one pixel per block.
   `/avp blueprint preview <name> [depth]` projects one over the surface for 20 s; `/avp blueprint found <name> [depth]`
   sends the nearest Drone to build it; `/avp blueprint clear`. Limited by hiveBlueprintMaxBlocks.
@@ -424,6 +428,7 @@ the port has its own code that does the same jobs (e.g. `tools/convert_models.py
   wake in your nearest ready shell in the dimension you died in (at most 3 unloaded pods are checked per death).
   Breaking a pod drops its body's gear, or returns the biomass of a shell still growing; so does removing the vat.
   Vat and pod have their own block entities (CloneVatBlockEntity, ShellPodBlockEntity; pods keep the old id
-  "clone_machine", so vats placed before this change lose only their stored FE). Not in the 1.12.2 mod (inspired by
-  iChun's Sync, see "Planned: cloning").
+  "clone_machine", so vats placed before this change lose only their stored FE; pods saved mid-growth get their biomass
+  back from the old chitin flag). Not in the 1.12.2 mod: inspired by iChun's Sync (github.com/iChun/Sync, LGPL v3);
+  our own code, credited in CREDITS.md and the mod's credits line.
 - Glossary: `CONTEXT.md`. Agent brief: `AGENTS.md`.

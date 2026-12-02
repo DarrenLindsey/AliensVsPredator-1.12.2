@@ -23,6 +23,58 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Random;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.BreakDoorGoal;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
+import org.avp.config.AvpConfig;
+import org.avp.entity.joe.WorkingJoeEntity;
+import org.avp.entity.parasite.FacehuggerEntity;
+import org.avp.entity.xenomorph.lab.XenoBond;
+import org.avp.registry.ModAttachments;
+import org.avp.registry.ModDamageTypes;
+import org.avp.registry.ModTags;
+import org.avp.world.hive.HivePlanner;
+import org.avp.world.hive.Room;
+
 
 /**
  * Base for every Xenomorph stage (1.12.2 SpeciesAlien + IMaturable + IRoyalOrganism):
@@ -40,11 +92,11 @@ public abstract class XenomorphEntity extends Monster
     private int age;
     // film-style behaviour state (see XenoBrain)
     @Nullable
-    private net.minecraft.world.phys.Vec3 investigatePos;
+    private Vec3 investigatePos;
     private int investigateTicks;
     private int retreatCooldown;
     @Nullable
-    private net.minecraft.core.BlockPos knownTurret;
+    private BlockPos knownTurret;
     private int knownTurretTicks;
     private int calmTicks;
     private int standTicks;
@@ -61,18 +113,18 @@ public abstract class XenomorphEntity extends Monster
     private boolean debugNamed;
 
     /** Hidden hunger meter, 0 (starving) .. MAX_HUNGER (full). */
-    private int hunger = 60 + new java.util.Random().nextInt(41);
+    private int hunger = 60 + new Random().nextInt(41);
     public static final int MAX_HUNGER = 100;
 
     /** The hive it belongs to (HiveData), or null. */
     @Nullable
     private java.util.UUID hiveId;
-    /** Lab-grown and bonded to someone (see org.avp.entity.xenomorph.lab.XenoBond). */
+    /** Lab-grown and bonded to someone (see XenoBond). */
     @Nullable
-    private org.avp.entity.xenomorph.lab.XenoBond bond;
+    private XenoBond bond;
 
     @Nullable
-    public org.avp.entity.xenomorph.lab.XenoBond bond()
+    public XenoBond bond()
     {
         return bond;
     }
@@ -83,23 +135,23 @@ public abstract class XenomorphEntity extends Monster
     }
 
     /** Makes it a bonded pet of this player. */
-    public org.avp.entity.xenomorph.lab.XenoBond bondTo(java.util.UUID owner)
+    public XenoBond bondTo(java.util.UUID owner)
     {
-        bond = new org.avp.entity.xenomorph.lab.XenoBond(this, owner);
+        bond = new XenoBond(this, owner);
         bond.install();
         return bond;
     }
 
     @Override
-    protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand)
+    protected InteractionResult mobInteract(Player player, InteractionHand hand)
     {
         var stack = player.getItemInHand(hand);
-        boolean basic = stack.is(ModItems.BASIC_JELLY.get()) && isHungry();
         // Only the owner feeds a bonded Xeno; royal jelly also heals it (XENO-GENETICS.md section 4).
         boolean mayFeed = bond == null || player.getUUID().equals(bond.owner);
-        boolean royalHeal = mayFeed && bond != null && stack.is(ModItems.ROYALJELLY.get()) && getHealth() < getMaxHealth();
-        boolean royal = mayFeed && stack.is(ModItems.ROYALJELLY.get()) && (matureInto() != null && jelly < maturityJelly() || royalHeal);
-        basic &= mayFeed;
+        boolean wantsMaturing = matureInto() != null && jelly < maturityJelly();
+        boolean royalHeal = bond != null && getHealth() < getMaxHealth();
+        boolean basic = mayFeed && stack.is(ModItems.BASIC_JELLY.get()) && isHungry();
+        boolean royal = mayFeed && stack.is(ModItems.ROYALJELLY.get()) && (wantsMaturing || royalHeal);
         if (basic || royal)
         {
             if (!level().isClientSide)
@@ -114,20 +166,20 @@ public abstract class XenomorphEntity extends Monster
                     {
                         heal(6F);
                     }
-                    if (matureInto() != null && jelly < maturityJelly())
+                    if (wantsMaturing)
                     {
                         addJelly(JELLY_PER_ITEM);
                     }
                 }
                 stack.consume(1, player);
-                playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.6F, 1.4F);
+                playSound(SoundEvents.GENERIC_EAT, 0.6F, 1.4F);
             }
-            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+            return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (bond != null)
         {
-            net.minecraft.world.InteractionResult r = bond.interact(player, hand);
-            if (r != net.minecraft.world.InteractionResult.PASS)
+            InteractionResult r = bond.interact(player, hand);
+            if (r != InteractionResult.PASS)
             {
                 return r;
             }
@@ -136,7 +188,7 @@ public abstract class XenomorphEntity extends Monster
     }
 
     @Override
-    public boolean isAlliedTo(net.minecraft.world.entity.Entity other)
+    public boolean isAlliedTo(Entity other)
     {
         return bond != null && bond.allied(other) || super.isAlliedTo(other);
     }
@@ -155,7 +207,7 @@ public abstract class XenomorphEntity extends Monster
 
     public void setHiveId(@Nullable java.util.UUID hiveId)
     {
-        if (java.util.Objects.equals(this.hiveId, hiveId))
+        if (Objects.equals(this.hiveId, hiveId))
         {
             return;
         }
@@ -189,7 +241,7 @@ public abstract class XenomorphEntity extends Monster
     }
 
     @Override
-    public void die(net.minecraft.world.damagesource.DamageSource source)
+    public void die(DamageSource source)
     {
         super.die(source);
         leavePopulation();
@@ -268,7 +320,7 @@ public abstract class XenomorphEntity extends Monster
      */
     private void updateHive(ServerLevel level)
     {
-        if (!org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.hives))
+        if (!AvpConfig.server(AvpConfig.SERVER.hives))
         {
             return;
         }
@@ -288,7 +340,7 @@ public abstract class XenomorphEntity extends Monster
             {
                 return;
             }
-            if (!(this instanceof OvamorphEntity) && !hive.hasPopulationRoom())
+            if (!(this instanceof OvamorphEntity) && !hive.hasPopulationRoom(level().getGameTime()))
             {
                 return;
             }
@@ -301,16 +353,16 @@ public abstract class XenomorphEntity extends Monster
         }
         if (hive.state() == org.avp.world.hive.Hive.State.ACTIVE && random.nextInt(4) == 0 && hive.work().beginReview(now))
         {
-            org.avp.world.hive.HivePlanner.plan(level, hive);
+            HivePlanner.plan(level, hive);
             // foraging: is the hive short of hosts (for the eggs) or food (for the larder)?
-            java.util.List<net.minecraft.world.entity.LivingEntity> held = level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+            List<LivingEntity> held = level.getEntitiesOfClass(LivingEntity.class,
                     hive.broodArea(now),
-                    e -> e.hasData(org.avp.registry.ModAttachments.COCOONED));
-            long hosts = held.stream().filter(org.avp.entity.parasite.FacehuggerEntity::isValidHost).count();
+                    e -> e.hasData(ModAttachments.COCOONED));
+            long hosts = held.stream().filter(FacehuggerEntity::isValidHost).count();
             hive.needsHosts = hive.state() == org.avp.world.hive.Hive.State.ACTIVE && hosts < 4
-                    && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenosCocoonHosts);
+                    && AvpConfig.server(AvpConfig.SERVER.xenosCocoonHosts);
             hive.needsFood = hive.state() == org.avp.world.hive.Hive.State.ACTIVE && held.size() - hosts < 3
-                    && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.hiveLarder);
+                    && AvpConfig.server(AvpConfig.SERVER.hiveLarder);
         }
         if (random.nextInt(200) == 0)
         {
@@ -325,14 +377,14 @@ public abstract class XenomorphEntity extends Monster
             }
             data.setDirty();
         }
-        if (!hive.hasQueen(now) && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.royalSuccession) && isRoyalLine())
+        if (!hive.hasQueen(now) && AvpConfig.server(AvpConfig.SERVER.royalSuccession) && isRoyalLine())
         {
             // royal succession: the biggest royal-line member becomes the heir
             Entity heir = hive.heir() == null ? null : level.getEntity(hive.heir());
             boolean foundingHeir = hive.needsStarterEgg() && hive.isMember(hive.heir());
             boolean royalDroneHeir = heir instanceof DroneEntity drone && drone.isRoyalDrone() && drone.isAlive();
             if (!foundingHeir && !royalDroneHeir && (heir == null || !heir.isAlive()
-                    || heir instanceof net.minecraft.world.entity.LivingEntity current && current.getMaxHealth() < getMaxHealth()))
+                    || heir instanceof LivingEntity current && current.getMaxHealth() < getMaxHealth()))
             {
                 hive.setHeir(getUUID());
                 data.setDirty();
@@ -348,23 +400,23 @@ public abstract class XenomorphEntity extends Monster
         {
             return;
         }
-        hive.rooms(org.avp.world.hive.Room.Type.MIDDEN).stream().filter(org.avp.world.hive.Room::done).findFirst().ifPresent(midden ->
+        hive.rooms(Room.Type.MIDDEN).stream().filter(Room::done).findFirst().ifPresent(midden ->
         {
-            BlockPos spot = org.avp.world.hive.HivePlanner.floorSpot(level, midden, false);
+            BlockPos spot = HivePlanner.floorSpot(level, midden, false);
             if (spot != null)
             {
-                level.setBlock(spot, random.nextInt(6) == 0 ? net.minecraft.world.level.block.Blocks.SKELETON_SKULL.defaultBlockState()
-                        : net.minecraft.world.level.block.Blocks.BONE_BLOCK.defaultBlockState(), 3);
+                level.setBlock(spot, random.nextInt(6) == 0 ? Blocks.SKELETON_SKULL.defaultBlockState()
+                        : Blocks.BONE_BLOCK.defaultBlockState(), 3);
             }
         });
     }
 
     /** Royal succession: a kill by a member of a queenless hive feeds royal jelly to the heir. */
-    private void feedHeir(ServerLevel level, net.minecraft.world.entity.LivingEntity victim)
+    private void feedHeir(ServerLevel level, LivingEntity victim)
     {
         org.avp.world.hive.Hive hive = hive();
         if (hive == null || hive.heir() == null || hive.hasQueen(level.getGameTime())
-                || !org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.royalSuccession))
+                || !AvpConfig.server(AvpConfig.SERVER.royalSuccession))
         {
             return;
         }
@@ -379,9 +431,9 @@ public abstract class XenomorphEntity extends Monster
     {
         super(type, level);
         // they keep away from fire and lava
-        setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.DANGER_FIRE, 16.0F);
-        setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE, -1.0F);
-        setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.LAVA, -1.0F);
+        setPathfindingMalus(PathType.DANGER_FIRE, 16.0F);
+        setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
+        setPathfindingMalus(PathType.LAVA, -1.0F);
     }
 
     // ---- client: how far the tail is curled up (0 = straight out behind, 1 = fully curled)
@@ -395,12 +447,12 @@ public abstract class XenomorphEntity extends Monster
      */
     public float updateTailCurl(float tailLength)
     {
-        net.minecraft.world.phys.Vec3 back = net.minecraft.world.phys.Vec3.directionFromRotation(0, yBodyRot).scale(-1);
-        net.minecraft.world.phys.Vec3 from = position().add(0, Math.min(1.0, getBbHeight() * 0.5), 0);
-        net.minecraft.world.phys.Vec3 to = from.add(back.scale(tailLength));
-        var hit = level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                net.minecraft.world.level.ClipContext.Fluid.NONE, this));
-        double room = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? tailLength : hit.getLocation().distanceTo(from);
+        Vec3 back = Vec3.directionFromRotation(0, yBodyRot).scale(-1);
+        Vec3 from = position().add(0, Math.min(1.0, getBbHeight() * 0.5), 0);
+        Vec3 to = from.add(back.scale(tailLength));
+        var hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, this));
+        double room = hit.getType() == HitResult.Type.MISS ? tailLength : hit.getLocation().distanceTo(from);
         float wanted = (float) Math.max(0, Math.min(1, (tailLength - room) / tailLength + 0.1));
         tailCurl += (wanted - tailCurl) * 0.15F;
         return tailCurl;
@@ -427,13 +479,13 @@ public abstract class XenomorphEntity extends Monster
     }
 
     /** Nearby members of the same active hunt or fight. */
-    public java.util.List<XenomorphEntity> packmates()
+    public List<XenomorphEntity> packmates()
     {
         if (!activelyPacking())
         {
-            return java.util.List.of();
+            return List.of();
         }
-        int range = org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoPackRange);
+        int range = AvpConfig.server(AvpConfig.SERVER.xenoPackRange);
         java.util.UUID id = packId();
         return level().getEntitiesOfClass(XenomorphEntity.class, getBoundingBox().inflate(range),
                 x -> x != this && packsWith(x) && x.packId().equals(id));
@@ -457,12 +509,12 @@ public abstract class XenomorphEntity extends Monster
 
     private boolean canRecruit(XenomorphEntity other)
     {
-        return other.canPack() && java.util.Objects.equals(hiveId, other.hiveId);
+        return other.canPack() && Objects.equals(hiveId, other.hiveId);
     }
 
     private boolean activelyPacking()
     {
-        return org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoPacks)
+        return AvpConfig.server(AvpConfig.SERVER.xenoPacks)
                 && getTarget() != null && getTarget().isAlive() && canPack();
     }
 
@@ -496,7 +548,7 @@ public abstract class XenomorphEntity extends Monster
             packLeader = null;
             return;
         }
-        int range = org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoPackRange);
+        int range = AvpConfig.server(AvpConfig.SERVER.xenoPackRange);
         XenomorphEntity best = this;
         for (XenomorphEntity other : level().getEntitiesOfClass(XenomorphEntity.class, getBoundingBox().inflate(range),
                 x -> x != this && packsWith(x)))
@@ -518,9 +570,9 @@ public abstract class XenomorphEntity extends Monster
 
     /** Spotted prey (or got hurt): the rest of the pack joins in. */
     @Override
-    public void setTarget(@Nullable net.minecraft.world.entity.LivingEntity target)
+    public void setTarget(@Nullable LivingEntity target)
     {
-        net.minecraft.world.entity.LivingEntity before = getTarget();
+        LivingEntity before = getTarget();
         if (target != null && PreyCapture.blocksAttack(this, target))
         {
             return;
@@ -539,7 +591,7 @@ public abstract class XenomorphEntity extends Monster
         {
             return;
         }
-        int range = org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoPackRange);
+        int range = AvpConfig.server(AvpConfig.SERVER.xenoPackRange);
         for (XenomorphEntity mate : level().getEntitiesOfClass(XenomorphEntity.class, getBoundingBox().inflate(range),
                 x -> x != this && x.getTarget() == null && canRecruit(x)))
         {
@@ -564,24 +616,24 @@ public abstract class XenomorphEntity extends Monster
 
     public boolean isCrawling()
     {
-        return getPose() == net.minecraft.world.entity.Pose.SWIMMING;
+        return getPose() == Pose.SWIMMING;
     }
 
     /** Crawling: under a block tall. */
     @Override
-    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose)
+    protected EntityDimensions getDefaultDimensions(Pose pose)
     {
-        net.minecraft.world.entity.EntityDimensions standing = super.getDefaultDimensions(pose);
-        if (pose == net.minecraft.world.entity.Pose.SWIMMING && canCrawl())
+        EntityDimensions standing = super.getDefaultDimensions(pose);
+        if (pose == Pose.SWIMMING && canCrawl())
         {
-            return net.minecraft.world.entity.EntityDimensions.scalable(standing.width(), 0.9F).withEyeHeight(0.7F);
+            return EntityDimensions.scalable(standing.width(), 0.9F).withEyeHeight(0.7F);
         }
         return standing;
     }
 
     private void setCrawling(boolean crawl)
     {
-        setPose(crawl ? net.minecraft.world.entity.Pose.SWIMMING : net.minecraft.world.entity.Pose.STANDING);
+        setPose(crawl ? Pose.SWIMMING : Pose.STANDING);
         refreshDimensions();
     }
 
@@ -596,18 +648,18 @@ public abstract class XenomorphEntity extends Monster
         {
             return false;
         }
-        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
+        Path path = getNavigation().getPath();
         if (path != null && !path.isDone() && path.getNextNodePos().getY() > getBlockY())
         {
             return true;
         }
-        net.minecraft.world.phys.Vec3 goal = goalPos();
+        Vec3 goal = goalPos();
         return goal != null && goal.y > getY() + 1.0 && !(getTarget() != null && distanceToSqr(getTarget()) < 4);
     }
 
     /** Where it's trying to get to: its target, or a noise it's investigating. */
     @Nullable
-    public net.minecraft.world.phys.Vec3 goalPos()
+    public Vec3 goalPos()
     {
         if (getTarget() != null)
         {
@@ -626,7 +678,7 @@ public abstract class XenomorphEntity extends Monster
      */
     @javax.annotation.Nullable
     @Override
-    public net.minecraft.world.entity.LivingEntity getControllingPassenger()
+    public LivingEntity getControllingPassenger()
     {
         return null;
     }
@@ -640,7 +692,7 @@ public abstract class XenomorphEntity extends Monster
 
     /** Where a hive job is taking it (so it climbs walls to get there, e.g. back out of a pit it fell into). */
     @Nullable
-    private net.minecraft.world.phys.Vec3 destination;
+    private Vec3 destination;
     private int destinationUntil;
 
     /**
@@ -649,7 +701,7 @@ public abstract class XenomorphEntity extends Monster
      */
     public void navigateTo(double x, double y, double z, double speed)
     {
-        destination = new net.minecraft.world.phys.Vec3(x, y, z);
+        destination = new Vec3(x, y, z);
         destinationUntil = tickCount + 200;
         getNavigation().moveTo(x, y, z, speed);
     }
@@ -690,7 +742,7 @@ public abstract class XenomorphEntity extends Monster
 
     private void updateStuck()
     {
-        net.minecraft.world.phys.Vec3 goal = goalPos();
+        Vec3 goal = goalPos();
         if (goal == null)
         {
             stuckFor = 0;
@@ -713,7 +765,7 @@ public abstract class XenomorphEntity extends Monster
      */
     private void updateCrawling()
     {
-        if (!canCrawl() || !org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenosCrawl))
+        if (!canCrawl() || !AvpConfig.server(AvpConfig.SERVER.xenosCrawl))
         {
             return;
         }
@@ -723,7 +775,7 @@ public abstract class XenomorphEntity extends Monster
         }
         if (isCrawling())
         {
-            net.minecraft.world.phys.AABB standing = super.getDefaultDimensions(net.minecraft.world.entity.Pose.STANDING)
+            AABB standing = super.getDefaultDimensions(Pose.STANDING)
                     .scale(getScale()).makeBoundingBox(position());
             standTicks = level().noCollision(this, standing) ? standTicks + 1 : 0;
             if (standTicks >= 3)
@@ -734,19 +786,19 @@ public abstract class XenomorphEntity extends Monster
             }
             return;
         }
-        net.minecraft.world.phys.Vec3 goal = goalPos();
+        Vec3 goal = goalPos();
         if (goal == null)
         {
             return;
         }
-        net.minecraft.core.BlockPos goalBlock = net.minecraft.core.BlockPos.containing(goal);
-        net.minecraft.world.level.pathfinder.Path upright = getNavigation().createPath(goalBlock, 1);
+        BlockPos goalBlock = BlockPos.containing(goal);
+        Path upright = getNavigation().createPath(goalBlock, 1);
         if (upright != null && upright.canReach())
         {
             return;
         }
         setCrawling(true);
-        net.minecraft.world.level.pathfinder.Path low = getNavigation().createPath(goalBlock, 1);
+        Path low = getNavigation().createPath(goalBlock, 1);
         boolean better = low != null && (low.canReach() || upright == null || low.getDistToTarget() + 1 < upright.getDistToTarget());
         if (better)
         {
@@ -763,25 +815,25 @@ public abstract class XenomorphEntity extends Monster
     /** Smashes glass (avp:xeno_breakable) between it and its goal. */
     private void smashGlass()
     {
-        net.minecraft.world.phys.Vec3 goal = goalPos();
-        if (goal == null || !org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenosBreakGlass)
-                || !net.neoforged.neoforge.event.EventHooks.canEntityGrief((ServerLevel) level(), this))
+        Vec3 goal = goalPos();
+        if (goal == null || !AvpConfig.server(AvpConfig.SERVER.xenosBreakGlass)
+                || !EventHooks.canEntityGrief((ServerLevel) level(), this))
         {
             return;
         }
-        net.minecraft.world.phys.Vec3 from = position().add(0, 0.3, 0);
-        net.minecraft.world.phys.Vec3 dir = goal.subtract(from).normalize();
+        Vec3 from = position().add(0, 0.3, 0);
+        Vec3 dir = goal.subtract(from).normalize();
         for (double d = 0.5; d <= 4; d += 0.5)
         {
             for (int up = 0; up <= 1; up++)
             {
-                net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(from.add(dir.scale(d)).add(0, up, 0));
-                if (level().getBlockState(pos).is(org.avp.registry.ModTags.XENO_BREAKABLE) && mayBreakTerrain(pos))
+                BlockPos pos = BlockPos.containing(from.add(dir.scale(d)).add(0, up, 0));
+                if (level().getBlockState(pos).is(ModTags.XENO_BREAKABLE) && mayBreakTerrain(pos))
                 {
-                    if (distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 2.5 * 2.5)
+                    if (distanceToSqr(Vec3.atCenterOf(pos)) < 2.5 * 2.5)
                     {
                         level().destroyBlock(pos, false, this);
-                        swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                        swing(InteractionHand.MAIN_HAND);
                     }
                     else if (getNavigation().isDone() || horizontalCollision)
                     {
@@ -799,21 +851,21 @@ public abstract class XenomorphEntity extends Monster
      */
     private String activity()
     {
-        net.minecraft.world.entity.ai.goal.WrappedGoal running = goalSelector.getAvailableGoals().stream()
-                .filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning)
+        WrappedGoal running = goalSelector.getAvailableGoals().stream()
+                .filter(WrappedGoal::isRunning)
                 .filter(g -> g.getFlags().contains(Goal.Flag.MOVE))
-                .min(java.util.Comparator.comparingInt(net.minecraft.world.entity.ai.goal.WrappedGoal::getPriority)).orElse(null);
+                .min(Comparator.comparingInt(WrappedGoal::getPriority)).orElse(null);
         if (running != null)
         {
             String name = running.getGoal().getClass().getSimpleName().replace("Goal", "");
-            return name.replaceAll("([a-z])([A-Z])", "$1 $2").toUpperCase(java.util.Locale.ROOT);
+            return name.replaceAll("([a-z])([A-Z])", "$1 $2").toUpperCase(Locale.ROOT);
         }
         return getTarget() != null ? "HUNTING" : state;
     }
 
     private void updateDebugLabel()
     {
-        boolean debug = org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoDebugLabels);
+        boolean debug = AvpConfig.server(AvpConfig.SERVER.xenoDebugLabels);
         if (debug)
         {
             if (!hasCustomName() || debugNamed)
@@ -826,8 +878,8 @@ public abstract class XenomorphEntity extends Monster
                         : this instanceof DroneEntity drone && drone.isCoater() ? " | COATER" : " | hive";
                 var job = hive == null ? null : hive.work().job(getUUID(), level().getGameTime());
                 // the kind of Xenomorph first (the name is translated on each player's side)
-                setCustomName(net.minecraft.network.chat.Component.empty().append(getType().getDescription()).append(": ")
-                        .append(net.minecraft.network.chat.Component.literal(now + (isCrawling() ? " (crawling)" : "")
+                setCustomName(Component.empty().append(getType().getDescription()).append(": ")
+                        .append(Component.literal(now + (isCrawling() ? " (crawling)" : "")
                         + (usesHunger() ? " | hunger " + hunger + (isHungry() ? " HUNGRY" : "") : "")
                         + " | HP " + (int) Math.ceil(getHealth()) + "/" + (int) getMaxHealth()
                         + " | age " + age / 20 + "s | jelly " + jelly
@@ -846,12 +898,12 @@ public abstract class XenomorphEntity extends Monster
     }
 
     @Nullable
-    public net.minecraft.world.phys.Vec3 investigatePos()
+    public Vec3 investigatePos()
     {
         return investigatePos;
     }
 
-    public void investigate(@Nullable net.minecraft.world.phys.Vec3 at)
+    public void investigate(@Nullable Vec3 at)
     {
         investigatePos = at;
         investigateTicks = at == null ? 0 : 400;
@@ -868,12 +920,12 @@ public abstract class XenomorphEntity extends Monster
     }
 
     @Nullable
-    public net.minecraft.core.BlockPos knownTurret()
+    public BlockPos knownTurret()
     {
         return knownTurret;
     }
 
-    public void rememberTurret(net.minecraft.core.BlockPos turret)
+    public void rememberTurret(BlockPos turret)
     {
         knownTurret = turret;
         knownTurretTicks = 1200; // a minute
@@ -905,7 +957,7 @@ public abstract class XenomorphEntity extends Monster
 
     boolean isCriticallyHungry()
     {
-        return isHungry() && hunger <= org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoHungryBelow) / 2;
+        return isHungry() && hunger <= AvpConfig.server(AvpConfig.SERVER.xenoHungryBelow) / 2;
     }
 
     public int hunger()
@@ -946,7 +998,7 @@ public abstract class XenomorphEntity extends Monster
         {
             item.discard();
         }
-        playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.6F, 1.4F);
+        playSound(SoundEvents.GENERIC_EAT, 0.6F, 1.4F);
     }
 
     public void feed(int amount)
@@ -956,7 +1008,7 @@ public abstract class XenomorphEntity extends Monster
 
     public boolean isHungry()
     {
-        return usesHunger() && hunger < org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoHungryBelow);
+        return usesHunger() && hunger < AvpConfig.server(AvpConfig.SERVER.xenoHungryBelow);
     }
 
     protected boolean usesHunger()
@@ -965,7 +1017,7 @@ public abstract class XenomorphEntity extends Monster
     }
 
     /** Would it go after this creature right now? (Players: see "Xenos Always Hunt Players".) */
-    public boolean wantsToHunt(net.minecraft.world.entity.LivingEntity target)
+    public boolean wantsToHunt(LivingEntity target)
     {
         if (founding)
         {
@@ -975,9 +1027,9 @@ public abstract class XenomorphEntity extends Monster
         {
             return false;
         }
-        if (target instanceof net.minecraft.world.entity.player.Player)
+        if (target instanceof Player)
         {
-            return isHungry() || org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenosAlwaysHuntPlayers);
+            return isHungry() || AvpConfig.server(AvpConfig.SERVER.xenosAlwaysHuntPlayers);
         }
         return isHungry() || foragesFor(target);
     }
@@ -986,9 +1038,9 @@ public abstract class XenomorphEntity extends Monster
      * A worker Drone of a founded hive also hunts for the hive, full or not: hosts while the hive is
      * short of cocooned hosts, other prey while the larder is low (it brings them back alive).
      */
-    private boolean foragesFor(net.minecraft.world.entity.LivingEntity target)
+    private boolean foragesFor(LivingEntity target)
     {
-        if (!(this instanceof DroneEntity worker && worker.isPlainWorker()) || !(target instanceof net.minecraft.world.entity.Mob) || target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+        if (!(this instanceof DroneEntity worker && worker.isWorkerDrone()) || !(target instanceof Mob) || target.getType().is(EntityTypeTags.UNDEAD)
                 || target.getBbWidth() > 1.5F || target.getBbHeight() > 2.3F || !(level() instanceof ServerLevel))
         {
             return false;
@@ -998,16 +1050,16 @@ public abstract class XenomorphEntity extends Monster
         {
             return false;
         }
-        return org.avp.entity.parasite.FacehuggerEntity.isValidHost(target) ? hive.needsStarterEgg() || hive.needsHosts : hive.needsFood;
+        return FacehuggerEntity.isValidHost(target) ? hive.needsStarterEgg() || hive.needsHosts : hive.needsFood;
     }
 
     /** Eating what it killed: bigger prey fills it up more. */
     @Override
-    public boolean killedEntity(ServerLevel level, net.minecraft.world.entity.LivingEntity victim)
+    public boolean killedEntity(ServerLevel level, LivingEntity victim)
     {
         feed(Math.max(5, (int) (victim.getMaxHealth() * 2)));
         feedHeir(level, victim);
-        if (victim.hasData(org.avp.registry.ModAttachments.COCOONED))
+        if (victim.hasData(ModAttachments.COCOONED))
         {
             leaveRemains(level);
         }
@@ -1072,7 +1124,7 @@ public abstract class XenomorphEntity extends Monster
         {
             updateHive(server);
         }
-        if (tickCount % 10 == 0 && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.smartXenomorphs))
+        if (tickCount % 10 == 0 && AvpConfig.server(AvpConfig.SERVER.smartXenomorphs))
         {
             updateCrawling();
             smashGlass();
@@ -1088,7 +1140,7 @@ public abstract class XenomorphEntity extends Monster
         // out of combat they slowly heal
         calmTicks = getTarget() == null && hurtTime == 0 ? calmTicks + 1 : 0;
         if (calmTicks > 200 && tickCount % 40 == 0 && getHealth() < getMaxHealth()
-                && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenosRegenerate))
+                && AvpConfig.server(AvpConfig.SERVER.xenosRegenerate))
         {
             heal(1.0F);
         }
@@ -1111,12 +1163,12 @@ public abstract class XenomorphEntity extends Monster
             }
         }
         // hunger: drains slowly; a full Xenomorph stops chasing animals (but still fights back)
-        if (usesHunger() && age % org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoHungerDrainTicks) == 0
+        if (usesHunger() && age % AvpConfig.server(AvpConfig.SERVER.xenoHungerDrainTicks) == 0
                 && hunger > 0 && !founding)
         {
             hunger--;
         }
-        if (usesHunger() && hunger <= 0 && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenosStarve) && tickCount % 200 == 0)
+        if (usesHunger() && hunger <= 0 && AvpConfig.server(AvpConfig.SERVER.xenosStarve) && tickCount % 200 == 0)
         {
             hurt(damageSources().starve(), 1.0F);
         }
@@ -1147,12 +1199,12 @@ public abstract class XenomorphEntity extends Monster
         }
         var home = hive();
         boolean royal = next instanceof XenomorphEntity xeno && xeno.isQueen() && !isBonded()
-                && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.hives);
+                && AvpConfig.server(AvpConfig.SERVER.hives);
         if (royal && home == null)
         {
             var hives = org.avp.world.hive.HiveData.get(level);
             home = hives.nearest(blockPosition(), org.avp.world.hive.HiveData.spacing()).orElse(null);
-            if (home != null && !home.hasPopulationRoom())
+            if (home != null && !home.hasPopulationRoom(level.getGameTime()))
             {
                 return;
             }
@@ -1188,8 +1240,9 @@ public abstract class XenomorphEntity extends Monster
             if (bond != null)
             {
                 // a bonded Xeno keeps its owner, traits and program when it grows
-                xeno.bond = org.avp.entity.xenomorph.lab.XenoBond.load(xeno, bond.save());
+                xeno.bond = XenoBond.load(xeno, bond.save());
                 xeno.bond.install();
+                xeno.bond.applyTraits();
                 xeno.setPersistenceRequired();
             }
             if (xeno instanceof DroneEntity drone && drone.isRoyalDrone())
@@ -1219,17 +1272,17 @@ public abstract class XenomorphEntity extends Monster
     // ---------------------------------------------------------------- shared adult behaviour
 
     /** Who a Xenomorph hunts: anything living that isn't one of them - but never a host carrying an embryo. */
-    public static boolean isPrey(net.minecraft.world.entity.LivingEntity target)
+    public static boolean isPrey(LivingEntity target)
     {
-        if (!target.isAlive() || target.getType().is(org.avp.registry.ModTags.XENOMORPHS)
-                || target instanceof net.minecraft.world.entity.decoration.ArmorStand
-                || target.hasData(org.avp.registry.ModAttachments.EMBRYO) || target.hasData(org.avp.registry.ModAttachments.COCOONED)
+        if (!target.isAlive() || target.getType().is(ModTags.XENOMORPHS)
+                || target instanceof ArmorStand
+                || target.hasData(ModAttachments.EMBRYO) || target.hasData(ModAttachments.COCOONED)
                 || target.getVehicle() instanceof XenomorphEntity
-                || target instanceof org.avp.entity.joe.WorkingJoeEntity && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenosIgnoreJoes))
+                || target instanceof WorkingJoeEntity && AvpConfig.server(AvpConfig.SERVER.xenosIgnoreJoes))
         {
             return false;
         }
-        return !(target instanceof net.minecraft.world.entity.player.Player player) || !player.isCreative() && !player.isSpectator();
+        return !(target instanceof Player player) || !player.isCreative() && !player.isSpectator();
     }
 
     /**
@@ -1238,32 +1291,32 @@ public abstract class XenomorphEntity extends Monster
      */
     protected void addHunterGoals(double speed)
     {
-        boolean smart = org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.smartXenomorphs);
-        goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.FloatGoal(this));
+        boolean smart = AvpConfig.server(AvpConfig.SERVER.smartXenomorphs);
+        goalSelector.addGoal(0, new FloatGoal(this));
         if (smart)
         {
             goalSelector.addGoal(1, new XenoBrain.RetreatGoal(this));
             goalSelector.addGoal(1, new XenoBrain.AvoidTurretGoal(this));
         }
         goalSelector.addGoal(2, new HiveGoals.ExitShaftGoal(this));
-        goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.LeapAtTargetGoal(this, 0.5F)
+        goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.5F)
         {
             @Override
             public boolean canUse()
             {
                 return !(XenomorphEntity.this instanceof DroneEntity
-                        && getTarget() instanceof net.minecraft.world.entity.npc.Villager) && super.canUse();
+                        && getTarget() instanceof Villager) && super.canUse();
             }
         });
         goalSelector.addGoal(3, smart ? new XenoBrain.StalkAndStrikeGoal(this, speed * 1.2)
-                : new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this, speed * 1.15, false));
-        if (org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenosBreakDoors))
+                : new MeleeAttackGoal(this, speed * 1.15, false));
+        if (AvpConfig.server(AvpConfig.SERVER.xenosBreakDoors))
         {
-            if (getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation ground)
+            if (getNavigation() instanceof GroundPathNavigation ground)
             {
                 ground.setCanOpenDoors(true); // lets it path to doors (it can't open them - it smashes them)
             }
-            goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.BreakDoorGoal(this, 120, d -> true)
+            goalSelector.addGoal(4, new BreakDoorGoal(this, 120, d -> true)
             {
                 @Override
                 public boolean canUse()
@@ -1288,28 +1341,28 @@ public abstract class XenomorphEntity extends Monster
         }
         else
         {
-            goalSelector.addGoal(6, new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal(this, speed * 0.8));
+            goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, speed * 0.8));
         }
         goalSelector.addGoal(5, new HiveGoals.ReturnToHiveGoal(this));
         goalSelector.addGoal(this instanceof DroneEntity ? 3 : 4, new HiveGoals.FeedFromLarderGoal(this));
-        goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, net.minecraft.world.entity.player.Player.class, 16F));
-        goalSelector.addGoal(8, new net.minecraft.world.entity.ai.goal.RandomLookAroundGoal(this));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 16F));
+        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
-        targetSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal(this, XenomorphEntity.class).setAlertOthers());
+        targetSelector.addGoal(0, new HurtByTargetGoal(this, XenomorphEntity.class).setAlertOthers());
         if (smart)
         {
             targetSelector.addGoal(1, new XenoBrain.SensePlayersGoal(this));
         }
         else
         {
-            targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
-                    net.minecraft.world.entity.player.Player.class, 10, true, false, this::wantsToHunt));
+            targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this,
+                    Player.class, 10, true, false, this::wantsToHunt));
         }
         // food: only when hungry (see the hunger meter)
-        targetSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
-                net.minecraft.world.entity.LivingEntity.class, 20, true, false,
-                e -> !(e instanceof net.minecraft.world.entity.player.Player) && wantsToHunt(e)
-                        && !(e instanceof net.minecraft.world.entity.monster.Creeper)));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this,
+                LivingEntity.class, 20, true, false,
+                e -> !(e instanceof Player) && wantsToHunt(e)
+                        && !(e instanceof Creeper)));
     }
 
     /** Size in the films compared with the classic 1.12.2 size (1 = same). */
@@ -1320,12 +1373,12 @@ public abstract class XenomorphEntity extends Monster
 
     /** "Film-Accurate Sizes": newly spawned creatures get their film size (scales the hitbox too). */
     @Override
-    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
-            net.minecraft.world.DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable net.minecraft.world.entity.SpawnGroupData data)
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
+            DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData data)
     {
-        if (org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.filmAccurateSizes) && filmScale() != 1F)
+        if (AvpConfig.server(AvpConfig.SERVER.filmAccurateSizes) && filmScale() != 1F)
         {
-            var scale = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+            var scale = getAttribute(Attributes.SCALE);
             if (scale != null)
             {
                 scale.setBaseValue(filmScale());
@@ -1336,7 +1389,7 @@ public abstract class XenomorphEntity extends Monster
 
     /** Acid blood: hitting a Xenomorph up close splashes the attacker and eats into their weapon. */
     @Override
-    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount)
+    public boolean hurt(DamageSource source, float amount)
     {
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide)
@@ -1347,24 +1400,24 @@ public abstract class XenomorphEntity extends Monster
                 AcidPoolEntity.bleed(this, source);
             }
         }
-        if (hurt && !level().isClientSide && (source.is(org.avp.registry.ModDamageTypes.SENTRY) || source.is(org.avp.registry.ModDamageTypes.SENTRY_AP))
+        if (hurt && !level().isClientSide && (source.is(ModDamageTypes.SENTRY) || source.is(ModDamageTypes.SENTRY_AP))
                 && knownTurretTicks < 1100)
         {
             XenoBrain.learnTurret(this);
         }
-        if (hurt && !level().isClientSide && source.getDirectEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
-                && attacker.distanceToSqr(this) < 9 && !attacker.getType().is(org.avp.registry.ModTags.XENOMORPHS))
+        if (hurt && !level().isClientSide && source.getDirectEntity() instanceof LivingEntity attacker
+                && attacker.distanceToSqr(this) < 9 && !attacker.getType().is(ModTags.XENOMORPHS))
         {
-            double acid = org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoAcidSplashDamage);
+            double acid = AvpConfig.server(AvpConfig.SERVER.xenoAcidSplashDamage);
             if (acid > 0)
             {
-                attacker.hurt(org.avp.registry.ModDamageTypes.of(level(), org.avp.registry.ModDamageTypes.ACID), (float) acid);
+                attacker.hurt(ModDamageTypes.of(level(), ModDamageTypes.ACID), (float) acid);
             }
-            int eat = org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.xenoAcidWeaponDamage);
-            net.minecraft.world.item.ItemStack weapon = attacker.getMainHandItem();
+            int eat = AvpConfig.server(AvpConfig.SERVER.xenoAcidWeaponDamage);
+            ItemStack weapon = attacker.getMainHandItem();
             if (eat > 0 && weapon.isDamageableItem())
             {
-                weapon.hurtAndBreak(eat, attacker, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+                weapon.hurtAndBreak(eat, attacker, EquipmentSlot.MAINHAND);
             }
             ((ServerLevel) level()).sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY() + getBbHeight() * 0.6, getZ(), 6, 0.2, 0.2, 0.2, 0.05);
         }
@@ -1372,7 +1425,7 @@ public abstract class XenomorphEntity extends Monster
     }
 
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, net.minecraft.world.damagesource.DamageSource source)
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source)
     {
         return false; // 1.12.2: Xenomorphs take no fall damage
     }
@@ -1421,7 +1474,7 @@ public abstract class XenomorphEntity extends Monster
         hiveId = tag.hasUUID("Hive") ? tag.getUUID("Hive") : null;
         if (tag.contains("Bond"))
         {
-            bond = org.avp.entity.xenomorph.lab.XenoBond.load(this, tag.getCompound("Bond"));
+            bond = XenoBond.load(this, tag.getCompound("Bond"));
             bond.install();
         }
     }

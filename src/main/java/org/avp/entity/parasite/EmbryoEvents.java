@@ -74,7 +74,7 @@ public final class EmbryoEvents
         }
         var hive = AvpConfig.server(AvpConfig.SERVER.hives) ? org.avp.world.hive.HiveData.get(level)
                 .broodHive(host.blockPosition(), level.getGameTime()).orElse(null) : null;
-        if (hive != null && !hive.hasPopulationRoom())
+        if (hive != null && !hive.hasPopulationRoom(level.getGameTime()))
         {
             hive = null; // a full hive doesn't take it, but an embryo can't wait forever: it's born wild
         }

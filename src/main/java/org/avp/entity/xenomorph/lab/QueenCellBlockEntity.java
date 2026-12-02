@@ -26,12 +26,19 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
+import org.avp.apollo.ApolloCoreBlockEntity;
+import org.avp.block.entity.ClientSyncedBlockEntity;
+
+
 
 /**
  * A Weyland-Yutani Queen Containment Cell. It holds a Queen (captured when weakened, or grown in an
@@ -39,7 +46,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * now and then royal jelly. It needs power and meat. Starve it of either and containment integrity
  * falls; at 0% she breaks out.
  */
-public class QueenCellBlockEntity extends BlockEntity
+public class QueenCellBlockEntity extends ClientSyncedBlockEntity
 {
     private final MachineEnergy energy = new MachineEnergy(400_000);
     public final ItemStackHandler output = new ItemStackHandler(9)
@@ -159,7 +166,7 @@ public class QueenCellBlockEntity extends BlockEntity
         {
             return false;
         }
-        for (AdultXenomorphEntity q : level.getEntitiesOfClass(AdultXenomorphEntity.class, new net.minecraft.world.phys.AABB(worldPosition).inflate(8)))
+        for (AdultXenomorphEntity q : level.getEntitiesOfClass(AdultXenomorphEntity.class, new AABB(worldPosition).inflate(8)))
         {
             if (q.isQueen() && q.getHealth() < q.getMaxHealth() * 0.3F && !q.isBonded())
             {
@@ -184,7 +191,7 @@ public class QueenCellBlockEntity extends BlockEntity
         setChanged();
         if (level instanceof ServerLevel server && owner != null)
         {
-            var core = org.avp.apollo.ApolloCoreBlockEntity.of(server.getServer(), owner);
+            var core = ApolloCoreBlockEntity.of(server.getServer(), owner);
             if (core != null)
             {
                 core.say("QUEEN SPECIMEN SECURED. COMPANY PRIORITY. ALL OTHER CONSIDERATIONS SECONDARY.");
@@ -304,7 +311,7 @@ public class QueenCellBlockEntity extends BlockEntity
         tell("CONTAINMENT FAILURE. THE QUEEN IS LOOSE.", ChatFormatting.DARK_RED);
         if (level instanceof ServerLevel server && owner != null)
         {
-            var core = org.avp.apollo.ApolloCoreBlockEntity.of(server.getServer(), owner);
+            var core = ApolloCoreBlockEntity.of(server.getServer(), owner);
             if (core != null)
             {
                 core.say("CONTAINMENT BREACH. CREW EXPENDABLE.");
@@ -314,55 +321,21 @@ public class QueenCellBlockEntity extends BlockEntity
     }
 
 
-    // ------------------------------------------------------------------ client sync (what the renderers draw)
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
-    {
-        CompoundTag tag = new CompoundTag();
-        writeSync(tag);
-        return tag;
-    }
-
-    @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket()
-    {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries)
-    {
-        readSync(tag);
-    }
-
-    @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,
-            HolderLookup.Provider registries)
-    {
-        readSync(pkt.getTag());
-    }
-
-    private void sync()
-    {
-        if (level != null && !level.isClientSide)
-        {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        }
-    }
 
     /** Client side: whether the restraints are engaged, and integrity (for the warning glow). */
     public boolean clientOccupied;
     public float clientIntegrity = 100F;
     private boolean sentOccupied;
 
-    private void writeSync(CompoundTag tag)
+    @Override
+    protected void writeSync(CompoundTag tag)
     {
         tag.putBoolean("Occupied", queen != null);
         tag.putFloat("Integrity", integrity);
     }
 
-    private void readSync(CompoundTag tag)
+    @Override
+    protected void readSync(CompoundTag tag)
     {
         clientOccupied = tag.getBoolean("Occupied");
         clientIntegrity = tag.getFloat("Integrity");

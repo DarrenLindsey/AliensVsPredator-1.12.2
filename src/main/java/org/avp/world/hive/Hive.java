@@ -15,6 +15,21 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.phys.AABB;
+
 
 /**
  * One Xenomorph hive (1.12.2 XenomorphHive): where its core is, how it got there and how big it
@@ -37,7 +52,7 @@ public class Hive
     private State state;
     private final HiveWork work = new HiveWork();
     /** Members and the game time each was last seen loaded (-1: not yet seen since loading an old save). */
-    private final java.util.Map<UUID, Long> population = new java.util.HashMap<>();
+    private final Map<UUID, Long> population = new HashMap<>();
     /** A member not seen loaded for this long (3 in-game days) no longer counts; it rejoins when it loads again. */
     static final long MEMBER_LEASE = 72_000L;
     private int foodCaptureRotation;
@@ -57,15 +72,15 @@ public class Hive
     private Direction digDir = Direction.NORTH;
     private boolean verticalShaft;
     /** The rooms: the first is the Queen's chamber (the founding dome). */
-    private final java.util.List<Room> rooms = new java.util.ArrayList<>();
+    private final List<Room> rooms = new ArrayList<>();
     /** Blocks dug out so far (capped by "Hive Max Dug Blocks"). */
     private int dug;
     /** The Drone digging the founding tunnel. */
     @Nullable
     private UUID digger;
     /** Special jobs held by Drones: Drone -> (job, game time last seen). */
-    private final java.util.Map<UUID, String> jobs = new java.util.HashMap<>();
-    private final java.util.Map<UUID, Long> jobSeen = new java.util.HashMap<>();
+    private final Map<UUID, String> jobs = new HashMap<>();
+    private final Map<UUID, Long> jobSeen = new HashMap<>();
 
     /**
      * The job of this Drone ("BUILDER", "COATER" or "WORKER"), handing out the special jobs until
@@ -74,10 +89,10 @@ public class Hive
      */
     public String job(UUID drone, long now, int builders, int coaters)
     {
-        java.util.Iterator<java.util.Map.Entry<UUID, Long>> it = jobSeen.entrySet().iterator();
+        Iterator<Map.Entry<UUID, Long>> it = jobSeen.entrySet().iterator();
         while (it.hasNext())
         {
-            java.util.Map.Entry<UUID, Long> e = it.next();
+            Map.Entry<UUID, Long> e = it.next();
             if (now - e.getValue() > 400 && !e.getKey().equals(drone))
             {
                 jobs.remove(e.getKey()); // gone: its job is free
@@ -103,16 +118,16 @@ public class Hive
     }
 
     /** Water or lava getting into the hive, waiting to be sealed (not saved: they're found again). */
-    public final java.util.Set<BlockPos> leaks = new java.util.LinkedHashSet<>();
+    public final Set<BlockPos> leaks = new LinkedHashSet<>();
 
     /** Is this a leak: liquid (not a waterlogged block) next to open space? */
-    public static boolean isLeak(net.minecraft.world.level.Level level, BlockPos pos)
+    public static boolean isLeak(Level level, BlockPos pos)
     {
-        if (!(level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock))
+        if (!(level.getBlockState(pos).getBlock() instanceof LiquidBlock))
         {
             return false;
         }
-        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values())
+        for (Direction d : Direction.values())
         {
             if (level.getBlockState(pos.relative(d)).isAir())
             {
@@ -123,7 +138,7 @@ public class Hive
     }
 
     /** Note any leaks next to this spot. */
-    public void checkForLeaks(net.minecraft.world.level.Level level, BlockPos around, int radius)
+    public void checkForLeaks(Level level, BlockPos around, int radius)
     {
         for (BlockPos p : BlockPos.betweenClosed(around.offset(-radius, -radius, -radius), around.offset(radius, radius, radius)))
         {
@@ -359,9 +374,9 @@ public class Hive
     }
 
     /** Living-hive searches can reach every designed wing, even before a Queen is present. */
-    public net.minecraft.world.phys.AABB broodArea(long now)
+    public AABB broodArea(long now)
     {
-        return blueprint == null ? new net.minecraft.world.phys.AABB(core).inflate(buildRadius(now, HiveData.maxRadius()) + 2)
+        return blueprint == null ? new AABB(core).inflate(buildRadius(now, HiveData.maxRadius()) + 2)
                 : blueprint.bounds(shaftFloor());
     }
 
@@ -399,7 +414,7 @@ public class Hive
         this.heir = heir;
     }
 
-    public java.util.List<Room> rooms()
+    public List<Room> rooms()
     {
         return rooms;
     }
@@ -411,12 +426,12 @@ public class Hive
         return rooms.stream().filter(r -> !r.done()).findFirst().orElse(null);
     }
 
-    public java.util.Optional<Room> roomAt(BlockPos pos)
+    public Optional<Room> roomAt(BlockPos pos)
     {
         return rooms.stream().filter(r -> r.type().isChamber() && r.contains(pos)).findFirst();
     }
 
-    public java.util.List<Room> rooms(Room.Type type)
+    public List<Room> rooms(Room.Type type)
     {
         return rooms.stream().filter(r -> r.type() == type).toList();
     }
@@ -454,9 +469,11 @@ public class Hive
         return population.values().removeIf(seen -> now - seen > MEMBER_LEASE);
     }
 
-    public boolean hasPopulationRoom()
+    /** Whether the hive can take another member: only members seen loaded within the lease count. */
+    public boolean hasPopulationRoom(long now)
     {
-        return population() < HiveData.populationCap();
+        long current = population.values().stream().filter(seen -> seen < 0 || now - seen <= MEMBER_LEASE).count();
+        return current < HiveData.populationCap();
     }
 
     /** For eligible new brood hosts. Full hives use surplus captures for food. */
@@ -472,7 +489,7 @@ public class Hive
 
     public boolean routeCaptureToFood(ServerLevel level)
     {
-        if (!hasPopulationRoom())
+        if (!hasPopulationRoom(level.getGameTime()))
         {
             return true;
         }
@@ -526,7 +543,7 @@ public class Hive
             tag.putUUID("Digger", digger);
         }
         tag.putInt("Dug", dug);
-        var members = new net.minecraft.nbt.ListTag();
+        var members = new ListTag();
         population.forEach((member, seen) ->
         {
             CompoundTag m = new CompoundTag();
@@ -537,7 +554,7 @@ public class Hive
         tag.put("Population", members);
         tag.putInt("FoodCaptureRotation", foodCaptureRotation);
         tag.putBoolean("NeedsStarterEgg", needsStarterEgg);
-        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        ListTag list = new ListTag();
         rooms.forEach(r -> list.add(r.save()));
         tag.put("Rooms", list);
         if (blueprint != null)
@@ -566,16 +583,16 @@ public class Hive
         hive.dug = tag.getInt("Dug");
         hive.foodCaptureRotation = Math.floorMod(tag.getInt("FoodCaptureRotation"), 4);
         hive.needsStarterEgg = tag.getBoolean("NeedsStarterEgg");
-        for (var member : tag.getList("Population", net.minecraft.nbt.Tag.TAG_COMPOUND))
+        for (var member : tag.getList("Population", Tag.TAG_COMPOUND))
         {
             if (member instanceof CompoundTag m && m.hasUUID("Id"))
             {
                 hive.population.put(m.getUUID("Id"), m.getLong("Seen"));
             }
         }
-        for (var member : tag.getList("Population", net.minecraft.nbt.Tag.TAG_INT_ARRAY))
+        for (var member : tag.getList("Population", Tag.TAG_INT_ARRAY))
         {
-            if (member instanceof net.minecraft.nbt.IntArrayTag uuid && uuid.size() == 4)
+            if (member instanceof IntArrayTag uuid && uuid.size() == 4)
             {
                 hive.population.put(NbtUtils.loadUUID(uuid), -1L); // older saves
             }
@@ -585,7 +602,7 @@ public class Hive
         {
             hive.blueprint = HiveBlueprint.load(tag.getCompound("Blueprint"));
         }
-        for (net.minecraft.nbt.Tag t : tag.getList("Rooms", net.minecraft.nbt.Tag.TAG_COMPOUND))
+        for (Tag t : tag.getList("Rooms", Tag.TAG_COMPOUND))
         {
             hive.rooms.add(Room.load((CompoundTag) t));
         }

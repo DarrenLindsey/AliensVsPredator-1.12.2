@@ -38,6 +38,10 @@ public class LabRenderer implements BlockEntityRenderer<LabBlockEntity>
         {
             return cached;
         }
+        if (cached != null)
+        {
+            SPECIMENS.clear(); // a different world: drop every specimen made for the old one
+        }
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.tryParse(id)).orElse(null);
         Entity e = type == null ? null : type.create(level);
         if (e != null)

@@ -17,7 +17,7 @@ public final class CloneCommands
         event.getDispatcher().register(Commands.literal("avpclones").then(Commands.literal("switch")
                 .then(Commands.argument("source", BlockPosArgument.blockPos())
                         .then(Commands.argument("destination", BlockPosArgument.blockPos())
-                                .executes(context -> CloneMachineBlockEntity.switchBody(context.getSource().getPlayerOrException(),
+                                .executes(context -> ShellPodBlockEntity.switchBody(context.getSource().getPlayerOrException(),
                                         BlockPosArgument.getBlockPos(context, "source"),
                                         BlockPosArgument.getBlockPos(context, "destination")))))));
     }

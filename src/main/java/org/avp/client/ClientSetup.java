@@ -81,7 +81,7 @@ public final class ClientSetup
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event)
     {
         event.registerBlockEntityRenderer(ModBlockEntities.MODEL_BLOCK.get(), ModelBlockRenderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntities.CLONE_MACHINE.get(), org.avp.client.render.ClonePodRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SHELL_POD.get(), org.avp.client.render.ClonePodRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BELT_ANCHOR.get(), org.avp.client.render.SplineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CABLE_PYLON.get(), org.avp.client.render.SplineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.HOSE_ANCHOR.get(), org.avp.client.render.SplineRenderer::new);

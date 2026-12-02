@@ -63,10 +63,6 @@ public final class EmbryoEvents
             host.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1, false, false));
             host.addEffect(new MobEffectInstance(MobEffects.HUNGER, 80, 1, false, false));
         }
-        if (embryo.age() >= embryo.gestation())
-        {
-            burst(host);
-        }
     }
 
     /** The end: it comes out of the host's chest. */
@@ -80,7 +76,7 @@ public final class EmbryoEvents
                 .broodHive(host.blockPosition(), level.getGameTime()).orElse(null) : null;
         if (hive != null && !hive.hasPopulationRoom())
         {
-            return;
+            hive = null; // a full hive doesn't take it, but an embryo can't wait forever: it's born wild
         }
         String kind = host.hasData(ModAttachments.EMBRYO) ? host.getData(ModAttachments.EMBRYO).kind() : EmbryoKinds.STANDARD;
         // Leave gestation intact if the game cannot create or add the offspring yet.

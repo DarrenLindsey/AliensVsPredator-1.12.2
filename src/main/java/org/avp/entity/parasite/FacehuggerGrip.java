@@ -27,7 +27,9 @@ public final class FacehuggerGrip
                 Codec.BOOL.fieldOf("had_no_ai").forGetter(Hold::hadNoAi)).apply(i, Hold::new));
     }
 
-    private FacehuggerGrip() {}
+    private FacehuggerGrip()
+    {
+    }
 
     static void apply(LivingEntity host, UUID owner)
     {
@@ -96,6 +98,7 @@ public final class FacehuggerGrip
             }
         }
     }
+
     @SubscribeEvent
     public static void afterHostTick(EntityTickEvent.Post event)
     {

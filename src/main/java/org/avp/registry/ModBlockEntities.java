@@ -79,9 +79,11 @@ public final class ModBlockEntities
             () -> BlockEntityType.Builder.of(org.avp.entity.xenomorph.lab.QueenCellBlockEntity::new, ModBlocks.QUEEN_CELL.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.entity.xenomorph.lab.XenoReactorBlockEntity>> XENO_REACTOR = BLOCK_ENTITIES.register("xeno_reactor",
             () -> BlockEntityType.Builder.of(org.avp.entity.xenomorph.lab.XenoReactorBlockEntity::new, ModBlocks.XENO_REACTOR.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.cloning.CloneMachineBlockEntity>> CLONE_MACHINE = BLOCK_ENTITIES.register("clone_machine",
-            () -> BlockEntityType.Builder.of(org.avp.cloning.CloneMachineBlockEntity::new, ModBlocks.CLONE_VAT.get(),
-                    ModBlocks.SHELL_STORAGE_POD.get()).build(null));
+    /** Shell Storage Pods. The id stays "clone_machine" so pods saved before the vat got its own type keep their bodies. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.cloning.ShellPodBlockEntity>> SHELL_POD = BLOCK_ENTITIES.register("clone_machine",
+            () -> BlockEntityType.Builder.of(org.avp.cloning.ShellPodBlockEntity::new, ModBlocks.SHELL_STORAGE_POD.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.cloning.CloneVatBlockEntity>> CLONE_VAT = BLOCK_ENTITIES.register("clone_vat",
+            () -> BlockEntityType.Builder.of(org.avp.cloning.CloneVatBlockEntity::new, ModBlocks.CLONE_VAT.get()).build(null));
 
     /** Lockers and supply crates (64-slot inventory). */
     @SuppressWarnings("DataFlowIssue")

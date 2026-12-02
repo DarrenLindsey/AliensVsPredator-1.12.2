@@ -189,13 +189,22 @@ public class AdultXenomorphEntity extends XenomorphEntity
         return entityData.get(EGG_SAC_DEPLOYED);
     }
 
+    /**
+     * Hive castes hold back to defend their own hive. Without one (wild spawns, spawn eggs, hives turned
+     * off) they hunt like any other Xenomorph.
+     */
     private boolean hasDefenseDuty()
     {
-        return !isBonded() && (isQueen() || has(Ability.DEFEND_HIVE) || has(Ability.GUARD_QUEEN));
+        return !isBonded() && (isQueen() || has(Ability.DEFEND_HIVE) || has(Ability.GUARD_QUEEN))
+                && AvpConfig.server(AvpConfig.SERVER.hives) && hive() != null;
     }
 
     private boolean canDefendAgainst(LivingEntity target)
     {
+        if (target == getLastHurtByMob() && XenomorphEntity.isPrey(target))
+        {
+            return true; // always fight back
+        }
         var home = hive();
         return has(Ability.GUARD_QUEEN) ? PraetorianGoals.canFight(this, target, home)
                 : WarriorHiveGoals.canFight(this, target, home);
@@ -442,13 +451,17 @@ public class AdultXenomorphEntity extends XenomorphEntity
     public boolean hurt(DamageSource source, float amount)
     {
         boolean hurt = super.hurt(source, amount);
-        // the Queen calls the hive to her
-        var home = hurt && isQueen() && !level().isClientSide ? hive() : null;
-        if (home != null && source.getEntity() instanceof LivingEntity attacker && canDefendAgainst(attacker))
+        // The Queen calls for help: her own hive if she has one, otherwise every unbonded Xeno nearby (as in 1.12.2).
+        if (hurt && isQueen() && !isBonded() && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker
+                && XenomorphEntity.isPrey(attacker) && canDefendAgainst(attacker))
         {
-            setTarget(attacker);
-            for (XenomorphEntity xeno : level().getEntitiesOfClass(XenomorphEntity.class,
-                    getBoundingBox().inflate(32), x -> x != this && home.id().equals(x.hiveId())))
+            var home = hive();
+            if (!isNoAi())
+            {
+                setTarget(attacker);
+            }
+            for (XenomorphEntity xeno : level().getEntitiesOfClass(XenomorphEntity.class, getBoundingBox().inflate(home != null ? 32 : 64),
+                    x -> x != this && !x.isBonded() && (home != null ? home.id().equals(x.hiveId()) : x.hiveId() == null)))
             {
                 xeno.setTarget(attacker);
             }

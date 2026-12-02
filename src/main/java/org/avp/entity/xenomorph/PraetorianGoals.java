@@ -224,5 +224,7 @@ final class PraetorianGoals
         }
     }
 
-    private PraetorianGoals() {}
+    private PraetorianGoals()
+    {
+    }
 }

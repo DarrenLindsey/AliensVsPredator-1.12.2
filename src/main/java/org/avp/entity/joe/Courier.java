@@ -23,6 +23,8 @@ final class Courier implements Task
     private final WorkingJoeEntity.Walker walker;
     private int collected;
     private int timeout = 20 * 60 * 5;
+    /** Path failures tolerated (the walker retries) before the delivery is abandoned. */
+    private int pathRetries = 5;
 
     private Courier(WorkingJoeEntity joe, ApolloCoreBlockEntity core, ApolloCoreBlockEntity.Job job)
     {
@@ -113,9 +115,7 @@ final class Courier implements Task
     {
         if (--timeout <= 0)
         {
-            joe.report("Delivery abandoned: recipient unreachable.");
-            // Undelivered cargo stays in the Joe for the next store command.
-            return true;
+            return abandon("recipient unreachable");
         }
         if (collected == 0)
         {
@@ -123,9 +123,13 @@ final class Courier implements Task
             {
                 return false;
             }
-            if (walker.failed || core.isRemoved())
+            if (core.isRemoved())
             {
                 return true;
+            }
+            if (walker.failed)
+            {
+                return retryPath("APOLLO core unreachable");
             }
             int left = job.count();
             while (left > 0)
@@ -153,6 +157,10 @@ final class Courier implements Task
                 joe.log("Courier: no cargo collected.");
                 return true;
             }
+            if (collected < job.count())
+            {
+                joe.report("APOLLO stock short: delivering " + collected + " of " + job.count() + " " + job.item().getHoverName().getString() + ".");
+            }
         }
         Player player = joe.level().getPlayerByUUID(job.player());
         if (player == null)
@@ -166,7 +174,7 @@ final class Courier implements Task
         }
         if (walker.failed)
         {
-            return true;
+            return retryPath("recipient unreachable");
         }
         int count = collected;
         for (int i = 0; i < joe.inventory.getContainerSize() && count > 0; i++)
@@ -186,6 +194,44 @@ final class Courier implements Task
         }
         joe.swing(InteractionHand.MAIN_HAND);
         joe.say("Your delivery, " + player.getName().getString() + ".");
+        return true;
+    }
+
+    private boolean retryPath(String why)
+    {
+        if (--pathRetries > 0)
+        {
+            walker.failed = false; // try another route
+            return false;
+        }
+        return abandon(why);
+    }
+
+    /** Gives up: the cargo it collected (and only that) goes back to APOLLO if the core is still there. */
+    private boolean abandon(String why)
+    {
+        joe.report("Delivery abandoned: " + why + ".");
+        int left = collected;
+        for (int i = 0; i < joe.inventory.getContainerSize() && left > 0 && !core.isRemoved(); i++)
+        {
+            ItemStack s = joe.inventory.getItem(i);
+            if (ItemStack.isSameItemSameComponents(s, job.item()))
+            {
+                ItemStack cargo = s.split(Math.min(left, s.getCount()));
+                left -= cargo.getCount();
+                ItemStack rejected = core.store(cargo, false);
+                if (!rejected.isEmpty())
+                {
+                    s.grow(rejected.getCount()); // APOLLO is full: it stays with the Joe
+                    left += rejected.getCount();
+                    break;
+                }
+            }
+        }
+        if (left > 0)
+        {
+            joe.log("Courier: " + left + " undelivered item(s) kept for the next store command.");
+        }
         return true;
     }
 

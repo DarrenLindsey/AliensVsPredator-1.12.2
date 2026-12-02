@@ -27,7 +27,9 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 @EventBusSubscriber(modid = AliensVsPredator.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public final class VillageHiveOrigins
 {
-    private VillageHiveOrigins() {}
+    private VillageHiveOrigins()
+    {
+    }
 
     @SubscribeEvent
     public static void tick(EntityTickEvent.Post event)

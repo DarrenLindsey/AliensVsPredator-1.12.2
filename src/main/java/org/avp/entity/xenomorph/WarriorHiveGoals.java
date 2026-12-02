@@ -230,5 +230,7 @@ final class WarriorHiveGoals
         }
     }
 
-    private WarriorHiveGoals() {}
+    private WarriorHiveGoals()
+    {
+    }
 }

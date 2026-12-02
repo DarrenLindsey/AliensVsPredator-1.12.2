@@ -108,7 +108,7 @@ public final class HiveBlueprintCommands
                     hive.setHeir(drone.getUUID());
                     hive.setNeedsStarterEgg(true);
                 }
-                data.changed();
+                data.setDirty();
                 PREVIEWS.remove(player);
                 source.sendSuccess(() -> Component.literal("Drone assigned to survey and build " + name + " at " + mouth.toShortString() + "."), true);
             }
@@ -173,5 +173,7 @@ public final class HiveBlueprintCommands
                 at.getX() + .5, at.getY() + .3, at.getZ() + .5, 1, 0, 0, 0, 0);
     }
 
-    private HiveBlueprintCommands() {}
+    private HiveBlueprintCommands()
+    {
+    }
 }

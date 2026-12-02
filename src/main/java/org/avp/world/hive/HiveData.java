@@ -18,6 +18,11 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.saveddata.SavedData;
+import java.util.Collection;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import org.avp.entity.xenomorph.XenomorphEntity;
+
 
 /**
  * Every hive in a dimension (1.12.2 HiveHandler). Only one hive may exist within "Hive Spacing"
@@ -61,11 +66,14 @@ public class HiveData extends SavedData
         return AvpConfig.server(AvpConfig.SERVER.hivePopulationCap);
     }
 
-    public void addMember(@Nullable UUID hiveId, UUID member)
+    /** Adds (or refreshes) a loaded member, and ages out members not seen within the lease. */
+    public void addMember(@Nullable UUID hiveId, UUID member, long now)
     {
         Hive hive = get(hiveId);
-        if (hive != null && hive.addMember(member))
+        if (hive != null)
         {
+            hive.expireMembers(now);
+            hive.addMember(member, now);
             setDirty();
         }
     }
@@ -93,7 +101,7 @@ public class HiveData extends SavedData
         return AvpConfig.server(AvpConfig.SERVER.hiveRadius);
     }
 
-    public java.util.Collection<Hive> all()
+    public Collection<Hive> all()
     {
         return hives.values();
     }
@@ -163,7 +171,7 @@ public class HiveData extends SavedData
     /** Someone attacked the hive: every member nearby turns on them. */
     public static void alert(ServerLevel level, BlockPos pos, LivingEntity attacker)
     {
-        if (attacker instanceof net.minecraft.world.entity.player.Player player && (player.isCreative() || player.isSpectator()))
+        if (attacker instanceof Player player && (player.isCreative() || player.isSpectator()))
         {
             return;
         }
@@ -171,8 +179,8 @@ public class HiveData extends SavedData
         data.containing(pos, level.getGameTime()).ifPresent(hive ->
         {
             int range = hive.buildRadius(level.getGameTime(), maxRadius()) + 24;
-            for (org.avp.entity.xenomorph.XenomorphEntity xeno : level.getEntitiesOfClass(org.avp.entity.xenomorph.XenomorphEntity.class,
-                    new net.minecraft.world.phys.AABB(hive.core()).inflate(range), x -> hive.id().equals(x.hiveId())))
+            for (XenomorphEntity xeno : level.getEntitiesOfClass(XenomorphEntity.class,
+                    new AABB(hive.core()).inflate(range), x -> hive.id().equals(x.hiveId())))
             {
                 if (xeno.getTarget() == null && xeno.canAttack(attacker))
                 {
@@ -185,11 +193,6 @@ public class HiveData extends SavedData
     private static double sq(double d)
     {
         return d * d;
-    }
-
-    public void changed()
-    {
-        setDirty();
     }
 
     // ---------------------------------------------------------------- saving

@@ -111,13 +111,14 @@ If something fails, copy the **first** error from the console (or `run/logs/late
   - Engineer / Space Jockey (neutral until struck, hunt Xenomorphs that come close).
   - Wildlife: Goo Mutant, Babyhead, Aethon (flying boss), Scelemur, Ursuidae, Deacon Shark,
     Hammerpede (venom), Mutant Yautja, Predator Hound (hunts Xenomorphs).
-- [x] Hives (org.avp.world.hive, entity/xenomorph/HiveGoals): one hive per "Hive Spacing" (256); a Drone
-      with no hive in range claims the spot and digs a straight vertical shaft toward deepslate,
+- [x] Hives (org.avp.world.hive, entity/xenomorph/HiveGoals): one hive per "Hive Spacing" (256); a Royal Drone
+      (hatched from a royal founding egg hidden in some villages, see villageRoyalEggChance) with no hive in range claims the spot and digs a straight vertical shaft toward deepslate,
       hollows out a chamber and founds the hive; members join the hive whose area they're in and drift
       home when idle. Drones coat the hive in resin from the core outwards (natural_resin: the block
       underneath still shows, comes back when scraped off; burns; natural ground only unless configured).
       Drones subdue animals/villagers, carry them home and cocoon them (hosts in the Queen's chamber while she
-      lives, else the hatchery); the Queen lays at the rear of her egg sac, never more than 3 lying there;
+      lives, else the hatchery); the Queen lays at the rear of her egg sac, never more than 3 lying there, and only when she is her hive's Queen,
+      settled in a finished Queen's chamber with the sac deployed, and the hive is under its population cap;
       worker Drones carry the eggs to cocooned hosts or set them out around her chamber; hive Drones forage
       (hunt hosts/food for the hive even when full) while it's short; debug labels show the running goal;
       cocoons turn into eggs over time (eggmorphing). A Queen's hive grows to the full radius, a queenless
@@ -132,7 +133,8 @@ If something fails, copy the **first** error from the console (or `run/logs/late
       bone blocks, skulls), guard post (Warriors/Praetorians gather, towards the entrance), crawlways (1-high
       ambush tunnels), natural caves broken into are taken over. Resin columns in the chambers. Max 6 rooms
       with a Queen (2 without), a dug-block cap, never digs next to water/lava. Founding: an urge - the
-      digger ignores prey and hunger and digs 3x faster; if it dies the nearest Drone takes over at once.
+      digger ignores prey and hunger; the shaft, rim and chamber are built quickly on a shared per-tick budget
+      (foundingDigSpeed, default 3x); if it dies the nearest Drone takes over at once. The founder becomes the hive's first Builder.
       Castes (once founded the hive keeps fixed numbers; a worker Drone changes into one when it's short):
       Builder Drone (2: stocky, slow, armoured; hivestone) and Coater Drone (2: lean, quick; climbs walls and
       ceilings spraying resin, big caves first). They don't mature further; the rest are workers. Resin creep: resin in a living
@@ -401,3 +403,27 @@ the port has its own code that does the same jobs (e.g. `tools/convert_models.py
 - QueenCellBlock(Entity): capture or lab-grown Queen, power plus meat, integrity and breakout, egg and royal jelly output.
 - XenoReactorBlock(Entity): eggs to 8,192 FE/t, water cooling, facehugger hatch and scram.
 - Player guide: docs/XENO-GENETICS.md.
+
+## Hive pass 2 (Codex, Nov 2026) and review fixes
+- **Population cap** (hivePopulationCap): members are counted per hive (eggs and facehuggers excluded). A member
+  not seen loaded for 3 in-game days stops counting until it loads again, so lost entities can't fill a hive.
+  A chestburster from a full hive is born wild instead of waiting forever.
+- **Royal Drones and village eggs**: only Royal Drones found hives; one hidden royal egg goes into a share of
+  Overworld villages (villageRoyalEggChance), including villages generated before the setting existed.
+- **Castes on duty**: Warriors and Crushers patrol their hive; Praetorians guard the Queen; the Queen calls her
+  hive (32 blocks) when hurt. Without a hive (wild spawns, spawn eggs, hives off) they hunt like any Xenomorph
+  and a Queen calls every unbonded, hiveless Xeno within 64 blocks. All of them always fight back.
+- **Hive blueprints**: PNG floor plans in `avp_blueprints/` (hiveBlueprintDirectory), one pixel per block.
+  `/avp blueprint preview <name> [depth]` projects one over the surface for 20 s; `/avp blueprint found <name> [depth]`
+  sends the nearest Drone to build it; `/avp blueprint clear`. Limited by hiveBlueprintMaxBlocks.
+- **Basic jelly** is hive food; **acid pools** are left by acid blood and burn whatever stands in them.
+- **Egg sac**: the Queen deploys her ovipositor in her chamber; Facehugger grip and attached-tail fixes.
+- **Cloning** (org.avp.cloning): a Clone Vat (powered, cloning.growthPower FE/t for cloning.growthTicks) grows a
+  shell from a slimeball (or a Xenomorph DNA sample: reinforced chitin, +2 armour) into a Shell Storage Pod beside it.
+  Use a vacant pod to transfer into a stored shell (your current body stays behind). With cloning.deathRecovery you
+  wake in your nearest ready shell in the dimension you died in (at most 3 unloaded pods are checked per death).
+  Breaking a pod drops its body's gear, or returns the biomass of a shell still growing; so does removing the vat.
+  Vat and pod have their own block entities (CloneVatBlockEntity, ShellPodBlockEntity; pods keep the old id
+  "clone_machine", so vats placed before this change lose only their stored FE). Not in the 1.12.2 mod (inspired by
+  iChun's Sync, see "Planned: cloning").
+- Glossary: `CONTEXT.md`. Agent brief: `AGENTS.md`.

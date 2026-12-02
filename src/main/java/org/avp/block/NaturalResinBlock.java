@@ -144,7 +144,7 @@ public class NaturalResinBlock extends BaseEntityBlock
             if (next.distSqr(hive.core()) <= sq(hive.buildRadius(now, HiveData.maxRadius()) + 4) && exposed(level, next) && cover(level, next))
             {
                 hive.addResin(1);
-                data.changed();
+                data.setDirty();
             }
         });
     }

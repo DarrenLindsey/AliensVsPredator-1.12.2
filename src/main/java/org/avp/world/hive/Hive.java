@@ -36,7 +36,10 @@ public class Hive
     private BlockPos entrance;
     private State state;
     private final HiveWork work = new HiveWork();
-    private final java.util.Set<UUID> population = new java.util.HashSet<>();
+    /** Members and the game time each was last seen loaded (-1: not yet seen since loading an old save). */
+    private final java.util.Map<UUID, Long> population = new java.util.HashMap<>();
+    /** A member not seen loaded for this long (3 in-game days) no longer counts; it rejoins when it loads again. */
+    static final long MEMBER_LEASE = 72_000L;
     private int foodCaptureRotation;
     private boolean needsStarterEgg;
     private int resin;
@@ -241,7 +244,7 @@ public class Hive
             return;
         }
         coreBlockPlaced = true;
-        HiveData.get(level).changed();
+        HiveData.get(level).setDirty();
     }
 
     static boolean isCoreFloor(ServerLevel level, BlockPos pos, BlockState state)
@@ -444,6 +447,13 @@ public class Hive
         return population.size();
     }
 
+    /** Forgets members that haven't been seen loaded within the lease. Returns true if any were dropped. */
+    boolean expireMembers(long now)
+    {
+        population.replaceAll((id, seen) -> seen < 0 ? now : seen);
+        return population.values().removeIf(seen -> now - seen > MEMBER_LEASE);
+    }
+
     public boolean hasPopulationRoom()
     {
         return population() < HiveData.populationCap();
@@ -467,23 +477,24 @@ public class Hive
             return true;
         }
         foodCaptureRotation = (foodCaptureRotation + 1) % 4;
-        HiveData.get(level).changed();
+        HiveData.get(level).setDirty();
         return foodCaptureRotation == 0;
     }
 
     public boolean isMember(@Nullable UUID member)
     {
-        return population.contains(member);
+        return population.containsKey(member);
     }
 
-    boolean addMember(UUID member)
+    /** Adds or refreshes a member. Returns true if it is new. */
+    boolean addMember(UUID member, long now)
     {
-        return population.add(member);
+        return population.put(member, now) == null;
     }
 
     boolean removeMember(UUID member)
     {
-        return population.remove(member);
+        return population.remove(member) != null;
     }
 
     public CompoundTag save()
@@ -516,7 +527,13 @@ public class Hive
         }
         tag.putInt("Dug", dug);
         var members = new net.minecraft.nbt.ListTag();
-        population.forEach(member -> members.add(NbtUtils.createUUID(member)));
+        population.forEach((member, seen) ->
+        {
+            CompoundTag m = new CompoundTag();
+            m.putUUID("Id", member);
+            m.putLong("Seen", seen);
+            members.add(m);
+        });
         tag.put("Population", members);
         tag.putInt("FoodCaptureRotation", foodCaptureRotation);
         tag.putBoolean("NeedsStarterEgg", needsStarterEgg);
@@ -549,11 +566,18 @@ public class Hive
         hive.dug = tag.getInt("Dug");
         hive.foodCaptureRotation = Math.floorMod(tag.getInt("FoodCaptureRotation"), 4);
         hive.needsStarterEgg = tag.getBoolean("NeedsStarterEgg");
+        for (var member : tag.getList("Population", net.minecraft.nbt.Tag.TAG_COMPOUND))
+        {
+            if (member instanceof CompoundTag m && m.hasUUID("Id"))
+            {
+                hive.population.put(m.getUUID("Id"), m.getLong("Seen"));
+            }
+        }
         for (var member : tag.getList("Population", net.minecraft.nbt.Tag.TAG_INT_ARRAY))
         {
             if (member instanceof net.minecraft.nbt.IntArrayTag uuid && uuid.size() == 4)
             {
-                hive.population.add(NbtUtils.loadUUID(uuid));
+                hive.population.put(NbtUtils.loadUUID(uuid), -1L); // older saves
             }
         }
         hive.chooseBlueprint = tag.getBoolean("ChooseBlueprint");

@@ -124,5 +124,7 @@ final class HiveLayoutDebug
         }
     }
 
-    private HiveLayoutDebug() {}
+    private HiveLayoutDebug()
+    {
+    }
 }

@@ -28,7 +28,7 @@ public final class CloneRespawn
                 var level = server.getLevel(death.dimension());
                 if (level != null)
                 {
-                    CloneMachineBlockEntity.recoverAfterDeath(player, level, death.pos());
+                    ShellPodBlockEntity.recoverAfterDeath(player, level, death.pos());
                 }
             }
         })));

@@ -2,7 +2,7 @@ package org.avp.client.render;
 
 import org.avp.AliensVsPredator;
 import org.avp.cloning.CloneMachineBlock;
-import org.avp.cloning.CloneMachineBlockEntity;
+import org.avp.cloning.ShellPodBlockEntity;
 import org.avp.registry.ModBlocks;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 
 /** Draws the dormant body inside the pod, followed by the tinted pane in front of it. */
-public final class ClonePodRenderer implements BlockEntityRenderer<CloneMachineBlockEntity>
+public final class ClonePodRenderer implements BlockEntityRenderer<ShellPodBlockEntity>
 {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "cloning_shell"), "main");
@@ -59,7 +59,7 @@ public final class ClonePodRenderer implements BlockEntityRenderer<CloneMachineB
     }
 
     @Override
-    public void render(CloneMachineBlockEntity pod, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay)
+    public void render(ShellPodBlockEntity pod, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay)
     {
         var state = pod.getBlockState();
         var level = pod.getLevel();
@@ -130,7 +130,7 @@ public final class ClonePodRenderer implements BlockEntityRenderer<CloneMachineB
     }
 
     @Override
-    public AABB getRenderBoundingBox(CloneMachineBlockEntity pod)
+    public AABB getRenderBoundingBox(ShellPodBlockEntity pod)
     {
         var pos = pod.getBlockPos();
         return new AABB(pos).expandTowards(0, 1, 0);

@@ -32,12 +32,14 @@ High instability makes the Xeno more likely to revert to feral. **Obedience** of
 ## 4. Bonded Xenos (pets and workers)
 - **Right-click empty-handed**: cycle the mode, FOLLOW → STAY → GUARD (→ WORK).
 - **Shift + right-click**: show the Xeno's status.
-- **Meat or royal jelly**: heals it.
+- **Meat or royal jelly**: heals it. Only the owner can feed it.
+- **Royal jelly** also matures it when its species has a next form; it keeps its owner, traits, mode and program when it grows.
 - **Book and quill or written book** (needs Obedience): loads a JOE-SCRIPT program and switches to WORK mode.
 - Supported script subset: `set`, `if`/`unless`, `while`/`for`/`repeat`, `func`/`call`, `goto` (home/owner/x y z), `patrol`, `follow`, `guard`, `attack`, `dig`, `pickup`, `take`/`put`, `drop`, `scan`, `find`, `wait`, `say`, `stop`.
 - Expression variables: `x`, `y`, `z`, `health`.
 - Workers carry 9 slots.
-- Bonded Xenos aren't attacked by Joes, marines or other bonded Xenos, and they ignore the hive.
+- Bonded Xenos aren't attacked by Joes, marines or other bonded Xenos, and they ignore the hive: they never join one, and hive terrain protection doesn't stop them digging.
+- A bonded Queen doesn't lay on her own (laying needs a hive's Queen chamber). For eggs, keep a Queen in a Queen Containment Cell.
 
 ## 5. Queen Containment Cell (512 FE/t, plus meat)
 - **Capture**: bring a wild Queen below 30% health within 8 blocks of the cell, then use the cell. She is restrained on top.

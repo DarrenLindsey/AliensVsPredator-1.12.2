@@ -24,6 +24,32 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.AABB;
+import org.avp.entity.parasite.FacehuggerEntity;
+import org.avp.registry.ModBlocks;
+import org.avp.registry.ModEntities;
+import org.avp.registry.ModItems;
+import org.avp.world.hive.HivePlanner;
+import org.avp.world.hive.Room;
+
 
 /**
  * Hive behaviour (1.12.2 EntityDrone.tickHiveBuildingAI + XenomorphHive, rebuilt):
@@ -75,8 +101,8 @@ public final class HiveGoals
             // Warriors and the like gather at the guard post
             if (!xeno.isQueen() && !heir && !(xeno instanceof DroneEntity) && xeno instanceof AdultXenomorphEntity)
             {
-                java.util.Optional<org.avp.world.hive.Room> post = hive.rooms(org.avp.world.hive.Room.Type.GUARD_POST).stream()
-                        .filter(org.avp.world.hive.Room::done).findFirst();
+                Optional<Room> post = hive.rooms(Room.Type.GUARD_POST).stream()
+                        .filter(Room::done).findFirst();
                 if (post.isPresent())
                 {
                     home = post.get().centre();
@@ -157,7 +183,7 @@ public final class HiveGoals
             }
             BlockPos entrance = hive.entrance();
             var target = xeno.getTarget();
-            forage = target == null && xeno.getClass() == DroneEntity.class && !xeno.isOnForagingTrip()
+            forage = target == null && xeno instanceof DroneEntity worker && worker.isPlainWorker() && !xeno.isOnForagingTrip()
                     && (xeno.isHungry() || hive.needsStarterEgg()
                             || !xeno.getUUID().equals(hive.heir()) && (hive.needsHosts || hive.needsFood))
                     && hive.canSendForager(level.getGameTime());
@@ -249,14 +275,14 @@ public final class HiveGoals
                 {
                     return false;
                 }
-                net.minecraft.world.entity.Entity digger = mine.digger() == null ? null : level.getEntity(mine.digger());
+                Entity digger = mine.digger() == null ? null : level.getEntity(mine.digger());
                 boolean mineToDo = drone.getUUID().equals(mine.digger()) || digger == null || !digger.isAlive();
                 if (mineToDo)
                 {
                     if (!mine.hasVerticalShaft() && HiveShaft.canExcavate(level, mine.entrance().below()))
                     {
                         mine.beginShaft();
-                        data.changed();
+                        data.setDirty();
                     }
                     mine.setDigger(drone.getUUID());
                     hive = mine;
@@ -288,7 +314,7 @@ public final class HiveGoals
                 hive.setHeir(drone.getUUID());
                 hive.setNeedsStarterEgg(true);
             }
-            data.changed();
+            data.setDirty();
             return true;
         }
 
@@ -358,7 +384,15 @@ public final class HiveGoals
             this.drone = drone;
         }
 
-        protected boolean reserve(Hive hive, HiveWork.Kind kind, @Nullable BlockPos target, @Nullable java.util.UUID subject)
+        /** Walks to an open block beside the target (or to the target itself if it's boxed in). */
+        protected void approachSideOf(BlockPos target, double speed)
+        {
+            BlockPos stand = HivePlanner.openSide((ServerLevel) drone.level(), target);
+            BlockPos to = stand != null ? stand : target;
+            drone.navigateTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, speed);
+        }
+
+        protected boolean reserve(Hive hive, HiveWork.Kind kind, @Nullable BlockPos target, @Nullable UUID subject)
         {
             if (target == null)
             {
@@ -436,7 +470,7 @@ public final class HiveGoals
                     case DIG -> drone.isBuilder() ? dig : null;
                     case BUILD -> drone.isBuilder() ? build : null;
                     case COAT -> drone.isCoater() ? specialistCoat : null;
-                    case EGG -> drone.getClass() == DroneEntity.class ? eggs : null;
+                    case EGG -> drone.isPlainWorker() ? eggs : null;
                     case SEAL, COCOON -> throw new IllegalStateException("Emergency sealing and captive placement use separate goals");
                 };
                 if (candidate != null && candidate.canUse())
@@ -497,7 +531,7 @@ public final class HiveGoals
         @Nullable
         private BlockPos spot;
         @Nullable
-        private org.avp.world.hive.Room room;
+        private Room room;
         private int ticks;
 
         public BuildResinGoal(DroneEntity drone)
@@ -520,7 +554,7 @@ public final class HiveGoals
                 return false;
             }
             // somewhere in one of its finished rooms (the galleries get coated on the way)
-            java.util.List<org.avp.world.hive.Room> rooms = hive.rooms().stream().filter(r -> r.done() && r.type().isChamber()).toList();
+            List<Room> rooms = hive.rooms().stream().filter(r -> r.done() && r.type().isChamber()).toList();
             if (rooms.isEmpty())
             {
                 return false;
@@ -590,16 +624,16 @@ public final class HiveGoals
             }
             if (done > 0)
             {
-                drone.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                drone.swing(InteractionHand.MAIN_HAND);
                 level.playSound(null, drone.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.HOSTILE, 0.6F, 0.6F);
                 hive.addResin(done);
-                HiveData.get(level).changed();
+                HiveData.get(level).setDirty();
             }
             spot = null;
         }
 
         /** A resin column in the room, floor to ceiling. Returns the blocks placed. */
-        private int pillar(ServerLevel level, org.avp.world.hive.Room room)
+        private int pillar(ServerLevel level, Room room)
         {
             int r = (int) (room.radius() * 0.6);
             BlockPos base = room.centre().offset(drone.getRandom().nextInt(r * 2 + 1) - r, 0, drone.getRandom().nextInt(r * 2 + 1) - r);
@@ -619,7 +653,7 @@ public final class HiveGoals
             }
             for (int y = 0; y < height; y++)
             {
-                level.setBlock(base.above(y), org.avp.registry.ModBlocks.HIVERESIN_STANDARD.get().defaultBlockState(), 3);
+                level.setBlock(base.above(y), ModBlocks.HIVERESIN_STANDARD.get().defaultBlockState(), 3);
             }
             room.addPillar();
             return height;
@@ -665,7 +699,7 @@ public final class HiveGoals
         @Override
         public boolean canUse()
         {
-            return drone.getFirstPassenger() instanceof net.minecraft.world.entity.LivingEntity passenger && !(passenger instanceof OvamorphEntity)
+            return drone.getFirstPassenger() instanceof LivingEntity passenger && !(passenger instanceof OvamorphEntity)
                     && drone.hive() != null;
         }
 
@@ -689,7 +723,7 @@ public final class HiveGoals
         public void tick()
         {
             Hive hive = drone.hive();
-            if (hive == null || !(drone.getFirstPassenger() instanceof net.minecraft.world.entity.LivingEntity host))
+            if (hive == null || !(drone.getFirstPassenger() instanceof LivingEntity host))
             {
                 return;
             }
@@ -703,7 +737,7 @@ public final class HiveGoals
             }
             ServerLevel level = (ServerLevel) drone.level();
             long now = level.getGameTime();
-            int height = Math.max(1, net.minecraft.util.Mth.ceil(host.getBbHeight()));
+            int height = Math.max(1, Mth.ceil(host.getBbHeight()));
             boolean starterHost = needsStarterHost(level, hive, host);
             if (site != null)
             {
@@ -735,17 +769,17 @@ public final class HiveGoals
                     return;
                 }
             }
-            boolean isHost = host instanceof net.minecraft.world.entity.player.Player || host.hasData(ModAttachments.EMBRYO)
-                    || org.avp.entity.parasite.FacehuggerEntity.isValidHost(host)
+            boolean isHost = host instanceof Player || host.hasData(ModAttachments.EMBRYO)
+                    || FacehuggerEntity.isValidHost(host)
                             && (hive.hasPopulationRoom() || !AvpConfig.server(AvpConfig.SERVER.hiveLarder));
             boolean feedQueen = !isHost && hive.queen() != null && drone.level() instanceof ServerLevel server
                     && server.getEntity(hive.queen()) instanceof AdultXenomorphEntity queen && queen.isAlive() && queen.isHungry();
-            org.avp.world.hive.Room.Type roomType = isHost ? org.avp.world.hive.Room.Type.HATCHERY
-                    : feedQueen ? org.avp.world.hive.Room.Type.QUEEN : org.avp.world.hive.Room.Type.LARDER;
-            org.avp.world.hive.Room room = hive.rooms(roomType).stream().filter(org.avp.world.hive.Room::done)
-                    .min(java.util.Comparator.comparingDouble(r -> r.centre().distSqr(drone.blockPosition())))
-                    .or(() -> hive.rooms(isHost ? org.avp.world.hive.Room.Type.QUEEN : org.avp.world.hive.Room.Type.LARDER)
-                            .stream().filter(org.avp.world.hive.Room::done).findFirst())
+            Room.Type roomType = isHost ? Room.Type.HATCHERY
+                    : feedQueen ? Room.Type.QUEEN : Room.Type.LARDER;
+            Room room = hive.rooms(roomType).stream().filter(Room::done)
+                    .min(Comparator.comparingDouble(r -> r.centre().distSqr(drone.blockPosition())))
+                    .or(() -> hive.rooms(isHost ? Room.Type.QUEEN : Room.Type.LARDER)
+                            .stream().filter(Room::done).findFirst())
                     .orElse(null);
             BlockPos core = room != null ? room.centre() : hive.core();
             if (site == null && drone.blockPosition().distSqr(core) > (room != null ? Math.max(9, room.radius() * room.radius()) : 36))
@@ -798,10 +832,10 @@ public final class HiveGoals
         }
 
         @Nullable
-        private WallSite findWall(ServerLevel level, HiveWork work, net.minecraft.world.entity.LivingEntity host,
+        private WallSite findWall(ServerLevel level, HiveWork work, LivingEntity host,
                 BlockPos centre, int radius, boolean starterHost)
         {
-            int height = Math.max(1, net.minecraft.util.Mth.ceil(host.getBbHeight()));
+            int height = Math.max(1, Mth.ceil(host.getBbHeight()));
             long now = level.getGameTime();
             for (BlockPos p : BlockPos.withinManhattan(centre, radius, 2, radius))
             {
@@ -843,12 +877,12 @@ public final class HiveGoals
 
         private static boolean occupied(ServerLevel level, BlockPos spot)
         {
-            return !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(spot).inflate(0.25, 1.0, 0.25),
+            return !level.getEntitiesOfClass(LivingEntity.class, new AABB(spot).inflate(0.25, 1.0, 0.25),
                     entity -> entity.hasData(ModAttachments.COCOONED)).isEmpty();
         }
 
         /** Puts the host against the chosen wall and seals it in. */
-        private void cocoon(ServerLevel level, Hive hive, net.minecraft.world.entity.LivingEntity host, WallSite site)
+        private void cocoon(ServerLevel level, Hive hive, LivingEntity host, WallSite site)
         {
             BlockPos spot = site.floor();
             Direction wall = site.wall();
@@ -857,7 +891,7 @@ public final class HiveGoals
             drone.releasing = false;
             double inset = Math.max(0.0, 0.47 - host.getBbWidth() / 2);
             host.teleportTo(spot.getX() + 0.5 + wall.getStepX() * inset, spot.getY(), spot.getZ() + 0.5 + wall.getStepZ() * inset);
-            if (!(host instanceof net.minecraft.world.entity.player.Player))
+            if (!(host instanceof Player))
             {
                 float yaw = wall.getOpposite().toYRot();
                 host.setYRot(yaw);
@@ -867,9 +901,9 @@ public final class HiveGoals
             host.setData(ModAttachments.COCOONED, 0);
             host.setData(ModAttachments.COCOON_POS, spot);
             if (!needsStarterHost(level, hive, host) && host instanceof Mob && !host.hasData(ModAttachments.EMBRYO)
-                    && host.getPassengers().stream().noneMatch(org.avp.entity.parasite.FacehuggerEntity.class::isInstance)
+                    && host.getPassengers().stream().noneMatch(FacehuggerEntity.class::isInstance)
                     && AvpConfig.server(AvpConfig.SERVER.hiveLarder)
-                    && (!org.avp.entity.parasite.FacehuggerEntity.isValidHost(host) || hive.routeCaptureToFood(level)))
+                    && (!FacehuggerEntity.isValidHost(host) || hive.routeCaptureToFood(level)))
             {
                 host.setData(ModAttachments.FOOD_COCOON, true);
             }
@@ -880,10 +914,10 @@ public final class HiveGoals
                 mob.setPersistenceRequired();
                 mob.setTarget(null);
             }
-            else if (host instanceof net.minecraft.world.entity.player.Player player)
+            else if (host instanceof Player player)
             {
                 player.setData(ModAttachments.STRUGGLE, 0);
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.avp.cocooned"), false);
+                player.displayClientMessage(Component.translatable("message.avp.cocooned"), false);
             }
             if (drone.isCoater())
             {
@@ -899,11 +933,11 @@ public final class HiveGoals
             drone.setState("COCOONED HOST");
         }
 
-        private boolean needsStarterHost(ServerLevel level, Hive hive, net.minecraft.world.entity.LivingEntity host)
+        private boolean needsStarterHost(ServerLevel level, Hive hive, LivingEntity host)
         {
             return drone.isRoyalDrone() && hive.needsStarterEgg() && !hive.hasQueen(level.getGameTime())
                     && hive.hasPopulationRoom() && host instanceof Mob
-                    && org.avp.entity.parasite.FacehuggerEntity.isValidHost(host);
+                    && FacehuggerEntity.isValidHost(host);
         }
 
         private static BlockPos eggSpot(WallSite site)
@@ -911,14 +945,14 @@ public final class HiveGoals
             return site.floor().relative(site.wall().getOpposite());
         }
 
-        private void placeStarterEgg(ServerLevel level, Hive hive, net.minecraft.world.entity.LivingEntity host, WallSite site)
+        private void placeStarterEgg(ServerLevel level, Hive hive, LivingEntity host, WallSite site)
         {
             BlockPos at = eggSpot(site);
             if (!needsStarterHost(level, hive, host) || !clearEggSpot(level, at))
             {
                 return;
             }
-            OvamorphEntity egg = org.avp.registry.ModEntities.OVAMORPH.get().create(level);
+            OvamorphEntity egg = ModEntities.OVAMORPH.get().create(level);
             if (egg == null)
             {
                 return;
@@ -929,7 +963,7 @@ public final class HiveGoals
             if (level.addFreshEntity(egg))
             {
                 hive.setNeedsStarterEgg(false);
-                HiveData.get(level).changed();
+                HiveData.get(level).setDirty();
             }
         }
 
@@ -969,7 +1003,7 @@ public final class HiveGoals
             {
                 return false;
             }
-            block = org.avp.world.hive.HivePlanner.nextBlock(level, hive, drone.getUUID());
+            block = HivePlanner.nextBlock(level, hive, drone.getUUID());
             return reserve(hive, HiveWork.Kind.DIG, block, null);
         }
 
@@ -982,9 +1016,7 @@ public final class HiveGoals
         /** Walk to the open side of the block (walking at the solid block itself found no path). */
         private void approach()
         {
-            BlockPos stand = org.avp.world.hive.HivePlanner.openSide((ServerLevel) drone.level(), block);
-            BlockPos to = stand != null ? stand : block;
-            drone.navigateTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.9);
+            approachSideOf(block, 0.9);
         }
 
         @Override
@@ -1017,16 +1049,16 @@ public final class HiveGoals
                 block = null;
                 return;
             }
-            if (hive == null || !org.avp.world.hive.HivePlanner.diggable(level, block))
+            if (hive == null || !HivePlanner.diggable(level, block))
             {
                 if (hive != null)
                 {
-                    org.avp.world.hive.HivePlanner.advance(level, hive, block, false);
+                    HivePlanner.advance(level, hive, block, false);
                 }
                 block = null;
                 return;
             }
-            if (drone.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(block)) > 4.0 * 4.0)
+            if (drone.distanceToSqr(Vec3.atCenterOf(block)) > 4.0 * 4.0)
             {
                 if (ticks % 20 == 0)
                 {
@@ -1035,7 +1067,7 @@ public final class HiveGoals
                 return;
             }
             drone.getNavigation().stop();
-            drone.getLookControl().setLookAt(net.minecraft.world.phys.Vec3.atCenterOf(block));
+            drone.getLookControl().setLookAt(Vec3.atCenterOf(block));
             BlockState state = level.getBlockState(block);
             float hardness = Math.max(0.3F, state.getDestroySpeed(level, block));
             float speed = (float) (double) AvpConfig.server(AvpConfig.SERVER.xenoDigSpeed) * (drone.hunger() > 70 ? 1.5F : 1.0F);
@@ -1043,7 +1075,7 @@ public final class HiveGoals
             if (ticks % 6 == 0)
             {
                 drone.showWeaverWork();
-                drone.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                drone.swing(InteractionHand.MAIN_HAND);
                 level.destroyBlockProgress(drone.getId(), block, Math.min(9, (int) (progress * 10)));
             }
             if (progress >= 1F)
@@ -1051,7 +1083,7 @@ public final class HiveGoals
                 level.destroyBlockProgress(drone.getId(), block, -1);
                 level.destroyBlock(block, false, drone);
                 hive.checkForLeaks(level, block, 1); // did that open onto water or lava?
-                org.avp.world.hive.HivePlanner.advance(level, hive, block, true);
+                HivePlanner.advance(level, hive, block, true);
                 block = null;
             }
         }
@@ -1066,7 +1098,7 @@ public final class HiveGoals
                 Hive hive = drone.hive();
                 if (hive != null && ticks >= 300)
                 {
-                    org.avp.world.hive.HivePlanner.advance(level, hive, block, false); // couldn't get to it: skip
+                    HivePlanner.advance(level, hive, block, false); // couldn't get to it: skip
                 }
             }
             block = null;
@@ -1113,18 +1145,18 @@ public final class HiveGoals
         @Nullable
         private BlockPos findJob(ServerLevel level, Hive hive)
         {
-            java.util.List<org.avp.world.hive.Room> rooms = hive.rooms();
+            List<Room> rooms = hive.rooms();
             if (rooms.isEmpty())
             {
                 return null;
             }
-            net.minecraft.util.RandomSource random = drone.getRandom();
+            RandomSource random = drone.getRandom();
             clearing = false;
             // something placed where a finished room or gallery should be open (a player's wall, say): clear it
             for (int probe = 0; probe < 12; probe++)
             {
-                org.avp.world.hive.Room room = rooms.get(random.nextInt(rooms.size()));
-                java.util.List<BlockPos> space = org.avp.world.hive.HivePlanner.digList(room);
+                Room room = rooms.get(random.nextInt(rooms.size()));
+                List<BlockPos> space = HivePlanner.digList(room);
                 if (!room.done() || space.isEmpty())
                 {
                     continue;
@@ -1135,8 +1167,8 @@ public final class HiveGoals
                     continue;
                 }
                 BlockState s = level.getBlockState(p);
-                if (!s.isAir() && !s.is(org.avp.registry.ModBlocks.HIVERESIN_STANDARD.get()) // resin columns are meant to be there
-                        && org.avp.world.hive.HivePlanner.diggable(level, p) && org.avp.world.hive.HivePlanner.openSide(level, p) != null)
+                if (!s.isAir() && !s.is(ModBlocks.HIVERESIN_STANDARD.get()) // resin columns are meant to be there
+                        && HivePlanner.diggable(level, p) && HivePlanner.openSide(level, p) != null)
                 {
                     clearing = true;
                     return p;
@@ -1145,7 +1177,7 @@ public final class HiveGoals
             BlockPos paving = null;
             for (int probe = 0; probe < 24; probe++)
             {
-                org.avp.world.hive.Room room = rooms.get(random.nextInt(rooms.size()));
+                Room room = rooms.get(random.nextInt(rooms.size()));
                 if (!room.done() && room != hive.project())
                 {
                     continue;
@@ -1163,13 +1195,13 @@ public final class HiveGoals
                         }
                     }
                     case 1 -> { // a gallery crossing open space: lay its floor
-                        java.util.List<BlockPos> list = org.avp.world.hive.HivePlanner.digList(room);
+                        List<BlockPos> list = HivePlanner.digList(room);
                         if (!list.isEmpty())
                         {
                             BlockPos p = list.get(random.nextInt(Math.min(list.size(), Math.max(1, room.cursor()))));
                             BlockPos floor = p.below();
                             if (available(level, hive, floor) && level.getBlockState(p).isAir()
-                                    && !org.avp.world.hive.HivePlanner.digSet(room).contains(floor) && fillable(level, floor))
+                                    && !HivePlanner.digSet(room).contains(floor) && fillable(level, floor))
                             {
                                 return floor;
                             }
@@ -1195,7 +1227,7 @@ public final class HiveGoals
                         }
                         BlockState s = level.getBlockState(floor);
                         if (level.getBlockState(floor.above()).isAir()
-                                && s.isSolid() && !s.is(org.avp.registry.ModBlocks.HIVESTONE.get()) && !s.is(org.avp.registry.ModBlocks.NATURAL_RESIN.get())
+                                && s.isSolid() && !s.is(ModBlocks.HIVESTONE.get()) && !s.is(ModBlocks.NATURAL_RESIN.get())
                                 && !s.hasBlockEntity() && !s.is(ModTags.XENO_UNBREAKABLE) && s.getDestroySpeed(level, floor) >= 0)
                         {
                             paving = floor;
@@ -1262,7 +1294,7 @@ public final class HiveGoals
         public void tick()
         {
             ticks += 2; // ticked every other tick
-            if (job == null || drone.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(job)) > 4.5 * 4.5)
+            if (job == null || drone.distanceToSqr(Vec3.atCenterOf(job)) > 4.5 * 4.5)
             {
                 if (job != null && ticks % 20 == 0)
                 {
@@ -1277,13 +1309,13 @@ public final class HiveGoals
                 job = null;
                 return;
             }
-            drone.getLookControl().setLookAt(net.minecraft.world.phys.Vec3.atCenterOf(job));
+            drone.getLookControl().setLookAt(Vec3.atCenterOf(job));
             drone.showWeaverWork();
-            drone.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            drone.swing(InteractionHand.MAIN_HAND);
             if (clearing)
             {
                 // tear it out (no drops: it's crushed and carried off)
-                if (org.avp.world.hive.HivePlanner.diggable(level, job))
+                if (HivePlanner.diggable(level, job))
                 {
                     level.destroyBlock(job, false, drone);
                     Hive hive = drone.hive();
@@ -1301,9 +1333,9 @@ public final class HiveGoals
                 job = null;
                 return;
             }
-            level.setBlock(job, org.avp.registry.ModBlocks.HIVESTONE.get().defaultBlockState(), 3);
+            level.setBlock(job, ModBlocks.HIVESTONE.get().defaultBlockState(), 3);
             level.playSound(null, job, SoundEvents.MUD_PLACE, SoundSource.HOSTILE, 0.8F, 0.6F);
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, job.getX() + 0.5, job.getY() + 1, job.getZ() + 0.5, 4, 0.3, 0.1, 0.3, 0.02);
+            level.sendParticles(ParticleTypes.ITEM_SLIME, job.getX() + 0.5, job.getY() + 1, job.getZ() + 0.5, 4, 0.3, 0.1, 0.3, 0.02);
             job = null;
         }
     }
@@ -1335,13 +1367,13 @@ public final class HiveGoals
             {
                 return false;
             }
-            java.util.List<org.avp.world.hive.Room> rooms = hive.rooms().stream().filter(r -> r.done() && r.type().isChamber()).toList();
+            List<Room> rooms = hive.rooms().stream().filter(r -> r.done() && r.type().isChamber()).toList();
             if (rooms.isEmpty())
             {
                 return false;
             }
             // caves are the big job: look there more often
-            org.avp.world.hive.Room room = rooms.stream().filter(r -> r.type() == org.avp.world.hive.Room.Type.CAVE).findAny()
+            Room room = rooms.stream().filter(r -> r.type() == Room.Type.CAVE).findAny()
                     .filter(r -> drone.getRandom().nextInt(3) > 0).orElse(rooms.get(drone.getRandom().nextInt(rooms.size())));
             target = findSurface(level, hive, room.centre(), room.radius() + 4, room.height() + 6);
             sprays = 0;
@@ -1352,7 +1384,7 @@ public final class HiveGoals
         @Nullable
         private BlockPos findSurface(ServerLevel level, Hive hive, BlockPos around, int radius, int height)
         {
-            net.minecraft.util.RandomSource random = drone.getRandom();
+            RandomSource random = drone.getRandom();
             for (int tries = 0; tries < 40; tries++)
             {
                 BlockPos p = around.offset(random.nextInt(radius * 2 + 1) - radius, random.nextInt(height + 2) - 1, random.nextInt(radius * 2 + 1) - radius);
@@ -1399,7 +1431,7 @@ public final class HiveGoals
             {
                 return;
             }
-            if (drone.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(target)) > 3.0 * 3.0)
+            if (drone.distanceToSqr(Vec3.atCenterOf(target)) > 3.0 * 3.0)
             {
                 if (ticks % 20 == 0)
                 {
@@ -1434,10 +1466,10 @@ public final class HiveGoals
             if (coated > 0)
             {
                 drone.showWeaverWork();
-                drone.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                drone.swing(InteractionHand.MAIN_HAND);
                 level.playSound(null, at, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.HOSTILE, 0.7F, 0.5F);
                 hive.addResin(coated);
-                HiveData.get(level).changed();
+                HiveData.get(level).setDirty();
             }
             // and on across the wall
             target = ++sprays < 8 ? findSurface(level, hive, at, 5, 5) : null;
@@ -1469,7 +1501,7 @@ public final class HiveGoals
     private static boolean clearEggSpot(ServerLevel level, BlockPos pos)
     {
         return level.isLoaded(pos) && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isSolid()
-                && level.getEntitiesOfClass(OvamorphEntity.class, new net.minecraft.world.phys.AABB(pos)).isEmpty();
+                && level.getEntitiesOfClass(OvamorphEntity.class, new AABB(pos)).isEmpty();
     }
 
     /**
@@ -1483,7 +1515,7 @@ public final class HiveGoals
         @Nullable
         private BlockPos destination;
         @Nullable
-        private net.minecraft.world.entity.LivingEntity captive;
+        private LivingEntity captive;
         private int ticks;
 
         public CarryEggGoal(DroneEntity drone)
@@ -1494,7 +1526,7 @@ public final class HiveGoals
         @Override
         public boolean canUse()
         {
-            if (drone.getClass() != DroneEntity.class || !(drone.level() instanceof ServerLevel level))
+            if (!drone.isPlainWorker() || !(drone.level() instanceof ServerLevel level))
             {
                 return false;
             }
@@ -1509,7 +1541,7 @@ public final class HiveGoals
             egg = brood.eggs().stream().filter(
                     e -> e.isAlive() && e.isFull() && !e.isPaired() && !e.isPassenger() && e.openProgress() <= -20
                             && hive.work().subjectAvailable(drone.getUUID(), e.getUUID(), level.getGameTime()))
-                    .min(java.util.Comparator.comparingDouble(drone::distanceToSqr)).orElse(null);
+                    .min(Comparator.comparingDouble(drone::distanceToSqr)).orElse(null);
             if (egg == null)
             {
                 return false;
@@ -1521,19 +1553,19 @@ public final class HiveGoals
 
         /** Next to a cocooned host with no egg yet; else somewhere in the Queen's chamber, away from the sac. */
         @Nullable
-        private BlockPos destination(ServerLevel level, Hive hive, java.util.List<net.minecraft.world.entity.LivingEntity> hosts,
+        private BlockPos destination(ServerLevel level, Hive hive, List<LivingEntity> hosts,
                 @Nullable Vec3 rear)
         {
-            for (net.minecraft.world.entity.LivingEntity host : hosts)
+            for (LivingEntity host : hosts)
             {
-                if (!host.hasData(ModAttachments.COCOONED) || !org.avp.entity.parasite.FacehuggerEntity.isValidHost(host)
+                if (!host.hasData(ModAttachments.COCOONED) || !FacehuggerEntity.isValidHost(host)
                         || !hive.work().available(drone.getUUID(), HiveWork.Kind.EGG, host.blockPosition(), level.getGameTime())
                         || !level.getEntitiesOfClass(OvamorphEntity.class, host.getBoundingBox().inflate(2.5), e -> e.isPairedWith(host)).isEmpty())
                 {
                     continue;
                 }
                 Direction front = Direction.fromYRot(host.yBodyRot);
-                for (Direction d : java.util.List.of(front, front.getClockWise(), front.getCounterClockWise(), front.getOpposite()))
+                for (Direction d : List.of(front, front.getClockWise(), front.getCounterClockWise(), front.getOpposite()))
                 {
                     BlockPos p = host.blockPosition().relative(d);
                     if (hive.work().available(drone.getUUID(), HiveWork.Kind.EGG, p, level.getGameTime())
@@ -1551,18 +1583,18 @@ public final class HiveGoals
             egg = hive.work().brood(level, hive).eggs().stream().filter(e -> e.distanceToSqr(rear) <= 2.5 * 2.5
                     && e.isAlive() && e.isFull() && !e.isPaired() && !e.isPassenger() && e.openProgress() <= -20
                     && hive.work().subjectAvailable(drone.getUUID(), e.getUUID(), level.getGameTime()))
-                    .min(java.util.Comparator.comparingDouble(drone::distanceToSqr)).orElse(null);
+                    .min(Comparator.comparingDouble(drone::distanceToSqr)).orElse(null);
             if (egg == null)
             {
                 return null;
             }
-            org.avp.world.hive.Room room = hive.rooms(org.avp.world.hive.Room.Type.QUEEN).stream().findFirst()
-                    .or(() -> hive.rooms(org.avp.world.hive.Room.Type.HATCHERY).stream().filter(org.avp.world.hive.Room::done).findFirst()).orElse(null);
+            Room room = hive.rooms(Room.Type.QUEEN).stream().findFirst()
+                    .or(() -> hive.rooms(Room.Type.HATCHERY).stream().filter(Room::done).findFirst()).orElse(null);
             for (int tries = 0; room != null && tries < 6; tries++)
             {
-                BlockPos p = org.avp.world.hive.HivePlanner.floorSpot(level, room, false);
+                BlockPos p = HivePlanner.floorSpot(level, room, false);
                 if (p != null && hive.work().available(drone.getUUID(), HiveWork.Kind.EGG, p, level.getGameTime())
-                        && p.distToCenterSqr(rear) > 25 && level.getEntitiesOfClass(OvamorphEntity.class, new net.minecraft.world.phys.AABB(p).inflate(1.0)).isEmpty())
+                        && p.distToCenterSqr(rear) > 25 && level.getEntitiesOfClass(OvamorphEntity.class, new AABB(p).inflate(1.0)).isEmpty())
                 {
                     return p;
                 }
@@ -1630,7 +1662,7 @@ public final class HiveGoals
             drone.releasing = false;
             egg.moveTo(destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5, egg.getYRot(), 0);
             if (captive != null && captive.hasData(ModAttachments.COCOONED)
-                    && org.avp.entity.parasite.FacehuggerEntity.isValidHost(captive) && captive.blockPosition().distSqr(destination) <= 2)
+                    && FacehuggerEntity.isValidHost(captive) && captive.blockPosition().distSqr(destination) <= 2)
             {
                 egg.pairWith(captive);
             }
@@ -1664,7 +1696,7 @@ public final class HiveGoals
         @Nullable
         private BlockPos leak;
         @Nullable
-        private java.util.List<BlockPos> patch;
+        private List<BlockPos> patch;
         private int patchIndex;
         private int ticks;
 
@@ -1690,7 +1722,7 @@ public final class HiveGoals
             hive.leaks.removeIf(p -> level.isLoaded(p) && !Hive.isLeak(level, p));
             leak = hive.leaks.stream().filter(p -> level.isLoaded(p) && p.distSqr(drone.blockPosition()) < 48 * 48
                             && hive.work().available(drone.getUUID(), HiveWork.Kind.SEAL, p, level.getGameTime()))
-                    .min(java.util.Comparator.comparingDouble(p -> p.distSqr(drone.blockPosition()))).orElse(null);
+                    .min(Comparator.comparingDouble(p -> p.distSqr(drone.blockPosition()))).orElse(null);
             return reserve(hive, HiveWork.Kind.SEAL, leak, null);
         }
 
@@ -1712,9 +1744,7 @@ public final class HiveGoals
 
         private void approach()
         {
-            BlockPos stand = org.avp.world.hive.HivePlanner.openSide((ServerLevel) drone.level(), leak);
-            BlockPos to = stand != null ? stand : leak;
-            drone.navigateTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 1.1);
+            approachSideOf(leak, 1.1);
         }
 
         @Override
@@ -1738,7 +1768,7 @@ public final class HiveGoals
                 leak = null;
                 return;
             }
-            if (drone.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(leak)) > 4.5 * 4.5)
+            if (drone.distanceToSqr(Vec3.atCenterOf(leak)) > 4.5 * 4.5)
             {
                 if (ticks % 20 == 0)
                 {
@@ -1746,11 +1776,11 @@ public final class HiveGoals
                 }
                 return;
             }
-            drone.getLookControl().setLookAt(net.minecraft.world.phys.Vec3.atCenterOf(leak));
+            drone.getLookControl().setLookAt(Vec3.atCenterOf(leak));
             if (patch == null)
             {
                 drone.showWeaverWork();
-                drone.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                drone.swing(InteractionHand.MAIN_HAND);
                 patch = sealPlan(level, hive, leak);
                 patchIndex = patch.size();
             }
@@ -1759,10 +1789,10 @@ public final class HiveGoals
             while (patchIndex > end)
             {
                 BlockPos p = patch.get(--patchIndex);
-                if (level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock
+                if (level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof LiquidBlock
                         && hive.work().available(drone.getUUID(), HiveWork.Kind.SEAL, p, level.getGameTime()))
                 {
-                    level.setBlock(p, org.avp.registry.ModBlocks.HIVESTONE.get().defaultBlockState(), 3);
+                    level.setBlock(p, ModBlocks.HIVESTONE.get().defaultBlockState(), 3);
                     hive.leaks.remove(p);
                 }
             }
@@ -1771,7 +1801,7 @@ public final class HiveGoals
                 return;
             }
             level.playSound(null, leak, SoundEvents.MUD_PLACE, SoundSource.HOSTILE, 1.0F, 0.6F);
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, leak.getX() + 0.5, leak.getY() + 0.5, leak.getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0.02);
+            level.sendParticles(ParticleTypes.CLOUD, leak.getX() + 0.5, leak.getY() + 0.5, leak.getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0.02);
             hive.checkForLeaks(level, leak, 2); // still coming through somewhere next to it?
             leak = null;
         }
@@ -1790,11 +1820,11 @@ public final class HiveGoals
      * and all - leaving a hivestone pillar; anything bigger (a lake, an aquifer) gets a skin of
      * hivestone over every bit of its surface that touches open space, so it can't flow round the patch.
      */
-    static java.util.List<BlockPos> sealPlan(ServerLevel level, Hive hive, BlockPos leak)
+    static List<BlockPos> sealPlan(ServerLevel level, Hive hive, BlockPos leak)
     {
-        net.minecraft.world.level.material.Fluid fluid = level.getFluidState(leak).getType();
-        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
-        java.util.LinkedHashSet<BlockPos> body = new java.util.LinkedHashSet<>();
+        Fluid fluid = level.getFluidState(leak).getType();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        LinkedHashSet<BlockPos> body = new LinkedHashSet<>();
         queue.add(leak.immutable());
         body.add(leak.immutable());
         boolean source = false, tooBig = false;
@@ -1807,7 +1837,7 @@ public final class HiveGoals
             {
                 BlockPos n = p.relative(d);
                 if (n.distManhattan(leak) <= 40 && !body.contains(n) && level.isLoaded(n)
-                        && level.getBlockState(n).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock
+                        && level.getBlockState(n).getBlock() instanceof LiquidBlock
                         && level.getFluidState(n).getType().isSame(fluid))
                 {
                     if (body.size() >= 160)
@@ -1823,10 +1853,10 @@ public final class HiveGoals
         }
         if (source && !tooBig)
         {
-            return new java.util.ArrayList<>(body); // fill the whole flow, source and all
+            return new ArrayList<>(body); // fill the whole flow, source and all
         }
         // too big to fill: seal its surface where it meets open space
-        java.util.List<BlockPos> skin = new java.util.ArrayList<>();
+        List<BlockPos> skin = new ArrayList<>();
         for (BlockPos p : body)
         {
             if (Hive.isLeak(level, p))
@@ -1845,9 +1875,9 @@ public final class HiveGoals
     {
         private final XenomorphEntity xeno;
         @Nullable
-        private net.minecraft.world.entity.LivingEntity food;
+        private LivingEntity food;
         @Nullable
-        private net.minecraft.world.entity.item.ItemEntity jelly;
+        private ItemEntity jelly;
         private int biteCooldown;
 
         public FeedFromLarderGoal(XenomorphEntity xeno)
@@ -1856,11 +1886,11 @@ public final class HiveGoals
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public static boolean isFood(net.minecraft.world.entity.LivingEntity e)
+        public static boolean isFood(LivingEntity e)
         {
-            return e.isAlive() && e.hasData(ModAttachments.COCOONED) && !(e instanceof net.minecraft.world.entity.player.Player)
+            return e.isAlive() && e.hasData(ModAttachments.COCOONED) && !(e instanceof Player)
                     && !e.hasData(ModAttachments.EMBRYO) && !e.hasData(ModAttachments.FOOD_COCOON)
-                    && !org.avp.entity.parasite.FacehuggerEntity.isValidHost(e);
+                    && !FacehuggerEntity.isValidHost(e);
         }
 
         @Override
@@ -1873,17 +1903,17 @@ public final class HiveGoals
                 return false;
             }
             Hive hive = xeno.hive();
-            jelly = xeno.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                    xeno.getBoundingBox().inflate(24), e -> e.getItem().is(org.avp.registry.ModItems.BASIC_JELLY.get())
+            jelly = xeno.level().getEntitiesOfClass(ItemEntity.class,
+                    xeno.getBoundingBox().inflate(24), e -> e.getItem().is(ModItems.BASIC_JELLY.get())
                             && (!xeno.isQueen() || WarriorHiveGoals.inRoyalChamber(hive, e.blockPosition())))
-                    .stream().min(java.util.Comparator.comparingDouble(xeno::distanceToSqr)).orElse(null);
+                    .stream().min(Comparator.comparingDouble(xeno::distanceToSqr)).orElse(null);
             if (jelly != null)
             {
                 return true;
             }
-            food = xeno.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, xeno.getBoundingBox().inflate(24),
+            food = xeno.level().getEntitiesOfClass(LivingEntity.class, xeno.getBoundingBox().inflate(24),
                     e -> isFood(e) && (!xeno.isQueen() || hive != null && WarriorHiveGoals.inRoyalChamber(hive, e.blockPosition())))
-                    .stream().min(java.util.Comparator.comparingDouble(xeno::distanceToSqr)).orElse(null);
+                    .stream().min(Comparator.comparingDouble(xeno::distanceToSqr)).orElse(null);
             return food != null;
         }
 
@@ -1940,7 +1970,7 @@ public final class HiveGoals
             if (biteCooldown <= 0)
             {
                 biteCooldown = 20;
-                xeno.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                xeno.swing(InteractionHand.MAIN_HAND);
                 xeno.doHurtTarget(food); // a kill feeds it (XenomorphEntity.killedEntity)
             }
         }

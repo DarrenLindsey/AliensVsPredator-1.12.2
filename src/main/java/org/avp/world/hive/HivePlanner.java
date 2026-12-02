@@ -191,7 +191,7 @@ public final class HivePlanner
         if (room.cursor() >= list.size())
         {
             room.setDone(true);
-            HiveData.get(level).changed();
+            HiveData.get(level).setDirty();
         }
         else if (reachable || room.cursor() > start)
         {
@@ -202,7 +202,7 @@ public final class HivePlanner
         {
             room.stalls = 0;
             room.setCursor(start + 1);
-            HiveData.get(level).changed();
+            HiveData.get(level).setDirty();
         }
         return null;
     }
@@ -239,7 +239,7 @@ public final class HivePlanner
         {
             hive.addDug(1);
         }
-        HiveData.get(level).changed();
+        HiveData.get(level).setDirty();
     }
 
     /** The tunnel opened into a big natural space: the hive takes it over. */
@@ -293,7 +293,7 @@ public final class HivePlanner
             radius = Math.max(Room.Type.CAVE.radius, Math.min(16, radius));
             int height = Math.max(Room.Type.CAVE.height, Math.min(24, maxY - minY + 1));
             hive.rooms().add(new Room(Room.Type.CAVE, centre, at, radius, height, true));
-            HiveData.get(level).changed();
+            HiveData.get(level).setDirty();
         }
     }
 
@@ -311,7 +311,7 @@ public final class HivePlanner
         {
             // a hive from before rooms existed (or founded by a Queen): its core chamber becomes the Queen's
             hive.rooms().add(new Room(Room.Type.QUEEN, hive.core().below(), hive.core().below(), 4, 4, true));
-            HiveData.get(level).changed();
+            HiveData.get(level).setDirty();
             return;
         }
         // the Queen's chamber grows once she's there
@@ -319,7 +319,7 @@ public final class HivePlanner
         if (queenRoom != null && hive.hasQueen(now) && queenRoom.radius() < 9)
         {
             queenRoom.enlarge(9, 10);
-            HiveData.get(level).changed();
+            HiveData.get(level).setDirty();
             return;
         }
         int reach = hive.maxReach(now, HiveData.maxRadius());
@@ -365,7 +365,7 @@ public final class HivePlanner
         if (room != null)
         {
             hive.rooms().add(room);
-            HiveData.get(level).changed();
+            HiveData.get(level).setDirty();
         }
     }
 

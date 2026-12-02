@@ -203,7 +203,7 @@ public final class HiveFounding
     private void recordLayer(ServerLevel level)
     {
         hive.setDig(hive.digPos().below(), Direction.NORTH);
-        HiveData.get(level).changed();
+        HiveData.get(level).setDirty();
         layer = List.of();
         phase = Phase.CHECK_LAYER;
     }
@@ -269,7 +269,7 @@ public final class HiveFounding
     private void finishChoosing(ServerLevel level)
     {
         hive.setChooseBlueprint(false);
-        HiveData.get(level).changed();
+        HiveData.get(level).setDirty();
         beginCarving();
     }
 
@@ -347,7 +347,7 @@ public final class HiveFounding
         }
         hive.setState(Hive.State.ACTIVE);
         hive.placeCoreBlock(level);
-        HiveData.get(level).changed();
+        HiveData.get(level).setDirty();
         level.sendParticles(ParticleTypes.POOF, chamber.getX() + 0.5, chamber.getY() + 2, chamber.getZ() + 0.5,
                 40, 3, 1.5, 3, 0.02);
         level.playSound(null, chamber, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 1.0F, 0.6F);

@@ -31,6 +31,23 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import org.avp.entity.parasite.FacehuggerEntity;
+import org.avp.registry.ModEntities;
+import org.avp.world.hive.Hive;
+import org.avp.world.hive.HiveData;
+
 
 /**
  * Drone (1.12.2 EntityDrone): the first adult Xenomorph - what a Chestburster grows into.
@@ -199,7 +216,7 @@ public class DroneEntity extends XenomorphEntity
     public void tick()
     {
         super.tick();
-        if (!level().isClientSide && tickCount % 100 == 37 && !isBonded() && level() instanceof net.minecraft.server.level.ServerLevel server)
+        if (!level().isClientSide && tickCount % 100 == 37 && !isBonded() && level() instanceof ServerLevel server)
         {
             takeUpCaste(server);
             if (isRemoved())
@@ -218,15 +235,15 @@ public class DroneEntity extends XenomorphEntity
         else
         {
             previousCrawlBlend = crawlBlend;
-            crawlBlend = net.minecraft.util.Mth.approach(crawlBlend, isCrawling() ? 1.0F : 0.0F, 0.2F);
+            crawlBlend = Mth.approach(crawlBlend, isCrawling() ? 1.0F : 0.0F, 0.2F);
             previousWorkBlend = workBlend;
-            workBlend = net.minecraft.util.Mth.approach(workBlend, entityData.get(WEAVER_WORKING) ? 1 : 0, .24F);
+            workBlend = Mth.approach(workBlend, entityData.get(WEAVER_WORKING) ? 1 : 0, .24F);
         }
     }
 
     public float crawlBlend(float partialTick)
     {
-        return net.minecraft.util.Mth.lerp(partialTick, previousCrawlBlend, crawlBlend);
+        return Mth.lerp(partialTick, previousCrawlBlend, crawlBlend);
     }
 
     public void showWeaverWork()
@@ -240,7 +257,7 @@ public class DroneEntity extends XenomorphEntity
 
     public float weaverWorkBlend(float partialTick)
     {
-        return net.minecraft.util.Mth.lerp(partialTick, previousWorkBlend, workBlend);
+        return Mth.lerp(partialTick, previousWorkBlend, workBlend);
     }
 
     @Override
@@ -259,18 +276,18 @@ public class DroneEntity extends XenomorphEntity
 
     /** The founding digger died: the nearest free Drone takes over the tunnel straight away. */
     @Override
-    public void die(net.minecraft.world.damagesource.DamageSource source)
+    public void die(DamageSource source)
     {
         super.die(source);
-        org.avp.world.hive.Hive hive = hive();
-        if (hive == null || hive.state() != org.avp.world.hive.Hive.State.FOUNDING || !getUUID().equals(hive.digger())
-                || !(level() instanceof net.minecraft.server.level.ServerLevel server))
+        Hive hive = hive();
+        if (hive == null || hive.state() != Hive.State.FOUNDING || !getUUID().equals(hive.digger())
+                || !(level() instanceof ServerLevel server))
         {
             return;
         }
         DroneEntity next = server.getEntitiesOfClass(DroneEntity.class, getBoundingBox().inflate(128),
                 d -> d != this && d.canFound() && (d.hiveId() == null || d.hiveId().equals(hive.id())))
-                .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+                .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         hive.setDigger(null);
         if (next != null)
         {
@@ -279,7 +296,7 @@ public class DroneEntity extends XenomorphEntity
             hive.setDigger(next.getUUID());
             next.setState("TAKING OVER THE DIG");
         }
-        org.avp.world.hive.HiveData.get(server).changed();
+        HiveData.get(server).setDirty();
     }
 
     /** Debug (/avp hive found): start founding a new hive right now, ignoring the hive spacing. */
@@ -299,22 +316,22 @@ public class DroneEntity extends XenomorphEntity
 
     public boolean isRoyalDrone()
     {
-        return getType() == org.avp.registry.ModEntities.ROYAL_DRONE.get();
+        return getType() == ModEntities.ROYAL_DRONE.get();
     }
 
     public boolean canFound()
     {
-        return isAlive() && !isBonded() && !isVehicle() && (getClass() == DroneEntity.class || this instanceof BuilderDroneEntity);
+        return isAlive() && !isBonded() && !isVehicle() && (isPlainWorker() || this instanceof BuilderDroneEntity);
     }
 
     /** Converts the founder before any terrain work and hands off the same in-progress hive. */
-    public void appointFoundingBuilder(net.minecraft.server.level.ServerLevel level, org.avp.world.hive.Hive hive)
+    public void appointFoundingBuilder(ServerLevel level, Hive hive)
     {
-        if (getClass() != DroneEntity.class || !canFound() || !getUUID().equals(hive.digger()))
+        if (!isPlainWorker() || !canFound() || !getUUID().equals(hive.digger()))
         {
             return;
         }
-        DroneEntity builder = morphIntoCaste(level, org.avp.registry.ModEntities.BUILDER_DRONE.get());
+        DroneEntity builder = morphIntoCaste(level, ModEntities.BUILDER_DRONE.get());
         if (builder != null)
         {
             hive.setDigger(builder.getUUID());
@@ -322,7 +339,7 @@ public class DroneEntity extends XenomorphEntity
             {
                 hive.setHeir(null);
             }
-            org.avp.world.hive.HiveData.get(level).changed();
+            HiveData.get(level).setDirty();
         }
     }
 
@@ -336,26 +353,26 @@ public class DroneEntity extends XenomorphEntity
      * A founded hive keeps a fixed number of Builder and Coater Drones. When it's short of one, a
      * plain worker Drone (not the heir) changes into it - for good.
      */
-    private void takeUpCaste(net.minecraft.server.level.ServerLevel level)
+    private void takeUpCaste(ServerLevel level)
     {
-        org.avp.world.hive.Hive hive = hive();
-        if (getClass() != DroneEntity.class || isRoyalDrone() || hive == null || hive.state() != org.avp.world.hive.Hive.State.ACTIVE
+        Hive hive = hive();
+        if (!isPlainWorker() || isRoyalDrone() || hive == null || hive.state() != Hive.State.ACTIVE
                 || getUUID().equals(hive.heir()) || getTarget() != null || isVehicle() || isOnForagingTrip())
         {
             return;
         }
-        java.util.List<DroneEntity> castes = level.getEntitiesOfClass(DroneEntity.class,
-                new net.minecraft.world.phys.AABB(hive.core()).inflate(org.avp.world.hive.HiveData.maxRadius() + 32),
+        List<DroneEntity> castes = level.getEntitiesOfClass(DroneEntity.class,
+                new AABB(hive.core()).inflate(HiveData.maxRadius() + 32),
                 d -> d.isAlive() && hive.id().equals(d.hiveId()));
-        if (castes.stream().noneMatch(d -> d != this && d.getClass() == DroneEntity.class && !d.getUUID().equals(hive.heir())))
+        if (castes.stream().noneMatch(d -> d != this && d.isPlainWorker() && !d.getUUID().equals(hive.heir())))
         {
             return; // Keep a dedicated hunter, even when the hive is short on Weavers.
         }
         long builders = castes.stream().filter(d -> d instanceof BuilderDroneEntity).count();
         long coaters = castes.stream().filter(d -> d instanceof CoaterDroneEntity).count();
-        net.minecraft.world.entity.EntityType<? extends DroneEntity> next =
-                builders < AvpConfig.server(AvpConfig.SERVER.hiveBuilders) ? org.avp.registry.ModEntities.BUILDER_DRONE.get()
-                : coaters < AvpConfig.server(AvpConfig.SERVER.hiveCoaters) ? org.avp.registry.ModEntities.COATER_DRONE.get() : null;
+        EntityType<? extends DroneEntity> next =
+                builders < AvpConfig.server(AvpConfig.SERVER.hiveBuilders) ? ModEntities.BUILDER_DRONE.get()
+                : coaters < AvpConfig.server(AvpConfig.SERVER.hiveCoaters) ? ModEntities.COATER_DRONE.get() : null;
         if (next == null)
         {
             return;
@@ -364,7 +381,7 @@ public class DroneEntity extends XenomorphEntity
     }
 
     @javax.annotation.Nullable
-    private DroneEntity morphIntoCaste(net.minecraft.server.level.ServerLevel level, EntityType<? extends DroneEntity> next)
+    private DroneEntity morphIntoCaste(ServerLevel level, EntityType<? extends DroneEntity> next)
     {
         DroneEntity morph = next.create(level);
         if (morph == null)
@@ -388,10 +405,16 @@ public class DroneEntity extends XenomorphEntity
         {
             return null;
         }
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, getX(), getY() + 1, getZ(), 30, 0.4, 0.6, 0.4, 0.05);
-        level.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SLIME_SQUISH, net.minecraft.sounds.SoundSource.HOSTILE, 1.0F, 0.5F);
+        level.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY() + 1, getZ(), 30, 0.4, 0.6, 0.4, 0.05);
+        level.playSound(null, blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.HOSTILE, 1.0F, 0.5F);
         discard();
         return morph;
+    }
+
+    /** An ordinary worker Drone: not a Builder, Coater, Royal Drone or other subclass. */
+    public boolean isPlainWorker()
+    {
+        return getClass() == DroneEntity.class;
     }
 
     /** Builders lay hivestone floors, bridges and seals. */
@@ -471,19 +494,19 @@ public class DroneEntity extends XenomorphEntity
      */
     boolean canCapture(LivingEntity prey)
     {
-        org.avp.world.hive.Hive hive = hive();
-        if (isWeaver() || !isPrey(prey) || hive == null || hive.state() != org.avp.world.hive.Hive.State.ACTIVE
+        Hive hive = hive();
+        if (isWeaver() || !isPrey(prey) || hive == null || hive.state() != Hive.State.ACTIVE
                 || isVehicle() || prey.isVehicle() || prey.isPassenger()
                 || prey.getBbWidth() > 1.5F || prey.getBbHeight() > 2.3F)
         {
             return false;
         }
-        boolean host = org.avp.entity.parasite.FacehuggerEntity.isValidHost(prey);
-        if (prey instanceof net.minecraft.world.entity.player.Player player)
+        boolean host = FacehuggerEntity.isValidHost(prey);
+        if (prey instanceof Player player)
         {
             return AvpConfig.server(AvpConfig.SERVER.xenosCocoonPlayers);
         }
-        return prey instanceof net.minecraft.world.entity.Mob && !prey.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+        return prey instanceof Mob && !prey.getType().is(EntityTypeTags.UNDEAD)
                 && (host ? AvpConfig.server(AvpConfig.SERVER.xenosCocoonHosts)
                         : hunger() >= 20 && AvpConfig.server(AvpConfig.SERVER.hiveLarder));
     }
@@ -494,14 +517,14 @@ public class DroneEntity extends XenomorphEntity
         {
             return false;
         }
-        if (prey instanceof net.minecraft.world.entity.player.Player player)
+        if (prey instanceof Player player)
         {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.avp.captured"), true);
+            player.displayClientMessage(Component.translatable("message.avp.captured"), true);
         }
         prey.setHealth(Math.max(1.0F, prey.getMaxHealth() * 0.2F));
         // too weak to fight back while carried
-        prey.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 600, 4, false, false));
-        prey.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN, 600, 4, false, false));
+        prey.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 4, false, false));
+        prey.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 600, 4, false, false));
         playSound(ModSounds.ALIEN_ATTACK.get(), 0.8F, 0.7F);
         setTarget(null);
         return true;
@@ -557,7 +580,7 @@ public class DroneEntity extends XenomorphEntity
     @Override
     protected void playStepSound(BlockPos pos, BlockState state)
     {
-        playSound(net.minecraft.sounds.SoundEvents.SPIDER_STEP, 0.15F, 0.7F);
+        playSound(SoundEvents.SPIDER_STEP, 0.15F, 0.7F);
     }
 
     @Override

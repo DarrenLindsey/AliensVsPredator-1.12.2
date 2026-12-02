@@ -146,6 +146,10 @@ every **APOLLO Data Bank** joined to it (touching it, or touching another bank).
 - In a Seegson Terminal's **APOLLO** tab: search the manifest, then **TO ME** (a courier Joe brings it to you, wherever
   you are) or **DISPATCH** to a named PneuPost station.
 - `courier` (JOE-SCRIPT): take one delivery job from APOLLO and carry it to the player who asked.
+  If APOLLO has fewer than asked for, the Joe reports the shortfall and delivers what there is. It retries
+  a blocked route a few times; if it still can't reach the player (or 5 minutes pass), it reports the
+  delivery abandoned and returns exactly the cargo it collected to APOLLO (anything APOLLO can't take stays
+  with the Joe for the next `store`). Nothing else it carries is touched.
   `store`: take everything it carries to APOLLO. See the built-in `avp:apollo_courier` program.
 - Company policy: specimens (eggs, facehuggers, embryos, royal jelly) go in, but never come out. Special Order 937.
 

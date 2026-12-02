@@ -149,6 +149,8 @@ public final class AvpConfig
         public final ModConfigSpec.IntValue medpodRegenerationTicks;
         public final ModConfigSpec.IntValue medpodAbsorptionTicks;
         public final ModConfigSpec.BooleanValue cloneDeathRecovery;
+        public final ModConfigSpec.IntValue cloneGrowthTicks;
+        public final ModConfigSpec.IntValue clonePower;
 
         public final ModConfigSpec.IntValue solarPanelOutput;
         public final ModConfigSpec.IntValue generatorOutput;
@@ -479,7 +481,7 @@ public final class AvpConfig
                     .comment("Maximum living members per hive, including the Queen and chestbursters. Eggs and facehuggers do not take a slot.")
                     .defineInRange("hivePopulationCap", 30, 1, 512);
             villageRoyalEggChance = b
-                    .comment("Percent of generated Overworld villages that can receive one hidden royal founding egg. Set to 0 to disable.")
+                    .comment("Percent of Overworld villages (new or already generated) that get one hidden royal founding egg, placed when a villager there is next loaded. Set to 0 to disable.")
                     .defineInRange("villageRoyalEggChance", 10, 0, 100);
             hiveRadius = b
                     .comment("How far from its core a hive with a Queen digs its rooms and galleries (a hive without a Queen stays a small nest, up to 16).")
@@ -809,6 +811,12 @@ public final class AvpConfig
             cloneDeathRecovery = b
                     .comment("Wake up in your nearest ready Shell Storage Pod in the dimension where you died, when it has a clear exit.")
                     .define("deathRecovery", true);
+            cloneGrowthTicks = b
+                    .comment("Ticks a Clone Vat takes to grow a shell (while powered).")
+                    .defineInRange("growthTicks", 600, 20, 1_000_000);
+            clonePower = b
+                    .comment("FE per tick a Clone Vat draws while growing a shell.")
+                    .defineInRange("growthPower", 20, 0, 1_000_000);
             b.pop();
         }
     }

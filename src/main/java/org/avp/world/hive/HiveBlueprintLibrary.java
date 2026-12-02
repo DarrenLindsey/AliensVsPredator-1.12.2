@@ -31,7 +31,9 @@ public final class HiveBlueprintLibrary
 
     private record Entry(String name, HiveBlueprint plan) {}
 
-    private HiveBlueprintLibrary() {}
+    private HiveBlueprintLibrary()
+    {
+    }
 
     @SubscribeEvent
     public static void start(ServerAboutToStartEvent event)

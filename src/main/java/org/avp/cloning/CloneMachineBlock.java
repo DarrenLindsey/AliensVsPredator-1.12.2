@@ -143,14 +143,22 @@ public final class CloneMachineBlock extends BaseEntityBlock
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state)
     {
-        return isUpper(state) ? null : new CloneMachineBlockEntity(pos, state);
+        if (isUpper(state))
+        {
+            return null;
+        }
+        return state.is(ModBlocks.CLONE_VAT.get()) ? new CloneVatBlockEntity(pos, state) : new ShellPodBlockEntity(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type)
     {
-        return level.isClientSide || isUpper(state) ? null
-                : createTickerHelper(type, ModBlockEntities.CLONE_MACHINE.get(), CloneMachineBlockEntity::serverTick);
+        if (level.isClientSide || isUpper(state))
+        {
+            return null;
+        }
+        return state.is(ModBlocks.CLONE_VAT.get()) ? createTickerHelper(type, ModBlockEntities.CLONE_VAT.get(), CloneVatBlockEntity::serverTick)
+                : createTickerHelper(type, ModBlockEntities.SHELL_POD.get(), ShellPodBlockEntity::serverTick);
     }
 
     @Override
@@ -161,7 +169,7 @@ public final class CloneMachineBlock extends BaseEntityBlock
         {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof CloneMachineBlockEntity vat)
+        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof CloneVatBlockEntity vat)
         {
             vat.startGrowth(serverPlayer, stack);
         }
@@ -172,9 +180,16 @@ public final class CloneMachineBlock extends BaseEntityBlock
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
         BlockPos controller = isUpper(state) ? pos.below() : pos;
-        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(controller) instanceof CloneMachineBlockEntity machine)
+        if (player instanceof ServerPlayer serverPlayer)
         {
-            machine.interact(serverPlayer);
+            if (level.getBlockEntity(controller) instanceof ShellPodBlockEntity pod)
+            {
+                pod.interact(serverPlayer);
+            }
+            else if (level.getBlockEntity(controller) instanceof CloneVatBlockEntity vat)
+            {
+                vat.interact(serverPlayer);
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -194,9 +209,9 @@ public final class CloneMachineBlock extends BaseEntityBlock
     {
         if (!state.is(next.getBlock()))
         {
-            if (level.getBlockEntity(pos) instanceof CloneMachineBlockEntity machine)
+            if (level.getBlockEntity(pos) instanceof ShellPodBlockEntity pod)
             {
-                machine.removeBody();
+                pod.onBroken();
             }
             if (state.is(ModBlocks.CLONE_VAT.get()))
             {

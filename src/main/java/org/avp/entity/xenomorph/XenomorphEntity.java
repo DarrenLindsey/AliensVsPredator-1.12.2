@@ -95,7 +95,11 @@ public abstract class XenomorphEntity extends Monster
     {
         var stack = player.getItemInHand(hand);
         boolean basic = stack.is(ModItems.BASIC_JELLY.get()) && isHungry();
-        boolean royal = stack.is(ModItems.ROYALJELLY.get()) && matureInto() != null && jelly < maturityJelly();
+        // Only the owner feeds a bonded Xeno; royal jelly also heals it (XENO-GENETICS.md section 4).
+        boolean mayFeed = bond == null || player.getUUID().equals(bond.owner);
+        boolean royalHeal = mayFeed && bond != null && stack.is(ModItems.ROYALJELLY.get()) && getHealth() < getMaxHealth();
+        boolean royal = mayFeed && stack.is(ModItems.ROYALJELLY.get()) && (matureInto() != null && jelly < maturityJelly() || royalHeal);
+        basic &= mayFeed;
         if (basic || royal)
         {
             if (!level().isClientSide)
@@ -106,7 +110,14 @@ public abstract class XenomorphEntity extends Monster
                 }
                 else
                 {
-                    addJelly(JELLY_PER_ITEM);
+                    if (royalHeal)
+                    {
+                        heal(6F);
+                    }
+                    if (matureInto() != null && jelly < maturityJelly())
+                    {
+                        addJelly(JELLY_PER_ITEM);
+                    }
                 }
                 stack.consume(1, player);
                 playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.6F, 1.4F);
@@ -152,7 +163,7 @@ public abstract class XenomorphEntity extends Monster
         {
             var hives = org.avp.world.hive.HiveData.get(server);
             hives.removeMember(this.hiveId, getUUID());
-            hives.addMember(hiveId, getUUID());
+            hives.addMember(hiveId, getUUID(), server.getGameTime());
         }
         this.hiveId = hiveId;
     }
@@ -163,7 +174,17 @@ public abstract class XenomorphEntity extends Monster
         super.onAddedToLevel();
         if (hiveId != null && isAlive() && !(this instanceof OvamorphEntity) && level() instanceof ServerLevel server)
         {
-            org.avp.world.hive.HiveData.get(server).addMember(hiveId, getUUID());
+            org.avp.world.hive.HiveData.get(server).addMember(hiveId, getUUID(), server.getGameTime());
+        }
+    }
+
+    /** Tells the hive it's still alive and loaded, so its population slot isn't aged out. */
+    private void hiveHeartbeat()
+    {
+        if (hiveId != null && tickCount % 1200 == Math.floorMod(getId(), 1200) && !(this instanceof OvamorphEntity)
+                && level() instanceof ServerLevel server)
+        {
+            org.avp.world.hive.HiveData.get(server).addMember(hiveId, getUUID(), server.getGameTime());
         }
     }
 
@@ -302,7 +323,7 @@ public abstract class XenomorphEntity extends Monster
             {
                 hive.setHeir(null);
             }
-            data.changed();
+            data.setDirty();
         }
         if (!hive.hasQueen(now) && org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.royalSuccession) && isRoyalLine())
         {
@@ -314,7 +335,7 @@ public abstract class XenomorphEntity extends Monster
                     || heir instanceof net.minecraft.world.entity.LivingEntity current && current.getMaxHealth() < getMaxHealth()))
             {
                 hive.setHeir(getUUID());
-                data.changed();
+                data.setDirty();
             }
         }
     }
@@ -641,7 +662,8 @@ public abstract class XenomorphEntity extends Monster
 
     public boolean mayBreakTerrain(BlockPos pos)
     {
-        return this instanceof BuilderDroneEntity || !(level() instanceof ServerLevel level)
+        // Builders and Coaters maintain the hive; bonded Xenos answer to their owner, not the hive.
+        return this instanceof BuilderDroneEntity || this instanceof CoaterDroneEntity || isBonded() || !(level() instanceof ServerLevel level)
                 || !org.avp.world.hive.HiveData.get(level).protectsTerrain(pos, level.getGameTime());
     }
 
@@ -966,7 +988,7 @@ public abstract class XenomorphEntity extends Monster
      */
     private boolean foragesFor(net.minecraft.world.entity.LivingEntity target)
     {
-        if (getClass() != DroneEntity.class || !(target instanceof net.minecraft.world.entity.Mob) || target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+        if (!(this instanceof DroneEntity worker && worker.isPlainWorker()) || !(target instanceof net.minecraft.world.entity.Mob) || target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
                 || target.getBbWidth() > 1.5F || target.getBbHeight() > 2.3F || !(level() instanceof ServerLevel))
         {
             return false;
@@ -1007,6 +1029,7 @@ public abstract class XenomorphEntity extends Monster
             return;
         }
         age++;
+        hiveHeartbeat();
         if (investigateTicks > 0 && --investigateTicks == 0)
         {
             investigatePos = null;
@@ -1162,6 +1185,13 @@ public abstract class XenomorphEntity extends Monster
         if (next instanceof XenomorphEntity xeno)
         {
             xeno.hunger = hunger;
+            if (bond != null)
+            {
+                // a bonded Xeno keeps its owner, traits and program when it grows
+                xeno.bond = org.avp.entity.xenomorph.lab.XenoBond.load(xeno, bond.save());
+                xeno.bond.install();
+                xeno.setPersistenceRequired();
+            }
             if (xeno instanceof DroneEntity drone && drone.isRoyalDrone())
             {
                 drone.setPersistenceRequired();
@@ -1180,7 +1210,7 @@ public abstract class XenomorphEntity extends Monster
         {
             home.setQueen(next.getUUID(), level.getGameTime());
             home.setHeir(null);
-            org.avp.world.hive.HiveData.get(level).changed();
+            org.avp.world.hive.HiveData.get(level).setDirty();
         }
         level.sendParticles(ParticleTypes.ITEM_SLIME, next.getX(), next.getY() + 0.3, next.getZ(), 12, 0.3, 0.3, 0.3, 0.05);
         discard();

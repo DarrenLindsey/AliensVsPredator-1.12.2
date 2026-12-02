@@ -7,7 +7,9 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 /** Hand-authored geometry for the Matriarch, using the names and pivots of the existing rig. */
 final class MatriarchRemodel
 {
-    private MatriarchRemodel() {}
+    private MatriarchRemodel()
+    {
+    }
 
     static void addCrest(PartDefinition root)
     {

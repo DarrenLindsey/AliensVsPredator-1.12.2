@@ -180,9 +180,9 @@ public class ShellConstructorBlockEntity extends ShellMachineBlockEntity
     }
 
     @Override
-    protected void writeShared(CompoundTag tag)
+    protected void writeShared(CompoundTag tag, boolean toDisk)
     {
-        super.writeShared(tag);
+        super.writeShared(tag, toDisk);
         tag.putFloat("constructionProgress", constructionProgress);
         tag.putBoolean("doorOpen", doorOpen);
     }

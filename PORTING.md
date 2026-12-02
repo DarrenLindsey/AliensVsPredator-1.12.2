@@ -449,4 +449,8 @@ ship in META-INF/licenses/sync/. Textures are Sync's (textures/sync/); models co
 - Changes from Sync: shells are keyed by UUID; death resync cancels the death instead of reviving a dead player; the
   shell list only sends visible gear to clients; the printed shell fades in (no stencil); the shatter effect samples the
   skin per pixel; Waila/TOP, Morph and hardcore recipes not ported. API: org.avp.sync.api.SyncStartEvent.
-- Not yet verified in game. Possible tuning: radial mouse sensitivity, zoom camera, model/skin alignment.
+- Mid-sync save guard (Sync's canSavePlayer): for 3 s after a sync starts, world saves leave out the body just left,
+  so a crash can't duplicate it. This applies to saves only; clients always see the body.
+- Verified in game (2026-12-02, dev client): builds and loads with iChunUtil; syncing out of a storage leaves the old
+  body visible and syncing back returns its inventory. The rest is not yet verified. Possible tuning: radial mouse
+  sensitivity, zoom camera, model/skin alignment.

@@ -503,16 +503,26 @@ public abstract class ShellMachineBlockEntity extends BlockEntity
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries)
     {
         super.saveAdditional(tag, registries);
-        writeShared(tag);
-        tag.put("playerNBT", canSavePlayer > 0 ? new CompoundTag() : playerNBT.copy());
+        writeShared(tag, true);
+        tag.put("playerNBT", holdBackFromSave() ? new CompoundTag() : playerNBT.copy());
     }
 
-    /** What both the save and the client need. */
-    protected void writeShared(CompoundTag tag)
+    /**
+     * For a few seconds after a sync starts, a world save leaves out the body just left here, so a crash
+     * mid-sync can't duplicate it (Sync's canSavePlayer). Clients must still be told about it, or the body
+     * goes invisible: the storage's last client update lands inside this window.
+     */
+    protected boolean holdBackFromSave()
+    {
+        return canSavePlayer > 0;
+    }
+
+    /** What both the save ({@code toDisk}) and the client need. */
+    protected void writeShared(CompoundTag tag, boolean toDisk)
     {
         tag.putBoolean("vacating", vacating);
         tag.putBoolean("isHomeUnit", isHomeUnit);
-        tag.putString("playerName", canSavePlayer > 0 ? "" : playerName);
+        tag.putString("playerName", toDisk && holdBackFromSave() ? "" : playerName);
         if (playerUUID != null)
         {
             tag.putUUID("playerUUID", playerUUID);
@@ -547,7 +557,7 @@ public abstract class ShellMachineBlockEntity extends BlockEntity
     public CompoundTag getUpdateTag(HolderLookup.Provider registries)
     {
         CompoundTag tag = new CompoundTag();
-        writeShared(tag);
+        writeShared(tag, false);
         CompoundTag body = new CompoundTag();
         body.put("Inventory", showableEquipment(playerNBT));
         tag.put("playerNBT", body);

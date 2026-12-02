@@ -207,11 +207,11 @@ public class ShellStorageBlockEntity extends ShellMachineBlockEntity
     }
 
     @Override
-    protected void writeShared(CompoundTag tag)
+    protected void writeShared(CompoundTag tag, boolean toDisk)
     {
-        super.writeShared(tag);
+        super.writeShared(tag, toDisk);
         tag.putBoolean("occupied", occupied);
-        tag.putBoolean("syncing", canSavePlayer <= 0 && syncing);
+        tag.putBoolean("syncing", !(toDisk && holdBackFromSave()) && syncing);
         tag.putBoolean("hasPower", hasPower);
         tag.putInt("occupationTime", occupationTime);
     }

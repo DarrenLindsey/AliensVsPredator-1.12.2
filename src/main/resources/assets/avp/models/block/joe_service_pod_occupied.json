@@ -1,0 +1,6 @@
+{
+  "parent": "avp:block/joe_service_pod",
+  "textures": {
+    "mark": "minecraft:block/redstone_lamp_on"
+  }
+}

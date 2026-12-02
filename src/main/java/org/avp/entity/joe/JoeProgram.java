@@ -35,7 +35,7 @@ public final class JoeProgram
         // talking
         SAY, REPORT, PRINT, SEND, ALARM,
         // world
-        HAUL, FARM, MAINTAIN, LEVER, PRESS, OPEN, CLOSE, DIG, PLACE, USE, ATTACK, PICKUP, DROP, TAKE, PUT, CRAFT, EQUIP,
+        HAUL, REPAIRSPARE, FARM, MAINTAIN, LEVER, PRESS, OPEN, CLOSE, DIG, PLACE, USE, INTERACT, ATTACK, PICKUP, DROP, TAKE, PUT, CRAFT, EQUIP,
         SCAN, FIND, INSPECT, SECURITY, COURIER, STORE,
         // flow
         SET, LABEL, JUMP, STOP, IF, UNLESS, BRANCH, GOTOPC, CALL, RETURN, NOP
@@ -301,7 +301,29 @@ public final class JoeProgram
                 case MESSAGE -> channel = event.has() ? event.next("").toLowerCase(Locale.ROOT) : "";
                 default -> throw new ParseError("'" + cond.name().toLowerCase(Locale.ROOT) + "' can't be used with 'when' (try 'if')");
             }
-            Instr action = instruction(line.substring(sep + 1).trim(), number);
+            String response = line.substring(sep + 1).trim();
+            Tokens responseTokens = new Tokens(response);
+            Instr action;
+            if (responseTokens.has() && responseTokens.peek().equalsIgnoreCase("repairspare"))
+            {
+                if (cond != Cond.REDSTONE)
+                {
+                    throw new ParseError("repairspare requires a redstone watch");
+                }
+                responseTokens.next("repairspare");
+                action = new Instr(Op.REPAIRSPARE, number);
+                action.a = pos(responseTokens);
+                responseTokens.expect("->");
+                action.b = pos(responseTokens);
+                if (action.a.equals(action.b) || responseTokens.has())
+                {
+                    throw new ParseError("repairspare needs two different chest positions and no extra arguments");
+                }
+            }
+            else
+            {
+                action = instruction(response, number);
+            }
             if (action.op == Op.LABEL || action.op == Op.JUMP)
             {
                 throw new ParseError("a 'when' response can't jump or define a label (use 'call' for several steps)");
@@ -608,6 +630,10 @@ public final class JoeProgram
         Tokens t = new Tokens(line);
         String word = t.next("a statement").toLowerCase(Locale.ROOT);
         Op op = opOf(word);
+        if (op == Op.REPAIRSPARE)
+        {
+            throw new ParseError("use repairspare directly in a when redstone response");
+        }
         if (line.contains("$") && op != Op.SET && op != Op.IF && op != Op.UNLESS)
         {
             // worked out when it runs; check the shape now with placeholder numbers
@@ -724,6 +750,15 @@ public final class JoeProgram
                 {
                     instr.item = item(t.next(""));
                 }
+            }
+            case INTERACT ->
+            {
+                instr.text = t.next("an entity type, 'animal', 'player', or 'hostile'").toLowerCase(Locale.ROOT);
+                if (t.has() && !isNumber(t.peek()))
+                {
+                    instr.item = item(t.next("an item"));
+                }
+                instr.n = t.has() ? (int) number(t, "a radius") : 8;
             }
             case ATTACK, PICKUP -> instr.n = t.has() ? (int) number(t, "a radius") : 8;
             case DROP ->

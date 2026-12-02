@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "avp:part_processor"
+    },
+    {
+      "item": "avp:part_powersupply"
+    },
+    {
+      "item": "minecraft:iron_block"
+    },
+    {
+      "item": "avp:sync_core"
+    }
+  ],
+  "result": {
+    "id": "avp:seegson_fabrication_chamber",
+    "count": 1
+  }
+}

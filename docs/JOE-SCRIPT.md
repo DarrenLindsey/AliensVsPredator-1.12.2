@@ -66,6 +66,7 @@ Up to 32 nested calls. `label NAME` / `jump NAME` also work.
 | `dig X Y Z` | breaks a block, keeps the drops (drill module: 5x faster, mines anything) |
 | `place ITEM X Y Z` | places a block from its inventory |
 | `use X Y Z [ITEM]` | right-clicks a block (with an item): bone meal, buttons, buckets... |
+| `interact ENTITY [ITEM] [radius]` | right-clicks the nearest matching living entity with an item or empty hand; sets `target` and `moved` |
 | `take X Y Z [ITEM] [N]` | takes from a container (sets `moved`) |
 | `put X Y Z [ITEM] [N]` | puts into a container (no item = everything) |
 | `drop [ITEM] [N]` | drops items in front of it (onto a conveyor, say) |
@@ -74,6 +75,7 @@ Up to 32 nested calls. `label NAME` / `jump NAME` also work.
 | `craft ITEM [N]` | crafts from its inventory (fabricator module) |
 | `attack [radius]` | fights the nearest hostile |
 | `haul A -> B [ITEM] [N]` | carries items between containers |
+| `when redstone X Y Z: repairspare A -> B` | on a newly powered watch point, carries one spare powerline between the designated chests |
 | `farm A B [-> STORE]` | harvests and replants ripe crops in a box |
 | `maintain A B [<- STORE]` | puts back missing powerlines and lights |
 | `lever X Y Z on/off`, `press`, `open`, `close` | switches and doors |

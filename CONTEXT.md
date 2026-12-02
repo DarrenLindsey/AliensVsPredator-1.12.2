@@ -137,6 +137,12 @@ How secure a Queen Containment Cell is; at 0% the Queen breaks out.
 **Xeno Bio-Reactor**:
 The generator that burns Contained Ovamorphs for power and must be water-cooled.
 
+**Containment Crack**:
+Visible damage to an occupied Cryostasis Tube as its specimen thaws; a crack is not yet a breach.
+
+**Containment Breach**:
+The loss of a tube's ability to hold its specimen.
+
 ### Shell syncing (Sync)
 
 **Shell**:
@@ -184,6 +190,21 @@ _Avoid_: AE, storage system
 **Courier Job**:
 A request for items that a Joe collects from APOLLO and carries to the player who asked.
 
+**Fabrication Chamber**:
+The Seegson two-block machine that prints one boxed Working Joe from a Fabrication Kit, the way a Shell
+Constructor prints a shell; it holds no shell and syncs no one.
+_Avoid_: Joe constructor, Joe clone
+
+**Service Pod**:
+The walk-on berth that charges one Working Joe standing on it.
+_Avoid_: Joe dock, charging pad
+
+**Spare Powerline**:
+A stored replacement segment the player installs to restore a severed feeder.
+
+**Repair Chest**:
+The lab-side chest where a Working Joe leaves a spare for the player.
+
 **PneuPost**:
 The pneumatic tube network that sends capsules between stations.
 
@@ -200,3 +221,6 @@ Connected cables, pylons and machines that share FE.
 
 **High Voltage**:
 A network carrying transformer power; it loses less but burns devices not rated for it.
+
+**Lab Feeder**:
+The branch of the colony grid that supplies containment equipment.

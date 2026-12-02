@@ -8,6 +8,7 @@ import org.avp.client.model.WeaverModel;
 import org.avp.client.model.geometry.AllModelLayers;
 import org.avp.client.render.BlastDoorRenderer;
 import org.avp.client.render.BlockEntityItemRenderer;
+import org.avp.client.render.JoeFabricationRenderer;
 import org.avp.client.render.ModelBlockItemRenderer;
 import org.avp.client.render.PoweredBlockRenderer;
 import org.avp.client.render.ModelBlockRenderInfo;
@@ -83,6 +84,7 @@ public final class ClientSetup
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event)
     {
         event.registerBlockEntityRenderer(ModBlockEntities.MODEL_BLOCK.get(), ModelBlockRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.JOE_FABRICATION.get(), JoeFabricationRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BELT_ANCHOR.get(), org.avp.client.render.SplineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CABLE_PYLON.get(), org.avp.client.render.SplineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.HOSE_ANCHOR.get(), org.avp.client.render.SplineRenderer::new);

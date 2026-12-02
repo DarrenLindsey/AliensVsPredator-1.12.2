@@ -1,0 +1,79 @@
+// AVP GameTest smoke run. Opt in with: gradlew -I tools/avp-smoke/init.gradle verifyAvpSmokeGate runAvpSmoke
+// The tests and their structure templates live here, outside src/, and are left out of the mod jar.
+gradle.beforeProject { p ->
+    p.pluginManager.withPlugin('net.neoforged.moddev') {
+        if (p != p.rootProject) return
+        def fixtures = p.file('tools/avp-smoke')
+        def runtime = p.layout.buildDirectory.dir('avp-smoke/' + UUID.randomUUID()).get().asFile
+        p.sourceSets.main.java.srcDir(new File(fixtures, 'java'))
+        p.sourceSets.main.resources.srcDir(new File(fixtures, 'resources'))
+        p.tasks.named('jar') {
+            exclude 'org/avp/smoke/**', 'org/avp/entity/joe/*Smoke*.class', 'data/avp/structure/smoke_empty.nbt',
+                    'data/avp/structure/colony_outage_empty.nbt'
+        }
+        // Update deliberately when the set of required smoke tests changes.
+        int expectedRequiredTests = 16
+        p.tasks.register('verifyAvpSmokeGate') {
+            group = 'verification'
+            description = 'Checks that the AVP evidence gate rejects silent and partial test runs.'
+            doLast {
+                AvpSmokeEvidence.requirePass('4 GAME TESTS COMPLETE\nAll 4 required tests passed :)', 4)
+                [
+                        '',
+                        'Failed to start the minecraft server',
+                        '3 GAME TESTS COMPLETE\nAll 3 required tests passed :)',
+                        '4 GAME TESTS COMPLETE\nAll 3 required tests passed :)',
+                        '5 GAME TESTS COMPLETE\nAll 4 required tests passed :)',
+                        '4 GAME TESTS COMPLETE\n1 required tests failed :(',
+                        'All 4 required tests passed :)',
+                        '4 GAME TESTS COMPLETE\nAll 4 required tests passed :)\nAll 4 required tests passed :)'
+                ].each { sample ->
+                    try {
+                        AvpSmokeEvidence.requirePass(sample, 4)
+                    } catch (GradleException expected) {
+                        return
+                    }
+                    throw new GradleException('Evidence gate accepted an invalid fixture.')
+                }
+                logger.lifecycle('AVP evidence gate: 1 positive and 8 negative controls passed.')
+            }
+        }
+        p.neoForge.runs.create('avpSmoke') {
+            type = 'gameTestServer'
+            gameDirectory = runtime
+            systemProperty 'neoforge.enabledGameTestNamespaces', p.mod_id
+            logLevel = org.slf4j.event.Level.INFO
+        }
+        p.tasks.matching { it.name == 'runAvpSmoke' }.configureEach {
+            doLast {
+                // The Minecraft launcher sometimes exits 0 even after logging a startup failure.
+                def log = new File(runtime, 'logs/latest.log')
+                logger.lifecycle("AVP smoke log: ${log}")
+                def contents = log.isFile() ? log.getText('UTF-8') : ''
+                AvpSmokeEvidence.requirePass(contents, expectedRequiredTests)
+                def digest = java.security.MessageDigest.getInstance('SHA-256').digest(log.bytes).encodeHex().toString()
+                new File(runtime, 'evidence.json').setText(groovy.json.JsonOutput.prettyPrint(
+                        groovy.json.JsonOutput.toJson([
+                                result: 'PASS', check: 'AVP NeoForge GameTests',
+                                requiredPassed: expectedRequiredTests,
+                                neoForge: p.findProperty('neo_version'),
+                                log: 'logs/latest.log', sha256: digest,
+                                recordedAtUtc: java.time.Instant.now().toString()
+                        ])) + System.lineSeparator(), 'UTF-8')
+            }
+        }
+    }
+}
+
+class AvpSmokeEvidence {
+    static void requirePass(String contents, int expected) {
+        def complete = (contents =~ /(?m)\b(\d+) GAME TESTS COMPLETE\b/)
+        def passed = (contents =~ /(?m)\bAll (\d+) required tests passed\b/)
+        if (contents.contains('Failed to start the minecraft server')
+                || (contents =~ /\b[1-9]\d* required tests failed\b/).find()
+                || !complete.find() || complete.group(1).toInteger() != expected || complete.find()
+                || !passed.find() || passed.group(1).toInteger() != expected || passed.find()) {
+            throw new GradleException("Expected one complete run with exactly ${expected} required GameTests passing; inspect the Minecraft log.")
+        }
+    }
+}

@@ -28,6 +28,8 @@ public final class ModCreativeTabs
                 {
                     category.contents().forEach(entry -> items.add(entry.get().asItem()));
                 }
+                items.add(ModBlocks.JOE_FABRICATION_ITEM.get());
+                items.add(ModItems.JOE_FABRICATION_KIT.get());
                 items.forEach(output::accept);
             })
             .build());

@@ -12,6 +12,7 @@ import javax.annotation.Nullable;
 import org.avp.config.AvpConfig;
 import org.avp.entity.joe.JoeProgram.Cond;
 import org.avp.entity.joe.JoeProgram.Instr;
+import org.avp.registry.ModBlocks;
 import org.avp.registry.ModItems;
 
 import net.minecraft.ChatFormatting;
@@ -167,7 +168,12 @@ public class WorkingJoeEntity extends PathfinderMob
     /** Battery size with its battery modules. */
     public int maxCharge()
     {
-        return capacity() * (1 + upgradeCount("battery"));
+        return batteryCapacity(upgradeCount("battery"));
+    }
+
+    static int batteryCapacity(int batteries)
+    {
+        return (int) Math.min(Integer.MAX_VALUE, (long) capacity() * (1L + batteries));
     }
 
     public int upgradeCount(String id)
@@ -446,11 +452,13 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    /** Low battery: walk to the nearest charger and stand at it until full. */
+    /** Low battery: interrupt work to walk to a charger until the battery is topped up. */
     private class ChargeGoal extends Goal
     {
         @Nullable
         private BlockPos charger;
+        private Walker docking;
+        private int retryDockAt;
 
         ChargeGoal()
         {
@@ -460,7 +468,7 @@ public class WorkingJoeEntity extends PathfinderMob
         @Override
         public boolean canUse()
         {
-            if (!isActive() || isRogue() || !isLowPower() || getTarget() != null)
+            if (!isActive() || isRogue() || !isLowPower() || getTarget() != null || tickCount < retryDockAt)
             {
                 return false;
             }
@@ -471,13 +479,22 @@ public class WorkingJoeEntity extends PathfinderMob
         @Override
         public boolean canContinueToUse()
         {
-            return charger != null && needsCharge() && JoeChargerBlockEntity.isCharger(level(), charger) && getTarget() == null;
+            return charger != null && needsCharge() && JoeChargerBlockEntity.isCharger(level(), charger) && getTarget() == null
+                    && (docking == null || !docking.failed);
         }
 
         @Override
         public void tick()
         {
-            if (charger != null && distanceToSqr(Vec3.atBottomCenterOf(charger)) > 4 && (getNavigation().isDone() || tickCount % 40 < 2))
+            if (charger != null && level().getBlockState(charger).getBlock() instanceof JoeServicePodBlock)
+            {
+                if (docking == null)
+                {
+                    docking = new Walker();
+                }
+                docking.reachedBerth(charger);
+            }
+            else if (charger != null && distanceToSqr(Vec3.atBottomCenterOf(charger)) > 4 && (getNavigation().isDone() || tickCount % 40 < 2))
             {
                 getNavigation().moveTo(charger.getX() + 0.5, charger.getY() + 1, charger.getZ() + 0.5, 1.0);
             }
@@ -487,6 +504,12 @@ public class WorkingJoeEntity extends PathfinderMob
         public void stop()
         {
             getNavigation().stop();
+            if (docking != null && docking.failed)
+            {
+                retryDockAt = tickCount + 100;
+            }
+            docking = null;
+            charger = null;
         }
     }
 
@@ -1156,6 +1179,12 @@ public class WorkingJoeEntity extends PathfinderMob
                 case PLAYER -> strangerNear() && ready(i, 400);
                 case REDSTONE ->
                 {
+                    if (h.action().op == JoeProgram.Op.REPAIRSPARE && !server.isLoaded(h.pos()))
+                    {
+                        // An unavailable watch point is not proof of a low signal.
+                        redstoneWas.remove(i);
+                        yield false;
+                    }
                     boolean on = powered(h.pos());
                     boolean was = redstoneWas.getOrDefault(i, on);
                     redstoneWas.put(i, on);
@@ -1197,7 +1226,7 @@ public class WorkingJoeEntity extends PathfinderMob
             }
             return;
         }
-        interrupt = execute(action);
+        interrupt = action.op == JoeProgram.Op.REPAIRSPARE ? startOutageSpare(action.a, action.b) : execute(action);
     }
 
     private boolean takeMessage(String channel)
@@ -1514,9 +1543,20 @@ public class WorkingJoeEntity extends PathfinderMob
 
         boolean reached(BlockPos pos, double range)
         {
-            target(pos);
             double dist = distanceToSqr(Vec3.atBottomCenterOf(pos));
-            if (dist <= range * range)
+            return walk(pos, dist, dist <= range * range);
+        }
+
+        boolean reachedBerth(BlockPos pod)
+        {
+            return walk(pod.above(), distanceToSqr(JoeServicePodBlock.berth(pod)),
+                    JoeServicePodBlock.isDocked(WorkingJoeEntity.this, pod));
+        }
+
+        private boolean walk(BlockPos pos, double dist, boolean arrived)
+        {
+            target(pos);
+            if (arrived)
             {
                 getNavigation().stop();
                 return true;
@@ -1662,6 +1702,97 @@ public class WorkingJoeEntity extends PathfinderMob
     private static boolean isSeed(ItemStack stack)
     {
         return stack.getItem() instanceof BlockItem block && block.getBlock() instanceof CropBlock;
+    }
+
+    // Dedicated custody: normal cargo commands must never see the outage spare.
+    private ItemStack outageSpare = ItemStack.EMPTY;
+
+    @Nullable
+    Task startOutageSpare(BlockPos supply, BlockPos repair)
+    {
+        outageReport("Containment crack alarm at the wired watch point.");
+        if (!outageSpare.isEmpty())
+        {
+            outageReport("A previous spare is still held. Recover spare before another delivery.");
+            return null;
+        }
+        return new OutageSpareTask(supply, repair);
+    }
+
+    private void outageReport(String message)
+    {
+        log(message);
+        report(message);
+    }
+
+    private void spareHeld()
+    {
+        outageReport("Repair handoff blocked. Recover spare by right-clicking this Joe with an empty hand.");
+    }
+
+    private final class OutageSpareTask implements Task
+    {
+        private final BlockPos supply;
+        private final BlockPos repair;
+        private final Walker walker = new Walker();
+        private boolean carrying;
+
+        OutageSpareTask(BlockPos supply, BlockPos repair)
+        {
+            this.supply = supply;
+            this.repair = repair;
+        }
+
+        @Override
+        public boolean tick()
+        {
+            BlockPos target = carrying ? repair : supply;
+            if (!walker.reached(target, 2.2))
+            {
+                return false;
+            }
+            IItemHandler chest = !walker.failed && level().isLoaded(target)
+                    && level().getBlockEntity(target) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
+                    ? container(target) : null;
+            if (carrying)
+            {
+                if (chest == null || !ItemHandlerHelper.insertItemStacked(chest, outageSpare.copy(), false).isEmpty())
+                {
+                    spareHeld();
+                    return true;
+                }
+                outageSpare = ItemStack.EMPTY;
+                outageReport("Spare delivered to the repair chest at " + where(repair) + ".");
+                swing(InteractionHand.MAIN_HAND);
+                return true;
+            }
+            if (chest != null)
+            {
+                for (int slot = 0; slot < chest.getSlots(); slot++)
+                {
+                    if (chest.getStackInSlot(slot).is(ModBlocks.POWERLINE.get().asItem()))
+                    {
+                        ItemStack extracted = chest.extractItem(slot, 1, false);
+                        if (!extracted.isEmpty())
+                        {
+                            outageSpare = extracted;
+                            carrying = true;
+                            swing(InteractionHand.MAIN_HAND);
+                            return false;
+                        }
+                    }
+                }
+            }
+            outageReport(chest == null ? "Supply chest unavailable; no spare was collected."
+                    : "No spare powerline available in the supply chest.");
+            return true;
+        }
+
+        @Override
+        public String describe()
+        {
+            return carrying ? "carrying outage spare to " + where(repair) : "fetching outage spare at " + where(supply);
+        }
     }
 
     private class HaulTask implements Task
@@ -2271,11 +2402,19 @@ public class WorkingJoeEntity extends PathfinderMob
         @Override
         public boolean tick()
         {
-            if (!walker.reached(charger.above(), 1.8))
+            if (!needsCharge() || !JoeChargerBlockEntity.isCharger(level(), charger))
             {
-                return false;
+                return true;
             }
-            return walker.failed || !needsCharge() || !JoeChargerBlockEntity.isCharger(level(), charger);
+            if (level().getBlockState(charger).getBlock() instanceof JoeServicePodBlock)
+            {
+                walker.reachedBerth(charger);
+            }
+            else
+            {
+                walker.reached(charger.above(), 1.8);
+            }
+            return walker.failed;
         }
 
         @Override
@@ -2294,6 +2433,15 @@ public class WorkingJoeEntity extends PathfinderMob
         if (level().isClientSide)
         {
             return InteractionResult.SUCCESS;
+        }
+        if (hand == InteractionHand.MAIN_HAND && stack.isEmpty() && !player.isShiftKeyDown()
+                && isOwner(player) && distanceToSqr(player) <= 9.0 && !outageSpare.isEmpty()
+                && !(interrupt instanceof OutageSpareTask))
+        {
+            player.setItemInHand(hand, outageSpare);
+            outageSpare = ItemStack.EMPTY;
+            player.sendSystemMessage(Component.literal("Recovered the held spare powerline."));
+            return InteractionResult.CONSUME;
         }
         boolean mine = owner == null || isOwner(player) || player.hasPermissions(2) && player.isCreative();
         if (isRogue())
@@ -2496,6 +2644,8 @@ public class WorkingJoeEntity extends PathfinderMob
         {
             spawnAtLocation(inventory.removeItemNoUpdate(i));
         }
+        spawnAtLocation(outageSpare);
+        outageSpare = ItemStack.EMPTY;
         spawnAtLocation(tool);
         tool = ItemStack.EMPTY;
         for (String id : upgrades)
@@ -2616,6 +2766,10 @@ public class WorkingJoeEntity extends PathfinderMob
         tag.putBoolean("Security", security);
         tag.putByte("Mode", mode());
         tag.put("Inventory", inventory.createTag(registryAccess()));
+        if (!outageSpare.isEmpty())
+        {
+            tag.put("OutageSpare", outageSpare.save(registryAccess()));
+        }
         ListTag ups = new ListTag();
         upgrades.forEach(u -> ups.add(net.minecraft.nbt.StringTag.valueOf(u)));
         tag.put("Upgrades", ups);
@@ -2670,6 +2824,8 @@ public class WorkingJoeEntity extends PathfinderMob
         security = tag.getBoolean("Security");
         entityData.set(MODE, tag.getByte("Mode"));
         inventory.fromTag(tag.getList("Inventory", Tag.TAG_COMPOUND), registryAccess());
+        // Restore custody, not the interrupted route or a new pickup.
+        outageSpare = ItemStack.parseOptional(registryAccess(), tag.getCompound("OutageSpare"));
         upgrades.clear();
         for (Tag u : tag.getList("Upgrades", Tag.TAG_STRING))
         {

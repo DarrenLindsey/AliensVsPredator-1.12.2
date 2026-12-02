@@ -1,0 +1,50 @@
+# AVP verification
+
+On Windows with Java 21 and the dependencies already cached:
+
+    .\gradlew.bat -I tools/avp-smoke/init.gradle verifyAvpSmokeGate runAvpSmoke jar --offline --console=plain
+
+- The gate checks its own logic with one positive and eight negative controls.
+- The NeoForge test run uses a unique disposable world under build/avp-smoke.
+  It requires one complete runtime result with exactly sixteen required tests
+  passing; if intentionally adding a required test, update the count in the
+  runner. A matching count does not verify test identities or assertions.
+- The runner prints the Minecraft log path and writes evidence.json beside the
+  logs directory, recording the count and log SHA-256 only after the guard
+  passes. Keep the JSON and its corresponding log together.
+- Review the diff and run targeted tests for the behavior changed. This gate
+  covers Joe's chest handoff, serialized reload, and a short walking route in
+  three feeder-cut-to-repair scenarios: a controlled cut, a cut by a live
+  Drone's normal sabotage AI, and a sustained cut through specimen release.
+  The Service Pod coverage includes physical docking, FE cut and restore,
+  departing to resume work, and a legacy proximity-charging control.
+  Shell coverage: the Shell Constructor and Shell Storage place their block
+  entities. The Fabrication Chamber builds one boxed Joe for one player
+  shell's FE cost across a power cut and save/load, and is craftable and
+  listed. Syncing, death resync and client rendering are not GameTested.
+  The gate does not verify unscripted hive behavior, production-world
+  pathfinding, rendering, modpack compatibility, or deployment.
+
+## Latest run (2026-12-02, port/1.21.1 with the Joe work merged)
+
+    .\gradlew.bat -I tools/avp-smoke/init.gradle build verifyAvpSmokeGate runAvpSmoke --console=plain
+
+16 required tests passed on NeoForge 21.1.77 (log SHA-256
+`f9d641232c295071ebe45eb84ed810ab4532d3b74fc2608cc8f4e2d9151cdd5d`), including
+`JOE_FABRICATION: one kit, 24000 FE`. A clean build's jar contained no test
+classes or fixtures. Earlier NeoSync/AE2 evidence is on branch
+`wip/joe-neosync-snapshot`; the AE2 Pattern Provider job has not been
+repeated since the chamber moved to the built-in Sync.
+
+## Final client sign-off
+
+Use the [deferred colony outage client checklist](COLONY-OUTAGE-FINAL-PLAYTEST.md).
+
+For connected-player shell acceptance, use the checklist in [SYNC.md](SYNC.md#verification-status).
+
+## Known failure to prevent
+
+One prior Minecraft run logged a startup error but returned success through
+Gradle. Use the runtime summary, not just the launcher status. If a check
+fails, report what was observed, fix or explain the cause, and rerun the exact
+check. Capture a regression guard when the failure is repeatable.

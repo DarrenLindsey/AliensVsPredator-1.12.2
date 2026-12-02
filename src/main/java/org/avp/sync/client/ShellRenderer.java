@@ -25,6 +25,7 @@ import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -221,6 +222,15 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
     void renderConstruction(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float prog, boolean machineParts, boolean renderPlayer,
             PlayerSkin skin)
     {
+        PlayerModel<Player> model = skin.model() == PlayerSkin.Model.SLIM ? slim : wide;
+        model.setAllVisible(true);
+        resetPose(model);
+        renderConstruction(pose, buffers, light, overlay, prog, machineParts, renderPlayer, model, skin.texture());
+    }
+
+    private void renderConstruction(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float prog, boolean machineParts,
+            boolean renderPlayer, HumanoidModel<?> figure, ResourceLocation texture)
+    {
         ShellConstructorModel m = constructor;
         float printProg = -54F;
         if (machineParts)
@@ -402,18 +412,26 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
             pose.pushPose();
             pose.scale(2F, 2F, 2F);
             pose.translate(0D, -0.72D, 0D);
-            PlayerModel<Player> model = skin.model() == PlayerSkin.Model.SLIM ? slim : wide;
-            model.young = false;
-            model.crouching = false;
-            model.riding = false;
-            model.setAllVisible(true);
-            resetPose(model);
+            figure.young = false;
+            figure.crouching = false;
+            figure.riding = false;
             float a = prog >= 1F ? 1F : Mth.clamp((prog - 0.95F) / 0.05F, 0F, 1F);
             int colour = FastColor.ARGB32.colorFromFloat(a, 1F, 1F, 1F);
-            VertexConsumer vc = buffers.getBuffer(a >= 1F ? RenderType.entityCutoutNoCull(skin.texture()) : RenderType.entityTranslucent(skin.texture()));
-            model.renderToBuffer(pose, vc, light, OverlayTexture.NO_OVERLAY, colour);
+            VertexConsumer vc = buffers.getBuffer(a >= 1F ? RenderType.entityCutoutNoCull(texture) : RenderType.entityTranslucent(texture));
+            figure.renderToBuffer(pose, vc, light, OverlayTexture.NO_OVERLAY, colour);
             pose.popPose();
         }
+    }
+
+    /**
+     * Prints a non-player humanoid the same way, for AvP machines that build one (the Seegson fabrication chamber's
+     * Working Joe). The caller sets up the pose as {@link #render} does and the model's part visibility.
+     */
+    public void renderPrintedBody(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float prog, long seed,
+            HumanoidModel<?> figure, ResourceLocation texture)
+    {
+        rand.setSeed(seed);
+        renderConstruction(pose, buffers, light, overlay, prog, false, true, figure, texture);
     }
 
     private static void resetPose(PlayerModel<Player> model)

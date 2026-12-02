@@ -10,6 +10,11 @@ NeoForge 21.1.77, Minecraft 1.21.1, Java 21. Work on branch `port/1.21.1`.
 - AI-coding vocabulary (handoff, compaction, automated check, spec, ticket...): The AI Coding Dictionary,
   https://github.com/mattpocock/dictionary-of-ai-coding
 
+## Licensed code inside this repo
+- `ichunutil/`: iChunUtil by iChun (LGPL-3.0), bundled as its own mod (jar-in-jar). Change it only as its README allows.
+- `src/main/java/org/avp/sync/` and `textures/sync/`: the Sync port (LGPL-3.0, derived from iChun's Sync). Keep the
+  licence header on every file; new files there get the same header.
+
 ## Conventions
 - Register everything through the DeferredRegisters in `org.avp.registry`.
 - Every server setting goes in `AvpConfig.SERVER` with `avp.configuration.<name>` and `.tooltip` keys in `en_us.json`.

@@ -5,13 +5,12 @@ AliensVsPredator for Minecraft 1.12.2 by Ri5ux and contributors (github.com/Ri5u
 Models, textures, sounds and lore come from that mod.
 
 ## Inspirations
-- **Cloning** (Clone Vat, Shell Storage Pod, body transfer, death recovery): based on the idea of
-  **Sync by iChun** (https://github.com/iChun/Sync, a ModJam 3 entry), where you grow shells in a
-  Shell Constructor, keep them in Shell Storage and sync between them.
-  This port's cloning code (`org.avp.cloning`) is our own implementation, written for NeoForge 1.21.1;
-  no Sync source code is included.
-  Sync is licensed under the GNU LGPL v3 (with the GPL v3 text it references). If any of its source
-  code, textures or models are ever copied or adapted into this mod, keep its copyright and license
-  notices with that code and follow the LGPL v3's terms for it.
+- **Shell syncing** (W-Y Shell Constructor, Shell Storage, Treadmill, Synchronisation Core, death resync, the sync
+  menu and camera): a port of **Sync by iChun** (https://github.com/iChun/Sync, a ModJam 3 entry, MC 1.12.2) to
+  NeoForge 1.21.1. The code in `org.avp.sync` and the textures in `assets/avp/textures/sync/` are derived from Sync
+  and stay under the **GNU LGPL v3** (licence texts in `META-INF/licenses/sync/`; each source file keeps the notice).
+- **iChunUtil by iChun** (https://github.com/iChun/iChunUtil, branch 1.21, LGPL-3.0) is bundled as its own mod inside
+  our jar (jar-in-jar, `ichunutil/`), unchanged apart from the build adjustments listed in `ichunutil/README.md`.
+  It ships toml4j (MIT) alongside.
 - **AI-coding vocabulary** used in our agent docs: The AI Coding Dictionary by Matt Pocock
   (https://github.com/mattpocock/dictionary-of-ai-coding).

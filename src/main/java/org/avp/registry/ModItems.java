@@ -77,6 +77,8 @@ public final class ModItems
     /** Lithium: reacts with water (see LithiumItem). */
     public static final DeferredItem<Item> INGOT_LITHIUM = ITEMS.register("ingot_lithium",
             () -> new org.avp.item.LithiumItem(new Item.Properties()));
+    /** Sync's Sync Core (ported from Sync by iChun, LGPL-3.0): the heart of shell constructors and storages. */
+    public static final DeferredItem<Item> SYNC_CORE = simple("sync_core", Tab.CRAFTING, 64);
     /** New: a small electric motor (turrets, stasis mechanisms, Working Joes). */
     public static final DeferredItem<Item> PART_SERVO = simple("part_servo", Tab.CRAFTING, 64);
     /** New: the M314 motion tracker's sensor package (turret targeting, door sensors). */

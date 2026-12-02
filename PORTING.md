@@ -328,7 +328,7 @@ Seegson "Working Joe" androids you build and set up as a network:
 - They need power (charging stations on the power network) and can be "hacked" or go hostile
   (config), like in Alien: Isolation.
 
-## Cloning (inspired by iChun's Sync) - first pass done, see "Hive pass 2 (Codex, Nov 2026)"; original plan below
+## Cloning (Sync) - ported, see "Shell syncing (Sync port)"; original plan below
 
 - A **clone vat / shell constructor** grows a copy of you (costs power, materials, maybe biomass).
 - A **shell storage** pod keeps clones; step into one to switch bodies (each keeps its own inventory).
@@ -422,13 +422,31 @@ the port has its own code that does the same jobs (e.g. `tools/convert_models.py
   sends the nearest Drone to build it; `/avp blueprint clear`. Limited by hiveBlueprintMaxBlocks.
 - **Basic jelly** is hive food; **acid pools** are left by acid blood and burn whatever stands in them.
 - **Egg sac**: the Queen deploys her ovipositor in her chamber; Facehugger grip and attached-tail fixes.
-- **Cloning** (org.avp.cloning): a Clone Vat (powered, cloning.growthPower FE/t for cloning.growthTicks) grows a
-  shell from a slimeball (or a Xenomorph DNA sample: reinforced chitin, +2 armour) into a Shell Storage Pod beside it.
-  Use a vacant pod to transfer into a stored shell (your current body stays behind). With cloning.deathRecovery you
-  wake in your nearest ready shell in the dimension you died in (at most 3 unloaded pods are checked per death).
-  Breaking a pod drops its body's gear, or returns the biomass of a shell still growing; so does removing the vat.
-  Vat and pod have their own block entities (CloneVatBlockEntity, ShellPodBlockEntity; pods keep the old id
-  "clone_machine", so vats placed before this change lose only their stored FE; pods saved mid-growth get their biomass
-  back from the old chitin flag). Not in the 1.12.2 mod: inspired by iChun's Sync (github.com/iChun/Sync, LGPL v3);
-  our own code, credited in CREDITS.md and the mod's credits line.
+- **Cloning** is now a port of **Sync by iChun** (see "Shell syncing (Sync port)" below); the earlier Clone Vat /
+  Shell Storage Pod (org.avp.cloning) were removed.
 - Glossary: `CONTEXT.md`. Agent brief: `AGENTS.md`.
+
+## Shell syncing (Sync port) - org.avp.sync
+A port of **Sync by iChun** (github.com/iChun/Sync, MC 1.12.2, LGPL-3.0) to NeoForge 1.21.1, built on the bundled
+**iChunUtil 1.0.3** (ichunutil/, LGPL-3.0, jar-in-jar). Files in org.avp.sync carry the LGPL notice; the licence texts
+ship in META-INF/licenses/sync/. Textures are Sync's (textures/sync/); models converted with tools/convert_models.py.
+- **W-Y Shell Constructor** (2 tall): use it to give it your DNA (2 half-hearts, configurable). It prints an empty shell
+  of you, powered by treadmills in the 3x3 around it or FE (max 24 FE/t, 1 FE = 2 units; 48,000 units per shell).
+  Creative: use it again to finish instantly.
+- **W-Y Shell Storage** (2 tall): needs a redstone signal (and power if shellStoragePowerRequirement > 0). Walk in and the
+  radial sync menu opens: move the mouse to a shell, left click to sync, right click to cancel. Your current body stays
+  in the storage (with its inventory), shown standing inside; the camera zooms out and into the other shell.
+  Name tag: names the storage. Bed: marks it as a home shell (cyan light) - preferred when you die.
+- **Death**: with shells available you don't die; the body you were in drops its inventory (unless keepInventory) and
+  you wake in your nearest finished shell (home first; cross-dimension if allowed). overrideDeathIfThereAreAvailableShells:
+  0 off, 1 storages only, 2 storages or finished constructors. reduceHealthOnDeathSync lowers max health each time.
+- **Treadmill** (2 long): lead a pig (2) or wolf (4) on and use it, or use a pig/wolf spawn egg on it in creative. Power
+  grows with run time; tamed runners give less; right-click the runner to take it off. Pushes FE into adjacent machines.
+- **Synchronisation Core**: crafting part (Sync's recipe). Recipes are Sync's.
+- Shells keep their chunks loaded (allowChunkLoading) so you can sync to them from anywhere. Breaking a storage with a
+  stored body drops that body's gear; breaking the shell someone is syncing into kills them ("synced into a dead shell").
+- /avpsync clear <player>: unstick a player left mid-sync.
+- Changes from Sync: shells are keyed by UUID; death resync cancels the death instead of reviving a dead player; the
+  shell list only sends visible gear to clients; the printed shell fades in (no stencil); the shatter effect samples the
+  skin per pixel; Waila/TOP, Morph and hardcore recipes not ported. API: org.avp.sync.api.SyncStartEvent.
+- Not yet verified in game. Possible tuning: radial mouse sensitivity, zoom camera, model/skin alignment.

@@ -1,6 +1,0 @@
-{
-  "parent": "avp:block/clone_vat",
-  "textures": {
-    "tank": "avp:block/cloning/tank_growing"
-  }
-}

@@ -31,10 +31,12 @@ public class BlockEntityItemRenderer extends BlockEntityWithoutLevelRenderer
     /** Blocks whose model is bigger than one block get shrunk to fit inventory slots. */
     private static float itemScale(Block block)
     {
-        return Map.of(ModBlocks.CRYOSTASISTUBE.get(), 0.5F, ModBlocks.MEDPOD.get(), 0.35F,
-                ModBlocks.BLASTDOOR.get(), 0.25F, ModBlocks.BLASTDOOR_SEVASTOPOL.get(), 0.33F,
-                ModBlocks.SATELLITEDISH.get(), 0.33F, ModBlocks.TESLACOIL.get(), 0.45F,
-                ModBlocks.GENERATOR.get(), 0.6F, ModBlocks.TERMINAL.get(), 0.4F).getOrDefault(block, 1F);
+        return Map.ofEntries(Map.entry(ModBlocks.CRYOSTASISTUBE.get(), 0.5F), Map.entry(ModBlocks.MEDPOD.get(), 0.35F),
+                Map.entry(ModBlocks.BLASTDOOR.get(), 0.25F), Map.entry(ModBlocks.BLASTDOOR_SEVASTOPOL.get(), 0.33F),
+                Map.entry(ModBlocks.SATELLITEDISH.get(), 0.33F), Map.entry(ModBlocks.TESLACOIL.get(), 0.45F),
+                Map.entry(ModBlocks.GENERATOR.get(), 0.6F), Map.entry(ModBlocks.TERMINAL.get(), 0.4F),
+                Map.entry(ModBlocks.SHELL_CONSTRUCTOR.get(), 0.5F), Map.entry(ModBlocks.SHELL_STORAGE.get(), 0.5F),
+                Map.entry(ModBlocks.TREADMILL.get(), 0.5F)).getOrDefault(block, 1F);
     }
 
     @Override

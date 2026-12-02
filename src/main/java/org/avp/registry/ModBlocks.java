@@ -316,12 +316,17 @@ public final class ModBlocks
     public static final DeferredBlock<org.avp.entity.xenomorph.lab.XenoReactorBlock> XENO_REACTOR = register("xeno_reactor", Tab.BLOCKS,
             () -> new org.avp.entity.xenomorph.lab.XenoReactorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                     .strength(8F, 30F).requiresCorrectToolForDrops().lightLevel(s -> s.getValue(org.avp.entity.xenomorph.lab.XenoReactorBlock.LIT) ? 11 : 3)));
-    public static final DeferredBlock<org.avp.cloning.CloneMachineBlock> CLONE_VAT = register("clone_vat", Tab.BLOCKS,
-            () -> new org.avp.cloning.CloneMachineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
-                    .strength(4F, 12F).requiresCorrectToolForDrops()));
-    public static final DeferredBlock<org.avp.cloning.CloneMachineBlock> SHELL_STORAGE_POD = register("shell_storage_pod", Tab.BLOCKS,
-            () -> new org.avp.cloning.CloneMachineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
-                    .strength(4F, 12F).requiresCorrectToolForDrops().noOcclusion()));
+
+    // ---- Shell syncing (org.avp.sync, ported from Sync by iChun, LGPL-3.0) ----
+    public static final DeferredBlock<org.avp.sync.ShellBlock> SHELL_CONSTRUCTOR = register("shell_constructor", Tab.BLOCKS,
+            () -> new org.avp.sync.ShellBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(3F, 12F).requiresCorrectToolForDrops().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK), true));
+    public static final DeferredBlock<org.avp.sync.ShellBlock> SHELL_STORAGE = register("shell_storage", Tab.BLOCKS,
+            () -> new org.avp.sync.ShellBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(3F, 12F).requiresCorrectToolForDrops().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK), false));
+    public static final DeferredBlock<org.avp.sync.TreadmillBlock> TREADMILL = register("treadmill", Tab.BLOCKS,
+            () -> new org.avp.sync.TreadmillBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).sound(SoundType.METAL)
+                    .strength(2F, 6F).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     // ---- Seegson PneuPost (org.avp.pneumatic) ----
     public static final DeferredBlock<org.avp.pneumatic.TubeBlock> PNEUMATIC_TUBE = register("pneumatic_tube", Tab.BLOCKS,

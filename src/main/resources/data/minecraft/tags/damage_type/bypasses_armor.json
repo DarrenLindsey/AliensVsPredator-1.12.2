@@ -3,6 +3,8 @@
   "values": [
     "avp:sentry_ap",
     "avp:chestburster",
-    "avp:acid"
+    "avp:acid",
+    "avp:shell_construct",
+    "avp:sync_fail"
   ]
 }

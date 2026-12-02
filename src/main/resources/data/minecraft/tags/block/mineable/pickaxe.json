@@ -166,7 +166,8 @@
     "avp:incubation_tank",
     "avp:queen_cell",
     "avp:xeno_reactor",
-    "avp:clone_vat",
-    "avp:shell_storage_pod"
+    "avp:shell_constructor",
+    "avp:shell_storage",
+    "avp:treadmill"
   ]
 }

@@ -48,6 +48,13 @@ public final class ModDamageTypes
     public static final ResourceKey<DamageType> CHESTBURSTER = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "chestburster"));
 
+    /** Giving a Shell Constructor your DNA (Sync: "shellConstruct"). */
+    public static final ResourceKey<DamageType> SHELL_CONSTRUCT = ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "shell_construct"));
+    /** Syncing into a shell that was destroyed mid-transfer (Sync: "syncFail"). */
+    public static final ResourceKey<DamageType> SYNC_FAIL = ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "sync_fail"));
+
     public static DamageSource of(Level level, ResourceKey<DamageType> key)
     {
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key));

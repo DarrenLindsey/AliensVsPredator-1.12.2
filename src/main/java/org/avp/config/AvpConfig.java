@@ -107,6 +107,7 @@ public final class AvpConfig
         public final ModConfigSpec.DoubleValue fernBrightness;
         public final ModConfigSpec.BooleanValue showCopiedTextures;
         public final ModConfigSpec.DoubleValue trophySize;
+        public final ModConfigSpec.IntValue syncShowShellInfo;
 
         Client(ModConfigSpec.Builder b)
         {
@@ -120,6 +121,11 @@ public final class AvpConfig
             trophySize = b
                     .comment("Size of placed skulls, biomasks and heads. 1.0 = normal; 2.0 = twice as big.")
                     .defineInRange("trophySize", 1.0, 0.25, 3.0);
+            b.pop();
+            b.push("sync");
+            syncShowShellInfo = b
+                    .comment("Shell info in the sync menu: 0 = none, 1 = just the name, 2 = name, coordinates and dimension.")
+                    .defineInRange("showAllShellInfoInGui", 1, 0, 2);
             b.pop();
         }
     }
@@ -148,9 +154,18 @@ public final class AvpConfig
         public final ModConfigSpec.IntValue medpodBoostMinTicks;
         public final ModConfigSpec.IntValue medpodRegenerationTicks;
         public final ModConfigSpec.IntValue medpodAbsorptionTicks;
-        public final ModConfigSpec.BooleanValue cloneDeathRecovery;
-        public final ModConfigSpec.IntValue cloneGrowthTicks;
-        public final ModConfigSpec.IntValue clonePower;
+        // Sync (ported from iChun's Sync, LGPL-3.0; see org.avp.sync)
+        public final ModConfigSpec.IntValue syncShellConstructionPower;
+        public final ModConfigSpec.IntValue syncShellStoragePower;
+        public final ModConfigSpec.IntValue syncAllowCrossDimensional;
+        public final ModConfigSpec.IntValue syncReduceHealthOnDeathSync;
+        public final ModConfigSpec.IntValue syncDamageOnShellConstruction;
+        public final ModConfigSpec.IntValue syncOverrideDeath;
+        public final ModConfigSpec.BooleanValue syncPrioritizeHomeShell;
+        public final ModConfigSpec.BooleanValue syncCrossDimensionalOnDeath;
+        public final ModConfigSpec.BooleanValue syncAllowChunkLoading;
+        public final ModConfigSpec.IntValue syncEnergyRatio;
+        public final ModConfigSpec.BooleanValue syncTransferPersistentItems;
 
         public final ModConfigSpec.IntValue solarPanelOutput;
         public final ModConfigSpec.IntValue generatorOutput;
@@ -807,16 +822,40 @@ public final class AvpConfig
                     .defineInRange("medpodAbsorptionTicks", 600, 0, 12_000);
             b.pop();
 
-            b.push("cloning");
-            cloneDeathRecovery = b
-                    .comment("Wake up in your nearest ready Shell Storage Pod in the dimension where you died, when it has a clear exit.")
-                    .define("deathRecovery", true);
-            cloneGrowthTicks = b
-                    .comment("Ticks a Clone Vat takes to grow a shell (while powered).")
-                    .defineInRange("growthTicks", 600, 20, 1_000_000);
-            clonePower = b
-                    .comment("FE per tick a Clone Vat draws while growing a shell.")
-                    .defineInRange("growthPower", 20, 0, 1_000_000);
+            b.comment("Shell syncing (W-Y Shell Constructor / Shell Storage), ported from Sync by iChun.").push("sync");
+            syncShellConstructionPower = b
+                    .comment("Power a Shell Constructor needs to build a shell (Sync's 'piggawatts'; FE x energyRatio).")
+                    .defineInRange("shellConstructionPowerRequirement", 48000, 0, Integer.MAX_VALUE);
+            syncShellStoragePower = b
+                    .comment("Power per tick a Shell Storage needs to keep its shell active. 0 = only a redstone signal.")
+                    .defineInRange("shellStoragePowerRequirement", 0, 0, Integer.MAX_VALUE);
+            syncAllowCrossDimensional = b
+                    .comment("Cross-dimensional syncing: 0 = no, 1 = yes but not into or out of The End, 2 = yes, even The End.")
+                    .defineInRange("allowCrossDimensional", 1, 0, 2);
+            syncReduceHealthOnDeathSync = b
+                    .comment("Max health lost (half hearts, cumulative) each time you are resynced after dying.")
+                    .defineInRange("reduceHealthOnDeathSync", 0, 0, 1000);
+            syncDamageOnShellConstruction = b
+                    .comment("Damage (half hearts) taken when you give a Shell Constructor your DNA.")
+                    .defineInRange("damageGivenOnShellConstruction", 2, 0, 1000);
+            syncOverrideDeath = b
+                    .comment("When you die and own other shells: 0 = die normally, 1 = resync into a Shell Storage, 2 = into a storage or a finished constructor.")
+                    .defineInRange("overrideDeathIfThereAreAvailableShells", 1, 0, 2);
+            syncPrioritizeHomeShell = b
+                    .comment("On death, prefer a 'home' shell (marked with a bed) over the nearest one.")
+                    .define("prioritizeHomeShellOnDeath", true);
+            syncCrossDimensionalOnDeath = b
+                    .comment("On death, allow resyncing into a shell in another dimension (still limited by allowCrossDimensional).")
+                    .define("crossDimensionalSyncingOnDeath", true);
+            syncAllowChunkLoading = b
+                    .comment("Keep the chunks of registered shells loaded so you can sync into them from anywhere.")
+                    .define("allowChunkLoading", true);
+            syncEnergyRatio = b
+                    .comment("Shell power units per FE (Sync's RF:PG ratio). Default: 1 FE = 2 units.")
+                    .defineInRange("energyRatio", 2, 1, 1000);
+            syncTransferPersistentItems = b
+                    .comment("Carry items other mods keep on death (soulbound and so on) over to the new shell.")
+                    .define("transferPersistentItems", true);
             b.pop();
         }
     }

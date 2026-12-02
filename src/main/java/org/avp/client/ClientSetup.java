@@ -55,7 +55,9 @@ public final class ClientSetup
         event.registerLayerDefinition(WeaverModel.BUILDER, WeaverModel::builderLayer);
         event.registerLayerDefinition(WeaverModel.COATER, WeaverModel::coaterLayer);
         event.registerLayerDefinition(BlastDoorRenderer.ALARM_LAYER, BlastDoorRenderer::createAlarmLight);
-        event.registerLayerDefinition(org.avp.client.render.ClonePodRenderer.LAYER, org.avp.client.render.ClonePodRenderer::createShellLayer);
+        event.registerLayerDefinition(org.avp.sync.client.model.ShellConstructorModel.LAYER, org.avp.sync.client.model.ShellConstructorModel::createLayer);
+        event.registerLayerDefinition(org.avp.sync.client.model.ShellStorageModel.LAYER, org.avp.sync.client.model.ShellStorageModel::createLayer);
+        event.registerLayerDefinition(org.avp.sync.client.model.TreadmillModel.LAYER, org.avp.sync.client.model.TreadmillModel::createLayer);
         event.registerLayerDefinition(org.avp.client.render.HumanRenderer.LAYER, org.avp.client.render.HumanRenderer::createLayer);
         event.registerLayerDefinition(org.avp.client.render.PowerLoaderRenderer.LAYER, org.avp.client.render.PowerLoaderRenderer::createLayer);
     }
@@ -81,7 +83,6 @@ public final class ClientSetup
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event)
     {
         event.registerBlockEntityRenderer(ModBlockEntities.MODEL_BLOCK.get(), ModelBlockRenderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntities.SHELL_POD.get(), org.avp.client.render.ClonePodRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BELT_ANCHOR.get(), org.avp.client.render.SplineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CABLE_PYLON.get(), org.avp.client.render.SplineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.HOSE_ANCHOR.get(), org.avp.client.render.SplineRenderer::new);
@@ -112,6 +113,9 @@ public final class ClientSetup
         event.registerBlockEntityRenderer(ModBlockEntities.POWER_MACHINE.get(), org.avp.client.render.PowerMachineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.XENO_LAB.get(), org.avp.client.render.LabRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.QUEEN_CELL.get(), org.avp.client.render.QueenCellRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SHELL_CONSTRUCTOR.get(), org.avp.sync.client.ShellRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SHELL_STORAGE.get(), org.avp.sync.client.ShellRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.TREADMILL.get(), org.avp.sync.client.TreadmillRenderer::new);
     }
 
     /** Skull/biomask/head/fern items draw their 3D model too. */
@@ -150,6 +154,7 @@ public final class ClientSetup
         };
         event.registerItem(beItems, Arrays.stream(ModBlocks.poweredBlocks()).map(Block::asItem).toArray(Item[]::new));
         event.registerItem(beItems, ModBlocks.BLASTDOOR.get().asItem(), ModBlocks.BLASTDOOR_SEVASTOPOL.get().asItem());
+        event.registerItem(beItems, ModBlocks.SHELL_CONSTRUCTOR.get().asItem(), ModBlocks.SHELL_STORAGE.get().asItem(), ModBlocks.TREADMILL.get().asItem());
         // power blocks drawn by a renderer (the redstone emitter is a normal cube model)
         event.registerItem(beItems, Arrays.stream(ModBlocks.powerMachines()).filter(b -> b != ModBlocks.REDSTONEEMITTER.get())
                 .map(Block::asItem).toArray(Item[]::new));

@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,half=lower": {
+      "model": "avp:block/sync_machine"
+    },
+    "facing=north,half=upper": {
+      "model": "avp:block/sync_machine"
+    },
+    "facing=south,half=lower": {
+      "model": "avp:block/sync_machine"
+    },
+    "facing=south,half=upper": {
+      "model": "avp:block/sync_machine"
+    },
+    "facing=east,half=lower": {
+      "model": "avp:block/sync_machine"
+    },
+    "facing=east,half=upper": {
+      "model": "avp:block/sync_machine"
+    },
+    "facing=west,half=lower": {
+      "model": "avp:block/sync_machine"
+    },
+    "facing=west,half=upper": {
+      "model": "avp:block/sync_machine"
+    }
+  }
+}

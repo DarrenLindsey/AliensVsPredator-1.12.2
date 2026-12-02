@@ -137,20 +137,33 @@ How secure a Queen Containment Cell is; at 0% the Queen breaks out.
 **Xeno Bio-Reactor**:
 The generator that burns Contained Ovamorphs for power and must be water-cooled.
 
-### Cloning
+### Shell syncing (Sync)
 
 **Shell**:
-A spare body grown in a Clone Vat and kept in a Shell Storage Pod.
-_Avoid_: clone body
+A body of a player kept in a Shell Storage or printed by a Shell Constructor, that the player can sync into.
+_Avoid_: clone body, clone
 
-**Stored Body**:
-Whatever a Shell Storage Pod holds for its owner: a fresh shell, or a body left behind after a transfer.
+**Shell Constructor**:
+The two-block machine that prints a new, empty shell of whoever gave it their DNA.
+_Avoid_: clone vat
 
-**Body Transfer**:
-Moving a player from their current body into a stored shell, leaving the old body in a pod.
+**Shell Storage**:
+The two-block pod that holds a shell, and where a player stands to sync to another shell.
+_Avoid_: shell storage pod
 
-**Death Recovery**:
-Waking in the nearest ready shell after dying.
+**Sync**:
+Moving a player's mind from the body they're in into another shell; the old body stays behind in its storage.
+_Avoid_: body transfer
+
+**Home Shell**:
+A Shell Storage marked with a bed; preferred when a player dies.
+
+**Death Resync**:
+Waking in your nearest shell instead of dying; the body you died in drops its gear.
+_Avoid_: death recovery
+
+**Treadmill**:
+The two-block belt a pig or wolf runs on to power nearby shell machines.
 
 ### Working Joes and logistics
 

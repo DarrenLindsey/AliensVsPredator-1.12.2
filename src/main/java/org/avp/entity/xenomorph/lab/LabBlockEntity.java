@@ -143,6 +143,16 @@ public class LabBlockEntity extends BlockEntity implements MenuProvider
     public static void serverTick(Level level, BlockPos pos, BlockState state, LabBlockEntity be)
     {
         boolean working = be.kind == LabKind.GENE_SEQUENCER ? be.tickSequencer() : be.tickIncubator((ServerLevel) level);
+        if (be.kind == LabKind.INCUBATION_TANK)
+        {
+            EntityType<?> s = XenoLab.species(be.items.getStackInSlot(0));
+            String id = s == null ? "" : s.toString();
+            if (!id.equals(be.sentSpecies) || (working && level.getGameTime() % 40 == 0))
+            {
+                be.sentSpecies = id;
+                be.sync();
+            }
+        }
         if (state.getValue(LabBlock.LIT) != working)
         {
             level.setBlock(pos, state.setValue(LabBlock.LIT, working), 3);
@@ -296,6 +306,62 @@ public class LabBlockEntity extends BlockEntity implements MenuProvider
         {
             tag.putUUID("Owner", owner);
         }
+    }
+
+
+    // ------------------------------------------------------------------ client sync (what the renderers draw)
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
+    {
+        CompoundTag tag = new CompoundTag();
+        writeSync(tag);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket()
+    {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries)
+    {
+        readSync(tag);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,
+            HolderLookup.Provider registries)
+    {
+        readSync(pkt.getTag());
+    }
+
+    private void sync()
+    {
+        if (level != null && !level.isClientSide)
+        {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Client side: the species gestating in an Incubation Tank ("" if none) and how far along it is. */
+    public String clientSpecies = "";
+    public float clientProgress;
+    private String sentSpecies = "";
+
+    private void writeSync(CompoundTag tag)
+    {
+        EntityType<?> species = kind == LabKind.INCUBATION_TANK ? XenoLab.species(items.getStackInSlot(0)) : null;
+        tag.putString("Species", species == null ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(species).toString());
+        tag.putFloat("Growth", (float) progress / needed());
+    }
+
+    private void readSync(CompoundTag tag)
+    {
+        clientSpecies = tag.getString("Species");
+        clientProgress = tag.getFloat("Growth");
     }
 
     @Override

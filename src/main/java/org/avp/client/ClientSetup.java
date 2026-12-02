@@ -98,6 +98,8 @@ public final class ClientSetup
         event.registerBlockEntityRenderer(ModBlockEntities.ASSEMBLER.get(), org.avp.client.render.AssemblerRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.POWERLINE.get(), org.avp.client.render.PowerlineRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.POWER_MACHINE.get(), org.avp.client.render.PowerMachineRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.XENO_LAB.get(), org.avp.client.render.LabRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.QUEEN_CELL.get(), org.avp.client.render.QueenCellRenderer::new);
     }
 
     /** Skull/biomask/head/fern items draw their 3D model too. */

@@ -209,6 +209,11 @@ public class QueenCellBlockEntity extends BlockEntity
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, QueenCellBlockEntity cell)
     {
+        if (cell.sentOccupied != (cell.queen != null) || level.getGameTime() % 100 == 0)
+        {
+            cell.sentOccupied = cell.queen != null;
+            cell.sync();
+        }
         if (cell.queen == null)
         {
             return;
@@ -306,6 +311,61 @@ public class QueenCellBlockEntity extends BlockEntity
             }
         }
         setChanged();
+    }
+
+
+    // ------------------------------------------------------------------ client sync (what the renderers draw)
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
+    {
+        CompoundTag tag = new CompoundTag();
+        writeSync(tag);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket()
+    {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries)
+    {
+        readSync(tag);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,
+            HolderLookup.Provider registries)
+    {
+        readSync(pkt.getTag());
+    }
+
+    private void sync()
+    {
+        if (level != null && !level.isClientSide)
+        {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Client side: whether the restraints are engaged, and integrity (for the warning glow). */
+    public boolean clientOccupied;
+    public float clientIntegrity = 100F;
+    private boolean sentOccupied;
+
+    private void writeSync(CompoundTag tag)
+    {
+        tag.putBoolean("Occupied", queen != null);
+        tag.putFloat("Integrity", integrity);
+    }
+
+    private void readSync(CompoundTag tag)
+    {
+        clientOccupied = tag.getBoolean("Occupied");
+        clientIntegrity = tag.getFloat("Integrity");
     }
 
     @Override

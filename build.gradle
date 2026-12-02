@@ -37,7 +37,17 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
+        // the bundled library runs as its own mod in dev runs too
+        ichunutil {
+            sourceSet(project(':ichunutil').sourceSets.main)
+        }
     }
+}
+
+dependencies {
+    // iChunUtil (LGPL-3.0, by iChun): compiled against and shipped inside our jar as a jar-in-jar.
+    implementation project(':ichunutil')
+    jarJar(project(':ichunutil'))
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {

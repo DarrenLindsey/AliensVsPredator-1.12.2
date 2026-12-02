@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "me.ichun.mods.ichunutil.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "EntityMixin",
+    "LevelStorageAccessAccessorMixin",
+    "MinecraftServerAccessorMixin",
+    "PlayerMixin"
+  ],
+  "client": [
+    "client.ChatListenerMixin",
+    "client.ClientLevelMixin",
+    "client.LivingEntityRendererAccessorMixin",
+    "client.LivingEntityRendererMixin",
+    "client.MinecraftMixin",
+    "client.MouseHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

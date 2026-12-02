@@ -11,3 +11,6 @@ plugins {
 }
 
 rootProject.name = 'aliensvspredator'
+
+// iChunUtil (LGPL-3.0, by iChun): built as its own mod and bundled inside the AvP jar. See ichunutil/README.md.
+include 'ichunutil'

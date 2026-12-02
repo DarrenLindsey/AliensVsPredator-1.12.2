@@ -1,0 +1,55 @@
+// iChunUtil (LGPL-3.0, by iChun), vendored from github.com/iChun/iChunUtil branch 1.21 (commit e809b85)
+// and built as its own mod jar, which AliensVsPredator ships inside its jar (jar-in-jar).
+// Changes from upstream: Fabric @Environment annotations swapped for NeoForge @OnlyIn (upstream does this
+// at build time), no refmap (NeoForge runs on Mojang names), themes.zip pre-built, single NeoForge project.
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+version = '1.0.3'
+group = 'me.ichun.mods'
+
+base {
+    archivesName = 'iChunUtil-1.21.1-NeoForge'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+    // src/main/resources/META-INF/accesstransformer.cfg is picked up automatically
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // iChunUtil's config files use toml4j (MIT). Upstream shades it; we ship it alongside as a library.
+    implementation 'com.moandjiezana.toml:toml4j:0.7.2'
+    jarJar('com.moandjiezana.toml:toml4j:[0.7.2,0.8)') {
+        version { prefer '0.7.2' }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    from(project.projectDir) {
+        include 'COPYING', 'COPYING.LESSER'
+    }
+    manifest {
+        attributes(
+                'Specification-Title': 'ichunutil',
+                'Specification-Vendor': 'iChun',
+                'Specification-Version': project.version,
+                'Implementation-Title': 'iChunUtil',
+                'Implementation-Version': project.version,
+                'Implementation-Vendor': 'iChun',
+                'MixinConfigs': 'ichunutil.mixins.json'
+        )
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "avp:joe_charger"
+    },
+    {
+      "item": "avp:part_processor"
+    }
+  ],
+  "result": {
+    "id": "avp:joe_service_pod",
+    "count": 1
+  }
+}

@@ -1,0 +1,145 @@
+// Opt in with -I tools/avp-smoke/init.gradle runAvpSmoke.
+gradle.beforeProject { p ->
+    if (p == p.rootProject && p.hasProperty('avpSyncCompat')) {
+        // Keep the NeoForge override and its build products out of the default AVP build.
+        p.layout.buildDirectory.set(p.file('build/avp-sync-compat/compile'))
+    }
+    p.pluginManager.withPlugin('net.neoforged.moddev') {
+        def fixtures = p.file('tools/avp-smoke')
+        boolean syncCompat = p.hasProperty('avpSyncCompat')
+        def runtime = p.layout.buildDirectory.dir('avp-smoke/' + UUID.randomUUID()).get().asFile
+        def syncJars = []
+        if (syncCompat) {
+            if (p.findProperty('neo_version') != '21.1.169') {
+                throw new GradleException('Sync compatibility requires -Pneo_version=21.1.169.')
+            }
+            def deps = p.file(p.findProperty('avpSyncDeps') ?: 'build/avp-sync-compat/deps')
+            syncJars = AvpSmokeEvidence.verifiedSyncArtifacts(deps)
+            p.sourceSets.main.java.srcDir(p.file('tools/avp-sync-compat/java'))
+            p.dependencies.add('compileOnly', p.files(syncJars))
+        }
+        p.sourceSets.main.java.srcDir(new File(fixtures, 'java'))
+        p.sourceSets.main.resources.srcDir(new File(fixtures, 'resources'))
+        p.tasks.named('jar') {
+            exclude 'org/avp/smoke/**', 'org/avp/cloning/CloneLoadoutSmoke*.class', 'org/avp/cloning/CloneRecoverySmoke*.class', 'org/avp/entity/joe/JoeInteractionInventorySmoke*.class', 'org/avp/entity/joe/JoeOutageSpareSmoke*.class', 'org/avp/entity/joe/JoeServicePodSmoke*.class', 'org/avp/entity/joe/JoeFabricationSmoke*.class', 'data/avp/structure/smoke_empty.nbt', 'data/avp/structure/colony_outage_empty.nbt'
+        }
+        // Update deliberately when the set of required smoke tests changes.
+        int expectedRequiredTests = syncCompat ? 22 : 19
+        p.tasks.register('verifyAvpSmokeGate') {
+            group = 'verification'
+            description = 'Checks that the AVP evidence gate rejects silent and partial test runs.'
+            doLast {
+                AvpSmokeEvidence.requirePass('4 GAME TESTS COMPLETE\nAll 4 required tests passed :)', 4)
+                [
+                        '',
+                        'Failed to start the minecraft server',
+                        '3 GAME TESTS COMPLETE\nAll 3 required tests passed :)',
+                        '4 GAME TESTS COMPLETE\nAll 3 required tests passed :)',
+                        '5 GAME TESTS COMPLETE\nAll 4 required tests passed :)',
+                        '4 GAME TESTS COMPLETE\n1 required tests failed :(',
+                        'All 4 required tests passed :)',
+                        '4 GAME TESTS COMPLETE\nAll 4 required tests passed :)\nAll 4 required tests passed :)'
+                ].each { sample ->
+                    try {
+                        AvpSmokeEvidence.requirePass(sample, 4)
+                    } catch (GradleException expected) {
+                        return
+                    }
+                    throw new GradleException('Evidence gate accepted an invalid fixture.')
+                }
+                logger.lifecycle('AVP evidence gate: 1 positive and 8 negative controls passed.')
+                if (syncCompat) {
+                    AvpSmokeEvidence.requireSyncEvidence(
+                            'Classic Sync power evidence: constructor=102400 FE;\n' +
+                            'SYNC_CRAFT: ME returned exactly one core, debited all nine inputs,\n' + 'JOE_FABRICATION: one kit, 102400 FE,\n' + 'JOE_AE2: real processing pattern')
+                    boolean rejected = false
+                    try {
+                        AvpSmokeEvidence.requireSyncEvidence('16 GAME TESTS COMPLETE\nAll 16 required tests passed')
+                    } catch (GradleException expected) {
+                        rejected = true
+                    }
+                    if (!rejected) throw new GradleException('Compatibility evidence gate accepted a count-only result.')
+                    logger.lifecycle('Sync evidence gate: 1 positive and 1 negative control passed.')
+                }
+            }
+        }
+        p.neoForge.runs.create('avpSmoke') {
+            type = 'gameTestServer'
+            gameDirectory = runtime
+            systemProperty 'neoforge.enabledGameTestNamespaces', p.mod_id
+            logLevel = org.slf4j.event.Level.INFO
+        }
+        p.tasks.matching { it.name == 'runAvpSmoke' }.configureEach {
+            if (syncCompat) {
+                doFirst {
+                    p.copy {
+                        from syncJars
+                        into new File(runtime, 'mods')
+                    }
+                    def config = new File(runtime, 'config/avp-server.toml')
+                    config.parentFile.mkdirs()
+                    config.setText('[cloning]\ndeathRecovery = false\n', 'UTF-8')
+                    def syncConfig = new File(runtime, 'config/neosync-common.toml')
+                    syncConfig.setText('[energy]\nshellConstructorCapacity = 256000\nshellConstructionSpeed = 2.5\n', 'UTF-8')
+                }
+            }
+            doLast {
+                // The Minecraft launcher sometimes exits 0 even after logging a startup failure.
+                def log = new File(runtime, 'logs/latest.log')
+                logger.lifecycle("AVP smoke log: ${log}")
+                def contents = log.isFile() ? log.getText('UTF-8') : ''
+                AvpSmokeEvidence.requirePass(contents, expectedRequiredTests)
+                if (syncCompat) AvpSmokeEvidence.requireSyncEvidence(contents)
+                def digest = java.security.MessageDigest.getInstance('SHA-256').digest(log.bytes).encodeHex().toString()
+                new File(runtime, 'evidence.json').setText(groovy.json.JsonOutput.prettyPrint(
+                        groovy.json.JsonOutput.toJson([
+                                result: 'PASS', check: 'AVP NeoForge GameTests',
+                                requiredPassed: expectedRequiredTests,
+                                neoForge: p.findProperty('neo_version'),
+                                optionalJars: syncJars.collect { it.name },
+                                log: 'logs/latest.log', sha256: digest,
+                                recordedAtUtc: java.time.Instant.now().toString()
+                        ])) + System.lineSeparator(), 'UTF-8')
+            }
+        }
+    }
+}
+
+class AvpSmokeEvidence {
+    static List<File> verifiedSyncArtifacts(File deps) {
+        def sha512 = [
+            'NeoSync-1.21.1-1.7.8.jar': '25c113e3b2c14b551d58bf793c10a573647c2f113cc5cac5a7504626af2dac12dc92a4a1ce968297dbfdbe0ecb376478a792746b3493f0089e24250f290d9c2e',
+            'appliedenergistics2-19.2.20.jar': '5caab83d4f4134d0161f22307aaf642c6ba89756490a2170986b236efca9ce2b2aa95a1ba82d483227702369bc3cac7aaa4e45fec885059f8b5da4f0d30205b9',
+            'guideme-21.1.22.jar': '2a7b29143c1bef18375f221c337c6e744d04b79bc3cc10cadac46b7d6bb217ad78c51a3c33cd802b221cc7b38ff04a3f7064bd63d292e53bf9f3e09047eeda24'
+        ]
+        return sha512.collect { name, expectedHash ->
+            File file = new File(deps, name)
+            if (!file.isFile()) {
+                throw new GradleException("Missing pinned Sync dependency: ${file}. See docs/VERIFICATION.md.")
+            }
+            def actualHash = java.security.MessageDigest.getInstance('SHA-512').digest(file.bytes).encodeHex().toString()
+            if (actualHash != expectedHash) {
+                throw new GradleException("SHA-512 mismatch for pinned Sync dependency: ${file}.")
+            }
+            file
+        }
+    }
+
+    static void requireSyncEvidence(String contents) {
+        if (!contents.contains('Classic Sync power evidence: constructor=102400 FE;') ||
+                !contents.contains('SYNC_CRAFT: ME returned exactly one core, debited all nine inputs,') ||
+                !contents.contains('JOE_FABRICATION: one kit, 102400 FE,') || !contents.contains('JOE_AE2: real processing pattern')) {
+            throw new GradleException('Sync compatibility summary is missing shell completion, AE2 crafting, or Joe fabrication evidence.')
+        }
+    }
+    static void requirePass(String contents, int expected) {
+        def complete = (contents =~ /(?m)\b(\d+) GAME TESTS COMPLETE\b/)
+        def passed = (contents =~ /(?m)\bAll (\d+) required tests passed\b/)
+        if (contents.contains('Failed to start the minecraft server')
+                || (contents =~ /\b[1-9]\d* required tests failed\b/).find()
+                || !complete.find() || complete.group(1).toInteger() != expected || complete.find()
+                || !passed.find() || passed.group(1).toInteger() != expected || passed.find()) {
+            throw new GradleException("Expected one complete run with exactly ${expected} required GameTests passing; inspect the Minecraft log.")
+        }
+    }
+}

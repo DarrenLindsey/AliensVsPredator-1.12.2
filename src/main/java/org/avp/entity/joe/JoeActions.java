@@ -70,6 +70,32 @@ final class JoeActions
         return player;
     }
 
+    /** Hand slots are inventory slots. Drain them and any other outputs exactly once. */
+    static void finishInteraction(WorkingJoeEntity joe, FakePlayer actor)
+    {
+        try
+        {
+            // Closing an interaction can put its carried stack back into the inventory.
+            actor.closeContainer();
+        }
+        finally
+        {
+            var inventory = actor.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++)
+            {
+                ItemStack stack = inventory.removeItemNoUpdate(i);
+                if (!stack.isEmpty())
+                {
+                    ItemStack remainder = joe.store(stack);
+                    if (!remainder.isEmpty())
+                    {
+                        joe.spawnAtLocation(remainder);
+                    }
+                }
+            }
+        }
+    }
+
     static int sensorRange(WorkingJoeEntity joe, int wanted)
     {
         return Math.min(wanted, joe.hasUpgrade("sensor") ? 48 : 12);
@@ -99,6 +125,40 @@ final class JoeActions
             case USE ->
             {
                 return new AtBlock(joe, instr.a, 4.0, "using ", () -> use(joe, instr));
+            }
+            case INTERACT ->
+            {
+                LivingEntity target = nearest(joe, instr.text, sensorRange(joe, instr.n));
+                if (target == null)
+                {
+                    joe.vars.put("target", "");
+                    joe.fault(instr.line, "no " + instr.text + " is nearby");
+                    return null;
+                }
+                ItemStack offered = instr.item == null ? ItemStack.EMPTY : joe.removeItems(instr.item, 1);
+                if (instr.item != null && offered.isEmpty())
+                {
+                    joe.fault(instr.line, "it has no " + name(instr.item.getDefaultInstance()) + " to offer");
+                    return null;
+                }
+                FakePlayer actor = hands(joe, offered);
+                boolean accepted;
+                try
+                {
+                    accepted = actor.interactOn(target, InteractionHand.MAIN_HAND).consumesAction();
+                }
+                finally
+                {
+                    finishInteraction(joe, actor);
+                }
+                joe.vars.put("target", target.getName().getString());
+                joe.vars.put("moved", accepted ? 1.0 : 0.0);
+                joe.swing(InteractionHand.MAIN_HAND);
+                if (!accepted)
+                {
+                    joe.fault(instr.line, target.getName().getString() + " did not accept the interaction");
+                }
+                return null;
             }
             case FACE ->
             {
@@ -287,26 +347,14 @@ final class JoeActions
         }
         FakePlayer player = hands(joe, held);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(instr.a), Direction.UP, instr.a, false);
-        player.gameMode.useItemOn(player, joe.level(), held, InteractionHand.MAIN_HAND, hit);
-        // whatever it's left holding (and anything the action handed it) goes back in its inventory
-        for (ItemStack back : List.of(player.getMainHandItem(), player.getOffhandItem()))
+        try
         {
-            ItemStack left = joe.store(back.copy());
-            if (!left.isEmpty())
-            {
-                joe.spawnAtLocation(left);
-            }
+            player.gameMode.useItemOn(player, joe.level(), held, InteractionHand.MAIN_HAND, hit);
         }
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++)
+        finally
         {
-            ItemStack extra = player.getInventory().removeItemNoUpdate(i);
-            if (!extra.isEmpty() && !joe.store(extra).isEmpty())
-            {
-                joe.spawnAtLocation(extra);
-            }
+            finishInteraction(joe, player);
         }
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.closeContainer();
         joe.swing(InteractionHand.MAIN_HAND);
     }
 

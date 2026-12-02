@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "occupied=false": {
+      "model": "avp:block/joe_service_pod"
+    },
+    "occupied=true": {
+      "model": "avp:block/joe_service_pod_occupied"
+    }
+  }
+}

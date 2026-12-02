@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "avp:item/part_motherboard",
+    "layer1": "avp:item/part_servo"
+  }
+}

@@ -127,7 +127,7 @@ public class SeegsonTerminalScreen extends Screen
         left = (width - w) / 2;
         top = (height - h) / 2;
         rightX = left + 112;
-        contentY = top + 34;
+        contentY = top + 46;
         rebuild();
         send(JoeTerminalActionPayload.REFRESH, "");
     }
@@ -156,7 +156,7 @@ public class SeegsonTerminalScreen extends Screen
         for (int i = 0; i < TABS.length; i++)
         {
             int index = i;
-            addRenderableWidget(new TermButton(rightX + i * tw, top + 18, tw - 2, 13, TABS[i], () ->
+            addRenderableWidget(new TermButton(rightX + i * tw, top + 30, tw - 2, 13, TABS[i], () ->
             {
                 tab = index;
                 rebuild();
@@ -640,11 +640,10 @@ public class SeegsonTerminalScreen extends Screen
         boolean server = data.getBoolean("Server"), power = data.getBoolean("Power");
         // header
         g.drawString(f, "SEEGSON SYNTHETICS", left + 6, top + 5, AMBER_HI, false);
-        g.drawString(f, "// WORKING JOE NETWORK", left + 6 + f.width("SEEGSON SYNTHETICS "), top + 5, DIM, false);
         String link = !power ? "NO POWER" : server ? "APOLLO LINK: ONLINE" : tablet ? "APOLLO LINK: OFFLINE" : "LOCAL MODE (64m)";
         int linkColour = !power || tablet && !server ? RED : server ? GREEN : AMBER;
-        g.drawString(f, link, left + w - 6 - f.width(link), top + 5, linkColour, false);
-        g.fill(left + 4, top + 15, left + w - 4, top + 16, FAINT);
+        g.drawString(f, link, left + w - 6 - f.width(link), top + 17, linkColour, false);
+        g.fill(left + 4, top + 27, left + w - 4, top + 28, FAINT);
         if (data.contains("Alarm") && (ticks / 8) % 2 == 0)
         {
             String alarm = "!! ALERT @ " + data.getString("Alarm") + " !!";
@@ -891,7 +890,11 @@ public class SeegsonTerminalScreen extends Screen
             g.fill(getX() + 1, getY() + 1, getX() + width - 1, getY() + height - 1, active ? 0xFF3A2800 : hot ? 0xFF241A06 : BG);
             var font = net.minecraft.client.Minecraft.getInstance().font;
             String text = getMessage().getString();
-            g.drawString(font, text, getX() + (width - font.width(text)) / 2, getY() + (height - 8) / 2, active ? AMBER_HI : AMBER, false);
+            int textWidth = Math.max(0, width - 6);
+            String fitted = font.plainSubstrByWidth(text, textWidth);
+            g.enableScissor(getX() + 3, getY(), getX() + width - 3, getY() + height);
+            g.drawString(font, fitted, getX() + (width - font.width(fitted)) / 2, getY() + (height - 8) / 2, active ? AMBER_HI : AMBER, false);
+            g.disableScissor();
         }
 
         @Override

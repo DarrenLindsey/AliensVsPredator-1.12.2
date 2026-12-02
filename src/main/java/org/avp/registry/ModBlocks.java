@@ -264,6 +264,17 @@ public final class ModBlocks
             () -> new org.avp.entity.joe.JoeChargerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                     .strength(3.0F, 6.0F).noOcclusion().lightLevel(s -> 4)));
 
+    public static final DeferredBlock<org.avp.entity.joe.JoeFabricationBlock> JOE_FABRICATION = BLOCKS.register("seegson_fabrication_chamber",
+            () -> new org.avp.entity.joe.JoeFabricationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .sound(SoundType.METAL).strength(3F, 6F).noOcclusion().isRedstoneConductor((s, l, p) -> false)));
+
+    public static final DeferredItem<BlockItem> JOE_FABRICATION_ITEM =
+            ModItems.ITEMS.registerSimpleBlockItem(JOE_FABRICATION);
+
+    public static final DeferredBlock<org.avp.entity.joe.JoeServicePodBlock> JOE_SERVICE_POD = register("joe_service_pod", Tab.BLOCKS,
+            () -> new org.avp.entity.joe.JoeServicePodBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(3.0F, 6.0F).noOcclusion().lightLevel(s -> s.getValue(org.avp.entity.joe.JoeServicePodBlock.OCCUPIED) ? 7 : 3)));
+
     public static final DeferredBlock<org.avp.entity.joe.SeegsonTerminalBlock> SEEGSON_TERMINAL = register("seegson_terminal", Tab.BLOCKS,
             () -> new org.avp.entity.joe.SeegsonTerminalBlock(false, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                     .strength(3.0F, 6.0F).lightLevel(s -> s.getValue(org.avp.entity.joe.SeegsonTerminalBlock.LIT) ? 7 : 0)));

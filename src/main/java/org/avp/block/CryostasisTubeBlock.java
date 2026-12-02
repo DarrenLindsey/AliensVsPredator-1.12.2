@@ -10,6 +10,7 @@ import org.avp.registry.ModEntities;
 import org.avp.registry.ModItems;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -33,7 +34,7 @@ import net.minecraft.world.phys.BlockHitResult;
  *    empty hand to collect it, or pull it out with a hopper).
  *  - Sneak + right-click with an empty hand: take the egg back out (contained again).
  *  - Lose power and it starts to thaw: the glass cracks, then shatters, and the egg gets
- *    out - and it's awake. A shattered tube is repaired with Industrial Glass.
+ *    out - and it's awake. A blocked exit delays release; restore the glass after it gets out.
  */
 public class CryostasisTubeBlock extends PoweredBlock
 {
@@ -73,6 +74,11 @@ public class CryostasisTubeBlock extends PoweredBlock
         }
         if (stack.is(ModBlocks.INDUSTRIALGLASS.get().asItem()) && state.getValue(DAMAGE) > 0)
         {
+            if (hasPendingRelease(state, tube))
+            {
+                message(level, player, "message.avp.cryotube.exit_blocked");
+                return ItemInteractionResult.CONSUME;
+            }
             if (!level.isClientSide)
             {
                 level.setBlock(pos, state.setValue(DAMAGE, 0), Block.UPDATE_ALL);
@@ -95,6 +101,11 @@ public class CryostasisTubeBlock extends PoweredBlock
         {
             return InteractionResult.SUCCESS;
         }
+        if (hasPendingRelease(state, tube))
+        {
+            message(level, player, "message.avp.cryotube.exit_blocked");
+            return InteractionResult.SUCCESS;
+        }
         if (player.isShiftKeyDown() && !tube.contents().isEmpty())
         {
             player.getInventory().placeItemBackInInventory(tube.contents().copy());
@@ -114,12 +125,78 @@ public class CryostasisTubeBlock extends PoweredBlock
         return InteractionResult.SUCCESS;
     }
 
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state)
+    {
+        return true;
+    }
+
+    /** A shattered tube with contents has a deferred release; both parts already persist. */
+    private static boolean hasPendingRelease(BlockState state, PoweredBlockEntity tube)
+    {
+        return state.getValue(DAMAGE) == 2 && !tube.contents().isEmpty();
+    }
+
+    /** Try to release outside the solid tube, preferring a clear space in front. */
+    private static boolean findReleasePosition(ServerLevel level, BlockPos tube, Direction front, OvamorphEntity egg)
+    {
+        float yaw = level.random.nextFloat() * 360F;
+        for (Direction direction : new Direction[]{front, front.getClockWise(), front.getCounterClockWise(), front.getOpposite(), Direction.UP})
+        {
+            BlockPos exit = tube.relative(direction);
+            if (!level.isLoaded(exit) || !level.isInWorldBounds(exit) || !level.getWorldBorder().isWithinBounds(exit))
+            {
+                continue;
+            }
+            egg.moveTo(exit.getX() + 0.5, exit.getY(), exit.getZ() + 0.5, yaw, 0);
+            if (level.noCollision(egg))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void tryReleaseSpecimen(ServerLevel level, BlockPos pos, BlockState state, PoweredBlockEntity tube)
+    {
+        OvamorphEntity egg = ModEntities.OVAMORPH.get().create(level, null, pos, MobSpawnType.TRIGGERED, false, false);
+        if (egg != null && findReleasePosition(level, pos, state.getValue(FACING), egg))
+        {
+            egg.trigger();
+            if (level.addFreshEntity(egg))
+            {
+                tube.setContents(ItemStack.EMPTY);
+            }
+        }
+    }
+
+    /** A latched damage signal: restoring power does not repair the glass. */
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos)
+    {
+        return switch (state.getValue(DAMAGE))
+        {
+            case 1 -> 7;
+            case 2 -> 15;
+            default -> 0;
+        };
+    }
+
     /** Freezing, harvesting and thawing (runs every server tick after the power check). */
     @Override
     public void poweredTick(Level level, BlockPos pos, BlockState state, PoweredBlockEntity tube)
     {
         if (tube.contents().isEmpty())
         {
+            return;
+        }
+        if (hasPendingRelease(state, tube))
+        {
+            // Check about once a second, staggered so waiting tubes need not all check together.
+            if (level instanceof ServerLevel server && Math.floorMod(level.getGameTime() + pos.asLong(), 20) == 0)
+            {
+                tryReleaseSpecimen(server, pos, state, tube);
+            }
             return;
         }
         if (state.getValue(LIT))
@@ -146,14 +223,7 @@ public class CryostasisTubeBlock extends PoweredBlock
         {
             level.setBlock(pos, state.setValue(DAMAGE, 2), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.0F, 0.8F);
-            OvamorphEntity egg = ModEntities.OVAMORPH.get().create(server, null, pos, MobSpawnType.TRIGGERED, false, false);
-            if (egg != null)
-            {
-                egg.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, server.random.nextFloat() * 360F, 0);
-                egg.trigger();
-                server.addFreshEntity(egg);
-            }
-            tube.setContents(ItemStack.EMPTY);
+            tryReleaseSpecimen(server, pos, state, tube);
         }
     }
 

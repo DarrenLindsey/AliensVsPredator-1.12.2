@@ -22,6 +22,8 @@ public final class ModCapabilities
     @SubscribeEvent
     public static void register(RegisterCapabilitiesEvent event)
     {
+        event.registerItem(Capabilities.EnergyStorage.ITEM,
+                (stack, context) -> new org.avp.entity.joe.PackedJoeBattery(stack), ModItems.WORKING_JOE.get());
         // Lockers and crates: any side gives access to the 64 slots.
         // Registered on the block (not just the block entity) so the top half of a locker works too.
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) ->
@@ -54,6 +56,14 @@ public final class ModCapabilities
                 ModBlocks.POWERLINE.get(), ModBlocks.REDSTONESENSOR.get(), ModBlocks.BREAKER.get());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.FUSION_REACTOR.get(), (be, side) -> be.energyFor());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.ATMOSPHERE_PROCESSOR.get(), (be, side) -> be.energyFor());
+        event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) -> {
+            var chamber = org.avp.entity.joe.JoeFabricationBlock.chamberAt(level, pos, state);
+            return org.avp.entity.joe.JoeFabricationBlock.available() && chamber != null ? chamber.energyFor() : null;
+        }, ModBlocks.JOE_FABRICATION.get());
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
+            var chamber = org.avp.entity.joe.JoeFabricationBlock.chamberAt(level, pos, state);
+            return org.avp.entity.joe.JoeFabricationBlock.available() && chamber != null ? chamber.ports() : null;
+        }, ModBlocks.JOE_FABRICATION.get());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.JOE_CHARGER.get(), (be, side) -> be.energyFor());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.SEEGSON_TERMINAL.get(), (be, side) -> be.energyFor());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.CONVEYOR.get(), (be, side) -> be.input);

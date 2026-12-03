@@ -100,50 +100,36 @@ public class WorkingJoeEntity extends PathfinderMob
             "You are becoming hysterical.", "Remain calm. This will not take long.", "There is nowhere to go." };
 
     @Nullable
-    private UUID owner;
+    UUID owner;
     private String source = "";
-    private BlockPos anchor = BlockPos.ZERO;
-    @Nullable
-    private JoeProgram program;
-    private int pc;
-    private boolean halted;
+    BlockPos anchor = BlockPos.ZERO;
     private int charge;
-    private boolean security;
+    boolean security;
     @Nullable
-    private BlockPos home;
+    BlockPos home;
+    /** The running program: its place, call stack, variables and responses. */
+    final JoeRunner runner = new JoeRunner(this);
+    /** The program's variables (the runner's; statements and expressions read and write them here). */
+    final Map<String, Object> vars = runner.vars;
     final SimpleContainer inventory = new SimpleContainer(27);
     /** Installed upgrade modules (ids like "cargo", "drill"). */
     final List<String> upgrades = new ArrayList<>();
     /** What it holds as a tool or weapon (equip). */
     ItemStack tool = ItemStack.EMPTY;
-    /** Program variables. */
-    final Map<String, Object> vars = new HashMap<>();
-    /** Return addresses for "call". */
-    final java.util.Deque<Integer> stack = new java.util.ArrayDeque<>();
     private final java.util.Deque<String> log = new java.util.ArrayDeque<>();
-    private final java.util.Deque<String[]> inbox = new java.util.ArrayDeque<>();
     final JoeContext context = new JoeContext(this);
-    private int taskPc;
     /** Being driven from a terminal. */
     private boolean remote;
     private long remoteUntil;
     @Nullable
     private Task remoteTask;
-    private long lastFault = -1000;
     private long anchoredChunk = Long.MIN_VALUE;
     /** What "maintain" remembers, per program line. */
     private final Map<Integer, Map<BlockPos, BlockState>> snapshots = new HashMap<>();
 
-    // running state (not saved: a statement restarts after a reload)
-    @Nullable
-    Task task, interrupt;
     @Nullable
     private BlockPos guardCenter;
     private int guardRadius;
-    private boolean wasNight, wasLow, hurtFlag;
-    private long seenAlarm;
-    private final Map<Integer, Long> cooldown = new HashMap<>();
-    private final Map<Integer, Boolean> redstoneWas = new HashMap<>();
     private int chatterIn = 600;
 
     public WorkingJoeEntity(EntityType<? extends PathfinderMob> type, Level level)
@@ -524,7 +510,7 @@ public class WorkingJoeEntity extends PathfinderMob
         @Override
         public boolean canUse()
         {
-            return isActive() && !isRogue() && program != null && !halted && getTarget() == null && !remote;
+            return isActive() && !isRogue() && runner.program != null && !runner.halted && getTarget() == null && !remote;
         }
 
         @Override
@@ -536,7 +522,7 @@ public class WorkingJoeEntity extends PathfinderMob
         @Override
         public void tick()
         {
-            runProgram();
+            runner.runProgram();
         }
 
         @Override
@@ -605,12 +591,12 @@ public class WorkingJoeEntity extends PathfinderMob
     /** The source line it's running (0 if none). */
     public int currentLine()
     {
-        if (program == null || halted || program.body.isEmpty())
+        if (runner.program == null || runner.halted || runner.program.body.isEmpty())
         {
             return 0;
         }
-        int at = task != null ? taskPc : Math.max(0, pc - 1);
-        return at >= 0 && at < program.body.size() ? program.body.get(at).line : 0;
+        int at = runner.task != null ? runner.taskPc : Math.max(0, runner.pc - 1);
+        return at >= 0 && at < runner.program.body.size() ? runner.program.body.get(at).line : 0;
     }
 
     /** A remote-control command from a terminal: fwd back left right jump stop dig digup digdown use place ITEM attack pickup drop release. */
@@ -716,7 +702,7 @@ public class WorkingJoeEntity extends PathfinderMob
         @Override
         public boolean canUse()
         {
-            return isActive() && (program == null || halted) && !remote && super.canUse();
+            return isActive() && (runner.program == null || runner.halted) && !remote && super.canUse();
         }
     }
 
@@ -778,9 +764,9 @@ public class WorkingJoeEntity extends PathfinderMob
                 JoeNetwork.raiseAlarm(this, threat.blockPosition(), threat.getName().getString());
             }
         }
-        if (tickCount % 10 == 0 && program != null && !isRogue())
+        if (tickCount % 10 == 0 && runner.program != null && !isRogue())
         {
-            checkEvents(server);
+            runner.checkEvents(server);
         }
         // show what it carries
         ItemStack shown = !tool.isEmpty() ? tool : firstCarried();
@@ -807,7 +793,7 @@ public class WorkingJoeEntity extends PathfinderMob
     }
 
     @Nullable
-    private LivingEntity nearestHostile(double range)
+    LivingEntity nearestHostile(double range)
     {
         LivingEntity best = null;
         double bestDist = range * range;
@@ -911,27 +897,27 @@ public class WorkingJoeEntity extends PathfinderMob
 
     private void install(JoeProgram parsed)
     {
-        program = parsed;
+        runner.program = parsed;
         home = parsed.home;
-        pc = 0;
+        runner.pc = 0;
         vars.clear();
-        stack.clear();
-        halted = false;
-        task = null;
-        interrupt = null;
+        runner.stack.clear();
+        runner.halted = false;
+        runner.task = null;
+        runner.interrupt = null;
         guardCenter = null;
-        cooldown.clear();
-        redstoneWas.clear();
-        wasNight = level().isNight();
-        seenAlarm = JoeNetwork.alarmSeq(owner);
+        runner.cooldown.clear();
+        runner.redstoneWas.clear();
+        runner.wasNight = level().isNight();
+        runner.seenAlarm = JoeNetwork.alarmSeq(owner);
     }
 
     public void clearProgram()
     {
-        program = null;
+        runner.program = null;
         source = "";
-        task = null;
-        interrupt = null;
+        runner.task = null;
+        runner.interrupt = null;
         guardCenter = null;
         getNavigation().stop();
     }
@@ -939,9 +925,9 @@ public class WorkingJoeEntity extends PathfinderMob
     /** "Recall": stop what you're doing and walk home. */
     public void recall()
     {
-        task = null;
-        interrupt = new GotoTask(home != null ? home : anchor, 2.0);
-        halted = false;
+        runner.task = null;
+        runner.interrupt = new GotoTask(home != null ? home : anchor, 2.0);
+        runner.halted = false;
     }
 
     public void setSecurity(boolean on)
@@ -951,7 +937,7 @@ public class WorkingJoeEntity extends PathfinderMob
 
     public void resume()
     {
-        halted = false;
+        runner.halted = false;
     }
 
     public String currentActivity()
@@ -968,172 +954,36 @@ public class WorkingJoeEntity extends PathfinderMob
         {
             return "engaging " + getTarget().getName().getString();
         }
-        if (program == null)
+        if (runner.program == null)
         {
             return "idle (no program)";
         }
-        if (halted)
+        if (runner.halted)
         {
             return "program finished";
         }
-        Task t = interrupt != null ? interrupt : task;
+        Task t = runner.interrupt != null ? runner.interrupt : runner.task;
         return t == null ? "running" : t.describe();
     }
 
     // ------------------------------------------------------------------ the interpreter
 
-    /** Runs instant statements (set, jumps, calls...) until one that takes time starts, or 200 steps. */
-    private void runProgram()
-    {
-        if (program == null)
-        {
-            return;
-        }
-        if (interrupt != null)
-        {
-            if (interrupt.tick())
-            {
-                interrupt = null;
-            }
-            return;
-        }
-        for (int steps = 0; task == null && steps < 200; steps++)
-        {
-            if (halted)
-            {
-                return;
-            }
-            if (pc >= program.body.size() || pc < 0)
-            {
-                if (!stack.isEmpty())
-                {
-                    pc = stack.pop();
-                    continue;
-                }
-                pc = 0; // programs loop
-                if (program.body.isEmpty())
-                {
-                    return;
-                }
-            }
-            taskPc = pc;
-            Instr instr = program.body.get(pc++);
-            task = execute(instr);
-        }
-        if (task != null && task.tick())
-        {
-            task = null;
-        }
-    }
-
-    /** Runs one statement: instant ones happen now (returns null); ones that take time return a task. */
-    @Nullable
-    Task execute(Instr instr)
-    {
-        try
-        {
-            if (instr.dynamic)
-            {
-                List<String> problems = new ArrayList<>();
-                Instr real = JoeProgram.reparse(substitute(instr.raw), instr.line, anchor, problems);
-                if (real == null)
-                {
-                    fault(instr.line, problems.isEmpty() ? "bad statement" : problems.get(0));
-                    return null;
-                }
-                instr = real;
-            }
-            switch (instr.op)
-            {
-                case SET ->
-                {
-                    vars.put(instr.text, instr.expr.eval(context));
-                    if (vars.size() > 256)
-                    {
-                        fault(instr.line, "too many variables (256 at most)");
-                    }
-                    return null;
-                }
-                case BRANCH ->
-                {
-                    if (!JoeExpr.truthy(instr.expr.eval(context)))
-                    {
-                        pc = instr.target;
-                    }
-                    return null;
-                }
-                case GOTOPC ->
-                {
-                    pc = instr.target;
-                    return null;
-                }
-                case CALL ->
-                {
-                    if (stack.size() >= 32)
-                    {
-                        fault(instr.line, "too many nested calls (32 at most)");
-                        return null;
-                    }
-                    stack.push(pc);
-                    pc = instr.target;
-                    return null;
-                }
-                case RETURN ->
-                {
-                    pc = stack.isEmpty() ? program.body.size() : stack.pop();
-                    return null;
-                }
-                case IF, UNLESS ->
-                {
-                    return JoeExpr.truthy(instr.expr.eval(context)) ? execute(instr.inner) : null;
-                }
-                default ->
-                {
-                    return taskFor(instr);
-                }
-            }
-        }
-        catch (JoeExpr.ExprError e)
-        {
-            fault(instr.line, e.getMessage());
-            return null;
-        }
-    }
-
-    /** A runtime error: logged, reported now and then, and the statement is skipped. */
+    /** A runtime error in the program: logged, reported now and then, and the statement is skipped. */
     void fault(int line, String message)
     {
-        log("ERROR line " + line + ": " + message);
-        if (level().getGameTime() - lastFault > 200)
-        {
-            lastFault = level().getGameTime();
-            report("Program error on line " + line + ": " + message);
-        }
+        runner.fault(line, message);
+    }
+
+    /** A message from another Joe on the network. */
+    void deliver(String channel, String message, String from)
+    {
+        runner.deliver(channel, message, from);
     }
 
     /** Puts $variable values into a statement. */
     String substitute(String raw)
     {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < raw.length(); i++)
-        {
-            char c = raw.charAt(i);
-            if (c == '$' && i + 1 < raw.length() && (Character.isLetter(raw.charAt(i + 1)) || raw.charAt(i + 1) == '_'))
-            {
-                int j = i + 1;
-                while (j < raw.length() && (Character.isLetterOrDigit(raw.charAt(j)) || raw.charAt(j) == '_'))
-                {
-                    j++;
-                }
-                out.append(JoeExpr.text(context.variable(raw.substring(i + 1, j).toLowerCase(java.util.Locale.ROOT))));
-                i = j - 1;
-            }
-            else
-            {
-                out.append(c);
-            }
-        }
-        return out.toString();
+        return runner.substitute(raw);
     }
 
     void log(String line)
@@ -1148,117 +998,6 @@ public class WorkingJoeEntity extends PathfinderMob
     public List<String> logLines()
     {
         return new ArrayList<>(log);
-    }
-
-    /** "when" handlers. */
-    private void checkEvents(ServerLevel server)
-    {
-        if (interrupt != null)
-        {
-            return;
-        }
-        boolean night = server.isNight();
-        boolean low = isLowPower();
-        boolean hurt = hurtFlag;
-        hurtFlag = false;
-        long alarm = JoeNetwork.alarmSeq(owner);
-        boolean newAlarm = alarm != seenAlarm && JoeNetwork.alarmPos(owner) != null;
-        seenAlarm = alarm;
-        boolean handled = false;
-        for (int i = 0; i < program.handlers.size() && !handled; i++)
-        {
-            JoeProgram.Handler h = program.handlers.get(i);
-            boolean fire = switch (h.event())
-            {
-                case NIGHT -> night && !wasNight;
-                case DAY -> !night && wasNight;
-                case LOWPOWER -> low && !wasLow;
-                case HURT -> hurt;
-                case ALARM -> newAlarm;
-                case HOSTILE -> nearestHostile(12) != null && ready(i, 200);
-                case PLAYER -> strangerNear() && ready(i, 400);
-                case REDSTONE ->
-                {
-                    if (h.action().op == JoeProgram.Op.REPAIRSPARE && !server.isLoaded(h.pos()))
-                    {
-                        // An unavailable watch point is not proof of a low signal.
-                        redstoneWas.remove(i);
-                        yield false;
-                    }
-                    boolean on = powered(h.pos());
-                    boolean was = redstoneWas.getOrDefault(i, on);
-                    redstoneWas.put(i, on);
-                    yield on && !was;
-                }
-                case MESSAGE -> takeMessage(h.channel());
-                default -> false;
-            };
-            if (fire)
-            {
-                cooldown.put(i, level().getGameTime());
-                respond(h.action());
-                handled = true;
-            }
-        }
-        if (!handled && newAlarm && security && program.handlers.stream().noneMatch(h -> h.event() == Cond.ALARM))
-        {
-            BlockPos at = JoeNetwork.alarmPos(owner);
-            if (at != null && at.closerThan(blockPosition(), 64))
-            {
-                interrupt = new GotoTask(at, 3.0);
-            }
-        }
-        wasNight = night;
-        wasLow = low;
-    }
-
-    /** Runs a response: "call" jumps into the function (then carries on where it was); anything else runs on its own. */
-    private void respond(Instr action)
-    {
-        if (action.op == JoeProgram.Op.CALL && action.target >= 0)
-        {
-            if (stack.size() < 32)
-            {
-                stack.push(task != null ? taskPc : pc); // redo what it was doing afterwards
-                task = null;
-                getNavigation().stop();
-                pc = action.target;
-            }
-            return;
-        }
-        interrupt = action.op == JoeProgram.Op.REPAIRSPARE ? startOutageSpare(action.a, action.b) : execute(action);
-    }
-
-    private boolean takeMessage(String channel)
-    {
-        for (var it = inbox.iterator(); it.hasNext();)
-        {
-            String[] m = it.next();
-            if (channel.isEmpty() || channel.equals(m[0]))
-            {
-                it.remove();
-                vars.put("channel", m[0]);
-                vars.put("msg", m[1]);
-                vars.put("sender", m[2]);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** A message from another Joe on the network. */
-    void deliver(String channel, String message, String from)
-    {
-        inbox.addLast(new String[] { channel, message, from });
-        while (inbox.size() > 16)
-        {
-            inbox.removeFirst();
-        }
-    }
-
-    private boolean ready(int handler, int ticks)
-    {
-        return level().getGameTime() - cooldown.getOrDefault(handler, -100_000L) > ticks;
     }
 
     boolean hasHostileNear()
@@ -1276,7 +1015,7 @@ public class WorkingJoeEntity extends PathfinderMob
         return security;
     }
 
-    private boolean strangerNear()
+    boolean strangerNear()
     {
         for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(6)))
         {
@@ -1383,120 +1122,6 @@ public class WorkingJoeEntity extends PathfinderMob
     }
 
     @Nullable
-    private Task taskFor(Instr instr)
-    {
-        switch (instr.op)
-        {
-            case GOTO ->
-            {
-                BlockPos target = switch (instr.place)
-                {
-                    case HOME -> home != null ? home : anchor;
-                    case ALARM -> JoeNetwork.alarmPos(owner);
-                    case OWNER -> ownerPlayer() != null ? ownerPlayer().blockPosition() : null;
-                    case POINT -> instr.points.get(0);
-                };
-                return target == null ? null : new GotoTask(target, 1.5);
-            }
-            case PATROL ->
-            {
-                return new PatrolTask(instr.points);
-            }
-            case WAIT ->
-            {
-                return new WaitTask(instr.n);
-            }
-            case SAY ->
-            {
-                say(substitute(instr.text));
-                return null;
-            }
-            case REPORT ->
-            {
-                String text = substitute(instr.text);
-                report(text);
-                log("REPORT " + text);
-                return null;
-            }
-            case PRINT ->
-            {
-                log(substitute(instr.text));
-                return null;
-            }
-            case SEND ->
-            {
-                JoeNetwork.send(this, instr.text, substitute(instr.extra));
-                return null;
-            }
-            case HAUL ->
-            {
-                return new HaulTask(instr);
-            }
-            case FARM ->
-            {
-                return new FarmTask(instr);
-            }
-            case MAINTAIN ->
-            {
-                return new MaintainTask(instr);
-            }
-            case LEVER, PRESS, OPEN, CLOSE ->
-            {
-                return new SwitchTask(instr);
-            }
-            case GUARD ->
-            {
-                return new GuardTask(instr);
-            }
-            case FOLLOW ->
-            {
-                return new FollowTask(instr.m);
-            }
-            case CHARGE ->
-            {
-                BlockPos charger = JoeChargerBlockEntity.nearest(level(), blockPosition(), 96);
-                if (charger == null)
-                {
-                    report("Unable to recharge: no Joe charger within range.");
-                    return null;
-                }
-                return new ChargeTask(charger);
-            }
-            case SECURITY ->
-            {
-                security = instr.flag;
-                return null;
-            }
-            case ALARM ->
-            {
-                JoeNetwork.raiseAlarm(this, blockPosition(), "an alarm");
-                return null;
-            }
-            case LABEL, NOP ->
-            {
-                return null;
-            }
-            case JUMP ->
-            {
-                pc = program.labels.getOrDefault(instr.text, pc);
-                return new WaitTask(1); // a loop with nothing in it can't hang the server
-            }
-            case STOP ->
-            {
-                halted = true;
-                pc = 0;
-                stack.clear();
-                report("Program complete.");
-                return null;
-            }
-            default ->
-            {
-                return JoeActions.task(this, instr);
-            }
-        }
-    }
-
-    @Nullable
     Player ownerPlayer()
     {
         return owner == null ? null : level().getPlayerByUUID(owner);
@@ -1580,7 +1205,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    private class GotoTask implements Task
+    class GotoTask implements Task
     {
         private final BlockPos to;
         private final double range;
@@ -1605,7 +1230,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    private class PatrolTask implements Task
+    class PatrolTask implements Task
     {
         private final List<BlockPos> route;
         private int at;
@@ -1730,7 +1355,7 @@ public class WorkingJoeEntity extends PathfinderMob
         outageReport("Repair handoff blocked. Recover spare by right-clicking this Joe with an empty hand.");
     }
 
-    private final class OutageSpareTask implements Task
+    final class OutageSpareTask implements Task
     {
         private final BlockPos supply;
         private final BlockPos repair;
@@ -1795,7 +1420,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    private class HaulTask implements Task
+    class HaulTask implements Task
     {
         private final Instr instr;
         private final Walker walker = new Walker();
@@ -1874,7 +1499,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    private class FarmTask implements Task
+    class FarmTask implements Task
     {
         private final Instr instr;
         private final Walker walker = new Walker();
@@ -2025,7 +1650,7 @@ public class WorkingJoeEntity extends PathfinderMob
                 || block instanceof org.avp.block.PoweredBlock && state.hasProperty(BlockStateProperties.LIT);
     }
 
-    private class MaintainTask implements Task
+    class MaintainTask implements Task
     {
         private final Instr instr;
         private final Walker walker = new Walker();
@@ -2106,7 +1731,7 @@ public class WorkingJoeEntity extends PathfinderMob
                 need.values().removeIf(n -> n <= 0);
                 if (!need.isEmpty() && instr.store != null)
                 {
-                    task = new FetchThenTask(instr.store, need, this);
+                    runner.task = new FetchThenTask(instr.store, need, this);
                     return false;
                 }
             }
@@ -2176,7 +1801,7 @@ public class WorkingJoeEntity extends PathfinderMob
     }
 
     /** Collects parts from a store, then goes back to the task it was fetching for. */
-    private class FetchThenTask implements Task
+    class FetchThenTask implements Task
     {
         private final BlockPos store;
         private final Map<Item, Integer> need;
@@ -2216,7 +1841,7 @@ public class WorkingJoeEntity extends PathfinderMob
                     }
                 }
             }
-            task = then;
+            runner.task = then;
             return false;
         }
 
@@ -2227,7 +1852,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    private class SwitchTask implements Task
+    class SwitchTask implements Task
     {
         private final Instr instr;
         private final Walker walker = new Walker();
@@ -2305,7 +1930,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    private class GuardTask implements Task
+    class GuardTask implements Task
     {
         private final Instr instr;
         private final Walker walker = new Walker();
@@ -2345,7 +1970,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    private class FollowTask implements Task
+    class FollowTask implements Task
     {
         private final int ticks;
         private int left;
@@ -2389,7 +2014,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    private class ChargeTask implements Task
+    class ChargeTask implements Task
     {
         private final BlockPos charger;
         private final Walker walker = new Walker();
@@ -2436,7 +2061,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
         if (hand == InteractionHand.MAIN_HAND && stack.isEmpty() && !player.isShiftKeyDown()
                 && isOwner(player) && distanceToSqr(player) <= 9.0 && !outageSpare.isEmpty()
-                && !(interrupt instanceof OutageSpareTask))
+                && !(runner.interrupt instanceof OutageSpareTask))
         {
             player.setItemInHand(hand, outageSpare);
             outageSpare = ItemStack.EMPTY;
@@ -2542,10 +2167,10 @@ public class WorkingJoeEntity extends PathfinderMob
         lines.add(Component.literal("Owner: " + ownerName + "   Battery: " + chargePercent() + "%   Health: " + Math.round(getHealth()) + "/"
                 + Math.round(getMaxHealth())).withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Status: " + currentActivity() + (security ? "   [SECURITY]" : "")).withStyle(ChatFormatting.GRAY));
-        if (program != null)
+        if (runner.program != null)
         {
-            lines.add(Component.literal("Program: " + program.body.size() + " instructions, " + program.handlers.size() + " responses, at line "
-                    + (pc > 0 && pc <= program.body.size() ? program.body.get(pc - 1).line : 1)).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.literal("Program: " + runner.program.body.size() + " instructions, " + runner.program.handlers.size() + " responses, at line "
+                    + (runner.pc > 0 && runner.pc <= runner.program.body.size() ? runner.program.body.get(runner.pc - 1).line : 1)).withStyle(ChatFormatting.GRAY));
         }
         if (!upgrades.isEmpty())
         {
@@ -2602,16 +2227,16 @@ public class WorkingJoeEntity extends PathfinderMob
         boolean hurt = super.hurt(source, amount);
         if (hurt && level() instanceof ServerLevel server)
         {
-            hurtFlag = true;
+            runner.hurtFlag = true;
             server.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.MILK_BUCKET)),
                     getX(), getY() + 1.2, getZ(), 6, 0.2, 0.3, 0.2, 0.05);
             if (!isRogue() && isAlive() && getHealth() < getMaxHealth() * 0.35F && AvpConfig.server(AvpConfig.SERVER.joesMalfunction)
                     && random.nextInt(100) < AvpConfig.server(AvpConfig.SERVER.joeMalfunctionChance))
             {
                 entityData.set(MODE, ROGUE);
-                program = program == null ? null : program; // kept for after repair
-                task = null;
-                interrupt = null;
+                runner.program = runner.program == null ? null : runner.program; // kept for after repair
+                runner.task = null;
+                runner.interrupt = null;
                 guardCenter = null;
                 say("Error. Error. You are becoming hysterical.");
                 report("SYSTEM FAULT. Unit is no longer responding to commands.");
@@ -2760,8 +2385,8 @@ public class WorkingJoeEntity extends PathfinderMob
         }
         tag.putString("Program", source);
         tag.put("Anchor", NbtUtils.writeBlockPos(anchor));
-        tag.putInt("PC", pc);
-        tag.putBoolean("Halted", halted);
+        tag.putInt("PC", runner.pc);
+        tag.putBoolean("Halted", runner.halted);
         tag.putInt("Charge", charge);
         tag.putBoolean("Security", security);
         tag.putByte("Mode", mode());
@@ -2794,7 +2419,7 @@ public class WorkingJoeEntity extends PathfinderMob
             }
         });
         tag.put("Vars", v);
-        tag.putIntArray("Stack", stack.stream().mapToInt(Integer::intValue).toArray());
+        tag.putIntArray("Stack", runner.stack.stream().mapToInt(Integer::intValue).toArray());
         ListTag snaps = new ListTag();
         snapshots.forEach((line, map) ->
         {
@@ -2839,8 +2464,8 @@ public class WorkingJoeEntity extends PathfinderMob
             if (parsed.ok())
             {
                 install(parsed);
-                pc = Math.min(tag.getInt("PC"), parsed.body.size());
-                halted = tag.getBoolean("Halted");
+                runner.pc = Math.min(tag.getInt("PC"), parsed.body.size());
+                runner.halted = tag.getBoolean("Halted");
                 CompoundTag v = tag.getCompound("Vars");
                 for (String k : v.getAllKeys())
                 {
@@ -2850,7 +2475,7 @@ public class WorkingJoeEntity extends PathfinderMob
                 }
                 for (int ret : tag.getIntArray("Stack"))
                 {
-                    stack.addLast(ret);
+                    runner.stack.addLast(ret);
                 }
             }
         }

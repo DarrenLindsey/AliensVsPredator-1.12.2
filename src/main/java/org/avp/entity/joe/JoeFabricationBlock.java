@@ -36,16 +36,12 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Seegson Fabrication Chamber: a two-block constructor that prints a Working Joe the way a Shell Constructor
- * prints a shell. One kit, power and result live in the lower half's block entity.
+ * The Seegson Fabrication Chamber: a Shell Constructor in Seegson colours that prints a Working Joe the way a Shell
+ * Constructor prints a shell. One kit, power and result live in the lower half's block entity.
  */
 public final class JoeFabricationBlock extends BaseEntityBlock
 {
     private static final MapCodec<JoeFabricationBlock> CODEC = simpleCodec(JoeFabricationBlock::new);
-    private static final VoxelShape FRAME = Shapes.or(Block.box(1, 0, 1, 4, 16, 4), Block.box(12, 0, 1, 15, 16, 4),
-            Block.box(1, 0, 12, 4, 16, 15), Block.box(12, 0, 12, 15, 16, 15));
-    private static final VoxelShape LOWER_SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 7, 16), FRAME);
-    private static final VoxelShape UPPER_SHAPE = Shapes.or(Block.box(0, 11, 0, 16, 16, 16), FRAME);
 
     public JoeFabricationBlock(Properties properties)
     {
@@ -85,13 +81,14 @@ public final class JoeFabricationBlock extends BaseEntityBlock
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        return upper(state) ? UPPER_SHAPE : LOWER_SHAPE;
+        return Shapes.block();
     }
 
     @Override
     protected RenderShape getRenderShape(BlockState state)
     {
-        return RenderShape.MODEL;
+        // drawn by JoeFabricationRenderer: the Shell Constructor's model in Seegson colours
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override

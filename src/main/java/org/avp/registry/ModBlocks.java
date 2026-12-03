@@ -335,6 +335,9 @@ public final class ModBlocks
     public static final DeferredBlock<org.avp.sync.ShellBlock> SHELL_STORAGE = register("shell_storage", Tab.BLOCKS,
             () -> new org.avp.sync.ShellBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                     .strength(3F, 12F).requiresCorrectToolForDrops().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK), false));
+    public static final DeferredBlock<org.avp.entity.joe.JoeStorageBlock> JOE_STORAGE = register("seegson_joe_storage", Tab.BLOCKS,
+            () -> new org.avp.entity.joe.JoeStorageBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).sound(SoundType.METAL)
+                    .strength(3F, 12F).requiresCorrectToolForDrops().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK)));
     public static final DeferredBlock<org.avp.sync.TreadmillBlock> TREADMILL = register("treadmill", Tab.BLOCKS,
             () -> new org.avp.sync.TreadmillBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).sound(SoundType.METAL)
                     .strength(2F, 6F).noOcclusion().pushReaction(PushReaction.BLOCK)));

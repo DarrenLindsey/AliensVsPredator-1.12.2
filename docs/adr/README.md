@@ -17,6 +17,7 @@ for experiments, implementation status, and open work.
 | [0008: Keep Working Joe docking separate from shell transfer](0008-physical-joe-service-dock.md) | Implemented locally |
 | [0009: Optional NeoSync integration for Working Joes](0009-optional-neosync-working-joe-integration.md) | Superseded by 0010 |
 | [0010: Build shells and Joe fabrication on AvP's own Sync port](0010-built-in-sync-replaces-cloning.md) | Accepted; implemented |
+| [0011: Let players sync into Working Joes through a Seegson Joe Storage](0011-joe-storage-and-joe-form.md) | Accepted; implemented |
 
 For the full list of changes known at backfill, see [Known changes](KNOWN-CHANGES.md).
 

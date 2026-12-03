@@ -41,6 +41,7 @@ public final class ModCapabilities
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.POWERED.get(), (be, side) -> be.getEnergy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.SHELL_CONSTRUCTOR.get(), (be, side) -> be.energy);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.SHELL_STORAGE.get(), (be, side) -> be.energy);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.JOE_STORAGE.get(), (be, side) -> be.joeEnergy);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.TREADMILL.get(), (be, side) -> be.energy);
         // blast doors: any piece accepts power for the whole door
         event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) ->

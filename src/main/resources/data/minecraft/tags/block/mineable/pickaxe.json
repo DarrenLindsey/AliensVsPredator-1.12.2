@@ -168,6 +168,7 @@
     "avp:xeno_reactor",
     "avp:shell_constructor",
     "avp:shell_storage",
+    "avp:seegson_joe_storage",
     "avp:treadmill"
   ]
 }

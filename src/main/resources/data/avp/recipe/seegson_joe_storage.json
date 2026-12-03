@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OCO",
+    "GIG",
+    "OPO"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:white_concrete"
+    },
+    "C": {
+      "item": "avp:sync_core"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "I": {
+      "item": "avp:joe_charger"
+    },
+    "P": {
+      "item": "minecraft:heavy_weighted_pressure_plate"
+    }
+  },
+  "result": {
+    "id": "avp:seegson_joe_storage",
+    "count": 1
+  }
+}

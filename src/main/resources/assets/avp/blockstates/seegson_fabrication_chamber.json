@@ -1,34 +1,28 @@
 {
   "variants": {
     "facing=north,half=lower": {
-      "model": "avp:block/seegson_fabrication_chamber"
-    },
-    "facing=east,half=lower": {
-      "model": "avp:block/seegson_fabrication_chamber",
-      "y": 90
-    },
-    "facing=south,half=lower": {
-      "model": "avp:block/seegson_fabrication_chamber",
-      "y": 180
-    },
-    "facing=west,half=lower": {
-      "model": "avp:block/seegson_fabrication_chamber",
-      "y": 270
+      "model": "avp:block/sync_machine"
     },
     "facing=north,half=upper": {
-      "model": "avp:block/seegson_fabrication_chamber_top"
+      "model": "avp:block/sync_machine"
     },
-    "facing=east,half=upper": {
-      "model": "avp:block/seegson_fabrication_chamber_top",
-      "y": 90
+    "facing=south,half=lower": {
+      "model": "avp:block/sync_machine"
     },
     "facing=south,half=upper": {
-      "model": "avp:block/seegson_fabrication_chamber_top",
-      "y": 180
+      "model": "avp:block/sync_machine"
+    },
+    "facing=east,half=lower": {
+      "model": "avp:block/sync_machine"
+    },
+    "facing=east,half=upper": {
+      "model": "avp:block/sync_machine"
+    },
+    "facing=west,half=lower": {
+      "model": "avp:block/sync_machine"
     },
     "facing=west,half=upper": {
-      "model": "avp:block/seegson_fabrication_chamber_top",
-      "y": 270
+      "model": "avp:block/sync_machine"
     }
   }
 }

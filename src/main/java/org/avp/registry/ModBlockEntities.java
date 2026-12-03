@@ -87,6 +87,8 @@ public final class ModBlockEntities
     // Shell syncing (org.avp.sync, ported from Sync by iChun, LGPL-3.0)
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.sync.ShellConstructorBlockEntity>> SHELL_CONSTRUCTOR = BLOCK_ENTITIES.register("shell_constructor",
             () -> BlockEntityType.Builder.of(org.avp.sync.ShellConstructorBlockEntity::new, ModBlocks.SHELL_CONSTRUCTOR.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.entity.joe.JoeStorageBlockEntity>> JOE_STORAGE = BLOCK_ENTITIES.register("seegson_joe_storage",
+            () -> BlockEntityType.Builder.of(org.avp.entity.joe.JoeStorageBlockEntity::new, ModBlocks.JOE_STORAGE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.sync.ShellStorageBlockEntity>> SHELL_STORAGE = BLOCK_ENTITIES.register("shell_storage",
             () -> BlockEntityType.Builder.of(org.avp.sync.ShellStorageBlockEntity::new, ModBlocks.SHELL_STORAGE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.sync.TreadmillBlockEntity>> TREADMILL = BLOCK_ENTITIES.register("treadmill",

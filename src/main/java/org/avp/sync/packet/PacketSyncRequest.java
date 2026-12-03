@@ -27,6 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -102,6 +103,12 @@ public class PacketSyncRequest extends AbstractPacket
         if (player.level() != originLevel || player.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(pos)) > 1.0
                 || !origin.matchesPlayer(player) || !target.matchesPlayer(player) || !crossDimensionAllowed(originLevel, targetLevel))
         {
+            return false;
+        }
+        if (!origin.acceptsBodyOf(player))
+        {
+            // AvP: a Working Joe body goes back into a Joe Storage, and a human body never does
+            player.displayClientMessage(Component.translatable("avp.sync.wrongStorage"), true);
             return false;
         }
         if (target instanceof ShellConstructorBlockEntity sc && !sc.isComplete())

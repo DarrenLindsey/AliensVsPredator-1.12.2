@@ -191,9 +191,17 @@ _Avoid_: AE, storage system
 A request for items that a Joe collects from APOLLO and carries to the player who asked.
 
 **Fabrication Chamber**:
-The Seegson two-block machine that prints one boxed Working Joe from a Fabrication Kit, the way a Shell
-Constructor prints a shell; it holds no shell and syncs no one.
+The Seegson two-block machine, a Shell Constructor in Seegson colours, that prints one boxed Working Joe from a
+Fabrication Kit; it holds no shell and syncs no one.
 _Avoid_: Joe constructor, Joe clone
+
+**Joe Storage**:
+The Seegson Shell Storage that docks and recharges one Working Joe; its owner can sync into the docked Joe.
+_Avoid_: Joe dock, Joe pod
+
+**Joe Form**:
+A player wearing a Working Joe's body after syncing into a Joe Storage: Joe stats, battery instead of hunger.
+_Avoid_: Joe mode, possession
 
 **Service Pod**:
 The walk-on berth that charges one Working Joe standing on it.

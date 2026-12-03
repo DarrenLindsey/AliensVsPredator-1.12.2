@@ -36,6 +36,7 @@ public class BlockEntityItemRenderer extends BlockEntityWithoutLevelRenderer
                 Map.entry(ModBlocks.SATELLITEDISH.get(), 0.33F), Map.entry(ModBlocks.TESLACOIL.get(), 0.45F),
                 Map.entry(ModBlocks.GENERATOR.get(), 0.6F), Map.entry(ModBlocks.TERMINAL.get(), 0.4F),
                 Map.entry(ModBlocks.SHELL_CONSTRUCTOR.get(), 0.5F), Map.entry(ModBlocks.SHELL_STORAGE.get(), 0.5F),
+                Map.entry(ModBlocks.JOE_STORAGE.get(), 0.5F), Map.entry(ModBlocks.JOE_FABRICATION.get(), 0.5F),
                 Map.entry(ModBlocks.TREADMILL.get(), 0.5F)).getOrDefault(block, 1F);
     }
 

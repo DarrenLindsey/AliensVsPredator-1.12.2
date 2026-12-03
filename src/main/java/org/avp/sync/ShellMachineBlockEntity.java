@@ -60,6 +60,11 @@ public abstract class ShellMachineBlockEntity extends BlockEntity
 {
     public static final String DEATH_SYNCING = "isDeathSyncing";
     public static final String HEALTH_REDUCTION = "Sync_HealthReduction";
+    /**
+     * AvP: set (in the player's NeoForge data, so it travels with the body) when a player wears a body that isn't
+     * human, such as a Working Joe. Only a machine built for that body may store it.
+     */
+    public static final String BODY_FORM = "avp_body_form";
 
     public boolean vacating;
     public boolean isHomeUnit;
@@ -247,7 +252,23 @@ public abstract class ShellMachineBlockEntity extends BlockEntity
             }
         }
         player.setGameMode(GameType.byId(playerNBT.getInt("sync_playerGameMode")));
+        bodyLoaded(player);
         resendPlayer(player);
+    }
+
+    /**
+     * AvP: the player has just become the body stored here. Ordinary shells are human, so any other body form is
+     * dropped; machines for other bodies override this.
+     */
+    protected void bodyLoaded(ServerPlayer player)
+    {
+        player.getPersistentData().remove(BODY_FORM);
+    }
+
+    /** AvP: colour multiplied into the machine's model (white for W-Y machines). */
+    public int frameTint()
+    {
+        return 0xFFFFFFFF;
     }
 
     /** After loading a body server side, bring the client's copy of the player up to date. */

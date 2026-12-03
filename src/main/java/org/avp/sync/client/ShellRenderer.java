@@ -12,6 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import javax.annotation.Nullable;
+
+import org.avp.client.render.HumanRenderer;
 import org.avp.sync.ShellConstructorBlockEntity;
 import org.avp.sync.ShellMachineBlockEntity;
 import org.avp.sync.ShellStorageBlockEntity;
@@ -87,6 +90,11 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
     private final PlayerModel<Player> wide, slim;
     private final Font font;
     private final Random rand = new Random();
+    /** The Working Joe model, for a Joe Storage's occupant; null when built without a renderer context. */
+    @Nullable
+    private final HumanoidModel<?> joe;
+    /** Colour multiplied into the machine's frame and parts (AvP's Seegson variants are tinted). */
+    private int tint = -1;
 
     public ShellRenderer(BlockEntityRendererProvider.Context ctx)
     {
@@ -95,6 +103,7 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
         wide = new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false);
         slim = new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER_SLIM), true);
         font = ctx.getFont();
+        joe = new HumanoidModel<>(ctx.bakeLayer(HumanRenderer.LAYER));
     }
 
     public ShellRenderer(ShellConstructorModel constructor, ShellStorageModel storage, PlayerModel<Player> wide, PlayerModel<Player> slim, Font font)
@@ -104,6 +113,7 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
         this.wide = wide;
         this.slim = slim;
         this.font = font;
+        this.joe = null;
     }
 
     @Override
@@ -113,6 +123,7 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
         pose.translate(0.5, 0.75, 0.5);
         pose.scale(-0.5F, -0.5F, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(dv.face().toYRot()));
+        tint = dv.frameTint();
         if (dv instanceof ShellConstructorBlockEntity sc)
         {
             float doorProg = Mth.clamp(Sync.ANIMATION_TIME - sc.doorTime + (sc.doorOpen && sc.doorTime < Sync.ANIMATION_TIME ? -pt : !sc.doorOpen && sc.doorTime > 0 ? pt : 0F),
@@ -135,7 +146,12 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
             {
                 prog = 1F - prog;
             }
-            if (ss.syncing && SyncClient.storageBody(ss) instanceof AbstractClientPlayer body)
+            ResourceLocation joeSkin = ss.joeBodyTexture();
+            if (ss.syncing && joeSkin != null)
+            {
+                renderJoeBody(pose, buffers, light, joeSkin);
+            }
+            else if (ss.syncing && SyncClient.storageBody(ss) instanceof AbstractClientPlayer body)
             {
                 renderStoredBody(ss, body, prog, pt, pose, buffers, light);
             }
@@ -149,6 +165,41 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
             }
         }
         pose.popPose();
+        tint = -1;
+    }
+
+    /** A Working Joe standing docked in a Joe Storage. */
+    private void renderJoeBody(PoseStack pose, MultiBufferSource buffers, int light, ResourceLocation skin)
+    {
+        if (joe == null)
+        {
+            return;
+        }
+        joe.setAllVisible(true);
+        joe.hat.visible = false;
+        joe.young = false;
+        joe.crouching = false;
+        joe.riding = false;
+        pose.pushPose();
+        pose.scale(2F, 2F, 2F);
+        pose.translate(0D, -0.72D, 0D);
+        joe.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(skin)), light, OverlayTexture.NO_OVERLAY, -1);
+        pose.popPose();
+    }
+
+    /**
+     * The Shell Constructor's frame, printer and doors around another humanoid: AvP's Seegson Fabrication Chamber.
+     * The caller sets up the pose as {@link #render} does and the model's part visibility.
+     */
+    public void renderConstructorVariant(PoseStack pose, MultiBufferSource buffers, int light, int overlay, int frameTint, float prog, float doorProg,
+            long seed, @Nullable HumanoidModel<?> figure, ResourceLocation texture)
+    {
+        tint = frameTint;
+        rand.setSeed(seed);
+        renderConstruction(pose, buffers, light, overlay, prog, true, figure != null && prog > 0F, figure == null ? joe : figure, texture);
+        renderConstructorFrame(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TX_CONSTRUCTOR)), light, overlay, doorProg, false);
+        renderConstructorFrame(pose, buffers.getBuffer(RenderType.entityTranslucent(TX_CONSTRUCTOR_ALPHA)), light, overlay, doorProg, true);
+        tint = -1;
     }
 
     private void renderStoredBody(ShellStorageBlockEntity ss, AbstractClientPlayer body, float prog, float pt, PoseStack pose, MultiBufferSource buffers, int light)
@@ -198,15 +249,15 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
                     m.baseSkirtFront, m.ceilingSkirtBack, m.ceilingSkirtLeft, m.ceilingSkirtRight, m.ceilingSkirtFront, m.backPillarRight,
                     m.backPillarLeft, m.frontPillarRight, m.frontPillarLeft })
             {
-                p.render(pose, vc, light, overlay);
+                p.render(pose, vc, light, overlay, tint);
             }
         }
-        m.backWall.render(pose, vc, light, overlay);
-        m.sideWallLeft.render(pose, vc, light, overlay);
-        m.sideWallRight.render(pose, vc, light, overlay);
+        m.backWall.render(pose, vc, light, overlay, tint);
+        m.sideWallLeft.render(pose, vc, light, overlay, tint);
+        m.sideWallRight.render(pose, vc, light, overlay, tint);
         doors(m.doorLeft, m.doorRight, doorProg);
-        m.doorRight.render(pose, vc, light, overlay);
-        m.doorLeft.render(pose, vc, light, overlay);
+        m.doorRight.render(pose, vc, light, overlay, tint);
+        m.doorLeft.render(pose, vc, light, overlay, tint);
     }
 
     private static void doors(net.minecraft.client.model.geom.ModelPart left, net.minecraft.client.model.geom.ModelPart right, float prog)
@@ -248,17 +299,17 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
             if (sprayStand)
             {
                 m.sprayRStand.y = m.sprayGStand.y = m.sprayBStand.y = -8F;
-                m.sprayGStand.render(pose, vc, light, overlay);
-                m.sprayRStand.render(pose, vc, light, overlay);
-                m.sprayBStand.render(pose, vc, light, overlay);
+                m.sprayGStand.render(pose, vc, light, overlay, tint);
+                m.sprayRStand.render(pose, vc, light, overlay, tint);
+                m.sprayBStand.render(pose, vc, light, overlay, tint);
             }
             if (prog <= 0.95F)
             {
                 if (prog >= 0.75F)
                 {
                     m.printerL.y = m.printerR.y = 21F + (printProg * prog / 0.95F) - (printProg * ((prog - 0.75F) / 0.3F));
-                    m.printerR.render(pose, vc, light, overlay);
-                    m.printerL.render(pose, vc, light, overlay);
+                    m.printerR.render(pose, vc, light, overlay, tint);
+                    m.printerL.render(pose, vc, light, overlay, tint);
                 }
                 m.printerL.y = m.printerR.y = 21F + (printProg * prog / 0.95F);
                 if (prog >= 0.940F)
@@ -276,20 +327,20 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
             else
             {
                 m.printerL.y = m.printerR.y = 21F + ((printProg + 36F) * (1F - prog) / 0.05F);
-                m.printerR.render(pose, vc, light, overlay);
-                m.printerL.render(pose, vc, light, overlay);
+                m.printerR.render(pose, vc, light, overlay, tint);
+                m.printerL.render(pose, vc, light, overlay, tint);
                 m.printerL.y = m.printerR.y = 21F + (printProg * (1F - prog) / 0.05F);
                 m.sprayRStand.y = m.sprayGStand.y = m.sprayBStand.y = 22F + (-58F * (1F - prog) / 0.05F);
                 m.sprayerR.y = m.sprayerG.y = m.sprayerB.y = 21F + (-58F * (1F - prog) / 0.05F);
             }
-            m.printerR.render(pose, vc, light, overlay);
-            m.printerL.render(pose, vc, light, overlay);
-            m.sprayGStand.render(pose, vc, light, overlay);
-            m.sprayRStand.render(pose, vc, light, overlay);
-            m.sprayBStand.render(pose, vc, light, overlay);
-            m.sprayerG.render(pose, vc, light, overlay);
-            m.sprayerR.render(pose, vc, light, overlay);
-            m.sprayerB.render(pose, vc, light, overlay);
+            m.printerR.render(pose, vc, light, overlay, tint);
+            m.printerL.render(pose, vc, light, overlay, tint);
+            m.sprayGStand.render(pose, vc, light, overlay, tint);
+            m.sprayRStand.render(pose, vc, light, overlay, tint);
+            m.sprayBStand.render(pose, vc, light, overlay, tint);
+            m.sprayerG.render(pose, vc, light, overlay, tint);
+            m.sprayerR.render(pose, vc, light, overlay, tint);
+            m.sprayerB.render(pose, vc, light, overlay, tint);
         }
         if (!renderPlayer)
         {
@@ -452,35 +503,35 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
         float legs = Mth.clamp(prog / 0.6F, 0F, 1F);
         pose.scale(0.9375F, 0.9375F, 0.9375F);
         m.bracketFeetFront.y = m.bracketFeetBack.y = m.bracketFeetRight.y = m.bracketFeetLeft.y = m.bracketFeetSupportRight.y = m.bracketFeetSupportLeft.y = 6F - (6F * legs);
-        m.bracketFeetFront.render(pose, vc, light, overlay);
-        m.bracketFeetBack.render(pose, vc, light, overlay);
-        m.bracketFeetRight.render(pose, vc, light, overlay);
-        m.bracketFeetLeft.render(pose, vc, light, overlay);
-        m.bracketFeetSupportRight.render(pose, vc, light, overlay);
-        m.bracketFeetSupportLeft.render(pose, vc, light, overlay);
+        m.bracketFeetFront.render(pose, vc, light, overlay, tint);
+        m.bracketFeetBack.render(pose, vc, light, overlay, tint);
+        m.bracketFeetRight.render(pose, vc, light, overlay, tint);
+        m.bracketFeetLeft.render(pose, vc, light, overlay, tint);
+        m.bracketFeetSupportRight.render(pose, vc, light, overlay, tint);
+        m.bracketFeetSupportLeft.render(pose, vc, light, overlay, tint);
         pose.popPose();
         float arms = Mth.clamp(prog / 0.4F, 0F, 1F);
         m.bracketShoulderSupportL.xRot = m.bracketShoulderSupportL2.xRot = (float) Math.toRadians(90F) - (float) Math.toRadians(90F) * arms;
         m.bracketShoulderSupportR.xRot = m.bracketShoulderSupportR2.xRot = (float) Math.toRadians(90F) - (float) Math.toRadians(90F) * arms;
         m.bracketShoulderSupportL.yRot = m.bracketShoulderSupportL2.yRot = (float) Math.toRadians(-2F) * arms;
         m.bracketShoulderSupportR.yRot = m.bracketShoulderSupportR2.yRot = (float) Math.toRadians(2F) * arms;
-        m.bracketShoulderSupportL.render(pose, vc, light, overlay);
-        m.bracketShoulderSupportL2.render(pose, vc, light, overlay);
-        m.bracketShoulderSupportR.render(pose, vc, light, overlay);
-        m.bracketShoulderSupportR2.render(pose, vc, light, overlay);
+        m.bracketShoulderSupportL.render(pose, vc, light, overlay, tint);
+        m.bracketShoulderSupportL2.render(pose, vc, light, overlay, tint);
+        m.bracketShoulderSupportR.render(pose, vc, light, overlay, tint);
+        m.bracketShoulderSupportR2.render(pose, vc, light, overlay, tint);
         float head = Mth.clamp((prog - 0.5F) / 0.3F, 0F, 1F);
         m.headJackLeft.xRot = m.headJackTop.xRot = m.headJackBottom.xRot = m.headJackRight.xRot = m.headJackCore.xRot = (float) Math.toRadians(90F) - (float) Math.toRadians(90F) * head;
         float jack = Mth.clamp((prog - 0.8F) / 0.2F, 0F, 1F);
         m.headJackCore.z = 14F + -5F * jack;
-        m.headJackLeft.render(pose, vc, light, overlay);
-        m.headJackTop.render(pose, vc, light, overlay);
-        m.headJackBottom.render(pose, vc, light, overlay);
-        m.headJackRight.render(pose, vc, light, overlay);
-        m.headJackCore.render(pose, vc, light, overlay);
-        m.indicatorBottom.render(pose, vc, light, overlay);
-        m.indicatorTop.render(pose, vc, light, overlay);
-        m.indicatorRight.render(pose, vc, light, overlay);
-        m.indicatorLeft.render(pose, vc, light, overlay);
+        m.headJackLeft.render(pose, vc, light, overlay, tint);
+        m.headJackTop.render(pose, vc, light, overlay, tint);
+        m.headJackBottom.render(pose, vc, light, overlay, tint);
+        m.headJackRight.render(pose, vc, light, overlay, tint);
+        m.headJackCore.render(pose, vc, light, overlay, tint);
+        m.indicatorBottom.render(pose, vc, light, overlay, tint);
+        m.indicatorTop.render(pose, vc, light, overlay, tint);
+        m.indicatorRight.render(pose, vc, light, overlay, tint);
+        m.indicatorLeft.render(pose, vc, light, overlay, tint);
         int colour = !powered ? 0xFFFF0000 : home ? 0xFF00FFFF : 0xFF00FF00;
         m.indicator2.render(pose, vc, light, overlay, colour);
     }
@@ -494,15 +545,15 @@ public class ShellRenderer implements BlockEntityRenderer<ShellMachineBlockEntit
                     m.baseSkirtRight, m.ceilingSkirtRight, m.ceilingSkirtLeft, m.backSupport1, m.backSupport2, m.backSupport3, m.backSupport4,
                     m.backPillarRight, m.backPillarLeft, m.baseSkirtFront, m.ceilingSkirtFront, m.frontPillarRight, m.frontPillarLeft })
             {
-                p.render(pose, vc, light, overlay);
+                p.render(pose, vc, light, overlay, tint);
             }
         }
-        m.backWall.render(pose, vc, light, overlay);
-        m.sideWallLeft.render(pose, vc, light, overlay);
-        m.sideWallRight.render(pose, vc, light, overlay);
+        m.backWall.render(pose, vc, light, overlay, tint);
+        m.sideWallLeft.render(pose, vc, light, overlay, tint);
+        m.sideWallRight.render(pose, vc, light, overlay, tint);
         doors(m.doorLeft, m.doorRight, prog);
-        m.doorRight.render(pose, vc, light, overlay);
-        m.doorLeft.render(pose, vc, light, overlay);
+        m.doorRight.render(pose, vc, light, overlay, tint);
+        m.doorLeft.render(pose, vc, light, overlay, tint);
     }
 
     @Override

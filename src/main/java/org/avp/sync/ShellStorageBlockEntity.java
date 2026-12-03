@@ -14,9 +14,11 @@ import org.avp.registry.ModBlockEntities;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
@@ -89,6 +91,25 @@ public class ShellStorageBlockEntity extends ShellMachineBlockEntity
     public ShellStorageBlockEntity(BlockPos pos, BlockState state)
     {
         super(ModBlockEntities.SHELL_STORAGE.get(), pos, state);
+    }
+
+    /** AvP: for storage variants with their own block entity type. */
+    protected ShellStorageBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state)
+    {
+        super(type, pos, state);
+    }
+
+    /** AvP: whether the player's current body may be left here. A W-Y storage only keeps human bodies. */
+    public boolean acceptsBodyOf(Player player)
+    {
+        return !player.getPersistentData().contains(BODY_FORM);
+    }
+
+    /** AvP, client: the skin of a Working Joe standing in this storage, or null to draw the stored player. */
+    @Nullable
+    public ResourceLocation joeBodyTexture()
+    {
+        return null;
     }
 
     @Override

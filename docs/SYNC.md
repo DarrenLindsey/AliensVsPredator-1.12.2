@@ -30,7 +30,7 @@ were converted with `tools/convert_models.py`. It replaced AvP's earlier Clone V
 
 ## Seegson Fabrication Chamber (Working Joes)
 
-A two-block chamber that prints a **Working Joe** the way a Shell Constructor prints a shell. It holds no player
+A Shell Constructor in Seegson colours that prints a **Working Joe** the way a Shell Constructor prints a shell. It holds no player
 shell state, does not sync anyone, and never touches player inventory, health or respawn.
 
 - Craft it from a Processor, Power Supply, Iron Block and Synchronisation Core. Craft a **Working Joe Fabrication
@@ -42,9 +42,42 @@ shell state, does not sync anyone, and never touches player inventory, health or
 - When it finishes, the kit becomes one boxed Working Joe. Take it with an empty hand, or it is pushed into an
   item handler on the copper-strip face (a Pattern Provider, so an AE2 processing pattern completes). Deploy the box
   as usual to spawn and own the Joe.
-- The client draws the Shell Constructor's grey layer-by-layer print and skin fade with the Working Joe model.
+- The client draws the Shell Constructor (frame, printer heads and doors, tinted Seegson cream) printing the Working
+  Joe in grey layers, then fading in its skin. The doors stay shut while it prints.
 - The Joe Service Pod is a separate charging berth; see the
   [pod spec](specs/JOE-SERVICE-POD-PROPOSAL.md).
+
+## Seegson Joe Storage (playing as a Working Joe)
+
+A Shell Storage in Seegson colours that holds a **Working Joe** instead of a human body
+([ADR 0011](adr/0011-joe-storage-and-joe-form.md)).
+
+- **Crafting:** a Shell Storage recipe with White Concrete in place of Obsidian and a Joe Charger in place of the
+  Iron Block. It needs a redstone signal, like any storage.
+- **Dock and release:**
+  - Dock: stand one of your Joes at the door and right-click the storage with an empty hand. The Joe steps in and
+    disappears from the world.
+  - Release: right-click again, and it walks back out with everything it had. Breaking the storage also releases it.
+- **Recharge:** FE fed into the storage charges the docked Joe, up to `joeChargeRate` per tick. A player in Joe form
+  standing in the storage charges the same way.
+- **Sync in:** a powered, docked Joe appears in its owner's sync menu like any shell. Syncing in makes you that Joe
+  (**Joe form**):
+  - Stats: the Joe's health, armour, attack, knockback resistance and step height. Plating adds +20 health and +10
+    armour, and servos add 35% speed.
+  - No air or food needed. The battery replaces hunger:
+    - Size: battery modules enlarge it.
+    - Drain: it runs down faster when you sprint or swing.
+    - Warnings at 25% and when flat; flat cuts your speed by 80%.
+  - The Joe's cargo is put in your inventory.
+  - Other players see a Working Joe, and you spray milk when hit.
+- **Sync out:** you can only leave a Joe body in a Joe Storage, and a human body never goes in one. When the sync
+  finishes, the Joe stands there as an NPC again with its program, charge, upgrades and health. What you carried goes
+  into its cargo, and anything that doesn't fit drops at the door.
+- **Death:** dying as a Joe destroys that Joe. You resync to a shell, or respawn human.
+- **Limits:**
+  - A player-controlled Joe can't go rogue.
+  - The drill, sensor, fabricator and anchor upgrades only work on the NPC.
+  - The Joe model shows no held items or armour, and first person shows your own arm.
 
 ## Changes from Sync
 
@@ -61,10 +94,12 @@ shell state, does not sync anyone, and never touches player inventory, health or
 
 - GameTests (`tools/avp-smoke`, see [VERIFICATION](VERIFICATION.md)): the Shell Constructor and Shell Storage place
   their block entities; the Fabrication Chamber builds one boxed Joe for the configured cost across a power cut and
-  a save/load, and is craftable and listed.
+  a save/load, and is craftable and listed; the Joe Storage docks, recharges, registers and releases a Joe, gives
+  Joe form its stats, accepts only the right body, and docks a left-behind Joe body with the player's items.
 - In game (2026-12-02, dev client): both mods load; syncing out of a storage leaves the old body visible, and
   syncing back returns its inventory.
 - Not yet verified: constructor printing in game, death resync, breaking machines with bodies in them, the
   treadmill, relog/restart mid-sync, cross-dimension sync, `/avpsync clear`, the chamber's print in game, and a real
-  AE2 Pattern Provider job against the chamber. Possible tuning: radial mouse sensitivity, zoom camera,
+  AE2 Pattern Provider job against the chamber, and in-game Joe Storage use (syncing into and out of a Joe, the Joe
+  player model, the tinted machines, battery drain, death as a Joe). Possible tuning: radial mouse sensitivity, zoom camera,
   model/skin alignment.

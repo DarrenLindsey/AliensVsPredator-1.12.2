@@ -117,6 +117,7 @@ public final class ClientSetup
         event.registerBlockEntityRenderer(ModBlockEntities.QUEEN_CELL.get(), org.avp.client.render.QueenCellRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SHELL_CONSTRUCTOR.get(), org.avp.sync.client.ShellRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SHELL_STORAGE.get(), org.avp.sync.client.ShellRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.JOE_STORAGE.get(), org.avp.sync.client.ShellRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.TREADMILL.get(), org.avp.sync.client.TreadmillRenderer::new);
     }
 
@@ -156,7 +157,8 @@ public final class ClientSetup
         };
         event.registerItem(beItems, Arrays.stream(ModBlocks.poweredBlocks()).map(Block::asItem).toArray(Item[]::new));
         event.registerItem(beItems, ModBlocks.BLASTDOOR.get().asItem(), ModBlocks.BLASTDOOR_SEVASTOPOL.get().asItem());
-        event.registerItem(beItems, ModBlocks.SHELL_CONSTRUCTOR.get().asItem(), ModBlocks.SHELL_STORAGE.get().asItem(), ModBlocks.TREADMILL.get().asItem());
+        event.registerItem(beItems, ModBlocks.SHELL_CONSTRUCTOR.get().asItem(), ModBlocks.SHELL_STORAGE.get().asItem(), ModBlocks.TREADMILL.get().asItem(),
+                ModBlocks.JOE_STORAGE.get().asItem(), ModBlocks.JOE_FABRICATION.get().asItem());
         // power blocks drawn by a renderer (the redstone emitter is a normal cube model)
         event.registerItem(beItems, Arrays.stream(ModBlocks.powerMachines()).filter(b -> b != ModBlocks.REDSTONEEMITTER.get())
                 .map(Block::asItem).toArray(Item[]::new));

@@ -122,14 +122,14 @@ public class WorkingJoeEntity extends PathfinderMob
     private boolean remote;
     private long remoteUntil;
     @Nullable
-    private Task remoteTask;
+    private JoeTask remoteTask;
     private long anchoredChunk = Long.MIN_VALUE;
     /** What "maintain" remembers, per program line. */
-    private final Map<Integer, Map<BlockPos, BlockState>> snapshots = new HashMap<>();
+    final Map<Integer, Map<BlockPos, BlockState>> snapshots = new HashMap<>();
 
     @Nullable
-    private BlockPos guardCenter;
-    private int guardRadius;
+    BlockPos guardCenter;
+    int guardRadius;
     private int chatterIn = 600;
 
     public WorkingJoeEntity(EntityType<? extends PathfinderMob> type, Level level)
@@ -476,7 +476,7 @@ public class WorkingJoeEntity extends PathfinderMob
             {
                 if (docking == null)
                 {
-                    docking = new Walker();
+                    docking = new Walker(WorkingJoeEntity.this);
                 }
                 docking.reachedBerth(charger);
             }
@@ -614,8 +614,8 @@ public class WorkingJoeEntity extends PathfinderMob
         BlockPos front = !level().getBlockState(ahead.above()).isAir() ? ahead.above() : ahead;
         switch (parts[0].toLowerCase(java.util.Locale.ROOT))
         {
-            case "fwd", "forward" -> remoteTask = new GotoTask(ahead, 0.5);
-            case "back" -> remoteTask = new GotoTask(blockPosition().relative(facing.getOpposite()), 0.5);
+            case "fwd", "forward" -> remoteTask = new GotoTask(this, ahead, 0.5);
+            case "back" -> remoteTask = new GotoTask(this, blockPosition().relative(facing.getOpposite()), 0.5);
             case "left", "right" ->
             {
                 float yaw = Direction.fromYRot(getYRot()).toYRot() + (parts[0].equalsIgnoreCase("left") ? -90 : 90);
@@ -780,7 +780,7 @@ public class WorkingJoeEntity extends PathfinderMob
         }
     }
 
-    private ItemStack firstCarried()
+    ItemStack firstCarried()
     {
         for (int i = 0; i < inventory.getContainerSize(); i++)
         {
@@ -926,7 +926,7 @@ public class WorkingJoeEntity extends PathfinderMob
     public void recall()
     {
         runner.task = null;
-        runner.interrupt = new GotoTask(home != null ? home : anchor, 2.0);
+        runner.interrupt = new GotoTask(this, home != null ? home : anchor, 2.0);
         runner.halted = false;
     }
 
@@ -962,7 +962,7 @@ public class WorkingJoeEntity extends PathfinderMob
         {
             return "program finished";
         }
-        Task t = runner.interrupt != null ? runner.interrupt : runner.task;
+        JoeTask t = runner.interrupt != null ? runner.interrupt : runner.task;
         return t == null ? "running" : t.describe();
     }
 
@@ -1130,165 +1130,15 @@ public class WorkingJoeEntity extends PathfinderMob
     // ------------------------------------------------------------------ tasks
 
 
-    /** A running statement. tick() returns true when it's finished. */
-    interface Task
-    {
-        boolean tick();
-
-        String describe();
-    }
-
-    /** Walks to within range of a spot; gives up (and reports) if it can't get there. */
-    class Walker
-    {
-        private BlockPos to = BlockPos.ZERO;
-        private int tries;
-        private double best;
-        boolean failed;
-
-        void target(BlockPos pos)
-        {
-            if (!pos.equals(to))
-            {
-                to = pos;
-                tries = 0;
-                best = Double.MAX_VALUE;
-                failed = false;
-            }
-        }
-
-        /** Starts the current route over (another attempt after a failure). */
-        void retry()
-        {
-            tries = 0;
-            best = Double.MAX_VALUE;
-            failed = false;
-            getNavigation().stop();
-        }
-
-        boolean reached(BlockPos pos, double range)
-        {
-            double dist = distanceToSqr(Vec3.atBottomCenterOf(pos));
-            return walk(pos, dist, dist <= range * range);
-        }
-
-        boolean reachedBerth(BlockPos pod)
-        {
-            return walk(pod.above(), distanceToSqr(JoeServicePodBlock.berth(pod)),
-                    JoeServicePodBlock.isDocked(WorkingJoeEntity.this, pod));
-        }
-
-        private boolean walk(BlockPos pos, double dist, boolean arrived)
-        {
-            target(pos);
-            if (arrived)
-            {
-                getNavigation().stop();
-                return true;
-            }
-            if (getNavigation().isDone() || tickCount % 40 == 0)
-            {
-                if (dist < best - 1)
-                {
-                    best = dist;
-                    tries = 0;
-                }
-                else if (++tries > 12)
-                {
-                    failed = true;
-                    report("Unable to reach " + where(pos) + ". Route is obstructed.");
-                    return true;
-                }
-                getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0);
-            }
-            return false;
-        }
-    }
-
-    class GotoTask implements Task
-    {
-        private final BlockPos to;
-        private final double range;
-        private final Walker walker = new Walker();
-
-        GotoTask(BlockPos to, double range)
-        {
-            this.to = to;
-            this.range = range;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            return walker.reached(to, range);
-        }
-
-        @Override
-        public String describe()
-        {
-            return "going to " + where(to);
-        }
-    }
-
-    class PatrolTask implements Task
-    {
-        private final List<BlockPos> route;
-        private int at;
-        private final Walker walker = new Walker();
-
-        PatrolTask(List<BlockPos> route)
-        {
-            this.route = route;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            if (walker.reached(route.get(at), 1.5))
-            {
-                at++;
-            }
-            return at >= route.size();
-        }
-
-        @Override
-        public String describe()
-        {
-            return "patrolling (" + (at + 1) + "/" + route.size() + ")";
-        }
-    }
-
-    class WaitTask implements Task
-    {
-        private int left;
-
-        WaitTask(int ticks)
-        {
-            left = ticks;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            return --left <= 0;
-        }
-
-        @Override
-        public String describe()
-        {
-            return "waiting (" + left / 20 + "s)";
-        }
-    }
-
     @Nullable
-    private IItemHandler container(BlockPos pos)
+    IItemHandler container(BlockPos pos)
     {
         IItemHandler handler = level().getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
         return handler != null ? handler : level().getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
     }
 
     /** Puts everything it carries (that matches) into a container. Returns true if it could put it all. */
-    private boolean unload(IItemHandler into, @Nullable Item only, int keepSeeds)
+    boolean unload(IItemHandler into, @Nullable Item only, int keepSeeds)
     {
         boolean all = true;
         Map<Item, Integer> kept = new HashMap<>();
@@ -1324,16 +1174,16 @@ public class WorkingJoeEntity extends PathfinderMob
         return all;
     }
 
-    private static boolean isSeed(ItemStack stack)
+    static boolean isSeed(ItemStack stack)
     {
         return stack.getItem() instanceof BlockItem block && block.getBlock() instanceof CropBlock;
     }
 
     // Dedicated custody: normal cargo commands must never see the outage spare.
-    private ItemStack outageSpare = ItemStack.EMPTY;
+    ItemStack outageSpare = ItemStack.EMPTY;
 
     @Nullable
-    Task startOutageSpare(BlockPos supply, BlockPos repair)
+    JoeTask startOutageSpare(BlockPos supply, BlockPos repair)
     {
         outageReport("Containment crack alarm at the wired watch point.");
         if (!outageSpare.isEmpty())
@@ -1341,288 +1191,22 @@ public class WorkingJoeEntity extends PathfinderMob
             outageReport("A previous spare is still held. Recover spare before another delivery.");
             return null;
         }
-        return new OutageSpareTask(supply, repair);
+        return new OutageSpareTask(this, supply, repair);
     }
 
-    private void outageReport(String message)
+    void outageReport(String message)
     {
         log(message);
         report(message);
     }
 
-    private void spareHeld()
+    void spareHeld()
     {
         outageReport("Repair handoff blocked. Recover spare by right-clicking this Joe with an empty hand.");
     }
 
-    final class OutageSpareTask implements Task
-    {
-        private final BlockPos supply;
-        private final BlockPos repair;
-        private final Walker walker = new Walker();
-        private boolean carrying;
-
-        OutageSpareTask(BlockPos supply, BlockPos repair)
-        {
-            this.supply = supply;
-            this.repair = repair;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            BlockPos target = carrying ? repair : supply;
-            if (!walker.reached(target, 2.2))
-            {
-                return false;
-            }
-            IItemHandler chest = !walker.failed && level().isLoaded(target)
-                    && level().getBlockEntity(target) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
-                    ? container(target) : null;
-            if (carrying)
-            {
-                if (chest == null || !ItemHandlerHelper.insertItemStacked(chest, outageSpare.copy(), false).isEmpty())
-                {
-                    spareHeld();
-                    return true;
-                }
-                outageSpare = ItemStack.EMPTY;
-                outageReport("Spare delivered to the repair chest at " + where(repair) + ".");
-                swing(InteractionHand.MAIN_HAND);
-                return true;
-            }
-            if (chest != null)
-            {
-                for (int slot = 0; slot < chest.getSlots(); slot++)
-                {
-                    if (chest.getStackInSlot(slot).is(ModBlocks.POWERLINE.get().asItem()))
-                    {
-                        ItemStack extracted = chest.extractItem(slot, 1, false);
-                        if (!extracted.isEmpty())
-                        {
-                            outageSpare = extracted;
-                            carrying = true;
-                            swing(InteractionHand.MAIN_HAND);
-                            return false;
-                        }
-                    }
-                }
-            }
-            outageReport(chest == null ? "Supply chest unavailable; no spare was collected."
-                    : "No spare powerline available in the supply chest.");
-            return true;
-        }
-
-        @Override
-        public String describe()
-        {
-            return carrying ? "carrying outage spare to " + where(repair) : "fetching outage spare at " + where(supply);
-        }
-    }
-
-    class HaulTask implements Task
-    {
-        private final Instr instr;
-        private final Walker walker = new Walker();
-        private boolean loaded;
-
-        HaulTask(Instr instr)
-        {
-            this.instr = instr;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            if (!loaded)
-            {
-                if (!walker.reached(instr.a, 2.2))
-                {
-                    return false;
-                }
-                if (walker.failed)
-                {
-                    return true;
-                }
-                IItemHandler from = container(instr.a);
-                if (from == null)
-                {
-                    report("Haul: there is no container at " + where(instr.a) + ".");
-                    return true;
-                }
-                int wanted = instr.n;
-                for (int slot = 0; slot < from.getSlots() && wanted > 0; slot++)
-                {
-                    ItemStack in = from.getStackInSlot(slot);
-                    if (in.isEmpty() || instr.item != null && !in.is(instr.item))
-                    {
-                        continue;
-                    }
-                    ItemStack taken = from.extractItem(slot, Math.min(wanted, in.getMaxStackSize()), true);
-                    ItemStack left = store(taken.copy());
-                    int moved = taken.getCount() - left.getCount();
-                    if (moved > 0)
-                    {
-                        from.extractItem(slot, moved, false);
-                        wanted -= moved;
-                    }
-                }
-                swing(InteractionHand.MAIN_HAND);
-                loaded = true;
-                if (wanted == instr.n)
-                {
-                    return true; // nothing to carry
-                }
-            }
-            if (!walker.reached(instr.b, 2.2))
-            {
-                return false;
-            }
-            IItemHandler to = container(instr.b);
-            if (to == null)
-            {
-                report("Haul: there is no container at " + where(instr.b) + ".");
-                return true;
-            }
-            if (!unload(to, instr.item, 0))
-            {
-                report("Haul: the container at " + where(instr.b) + " is full.");
-            }
-            swing(InteractionHand.MAIN_HAND);
-            return true;
-        }
-
-        @Override
-        public String describe()
-        {
-            return loaded ? "delivering to " + where(instr.b) : "collecting from " + where(instr.a);
-        }
-    }
-
-    class FarmTask implements Task
-    {
-        private final Instr instr;
-        private final Walker walker = new Walker();
-        @Nullable
-        private BlockPos job;
-        private boolean planting;
-        private int done;
-
-        FarmTask(Instr instr)
-        {
-            this.instr = instr;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            ServerLevel level = (ServerLevel) level();
-            if (job == null)
-            {
-                planting = false;
-                job = findRipe();
-                if (job == null && seedSlot() >= 0)
-                {
-                    job = findBareFarmland();
-                    planting = job != null;
-                }
-                if (job == null)
-                {
-                    if (instr.store != null && !firstCarried().isEmpty() && (count(null) > 16 || done > 0))
-                    {
-                        if (!walker.reached(instr.store, 2.2))
-                        {
-                            return false;
-                        }
-                        IItemHandler store = container(instr.store);
-                        if (store != null && !unload(store, null, 16))
-                        {
-                            report("Farm: the store at " + where(instr.store) + " is full.");
-                        }
-                    }
-                    return true;
-                }
-            }
-            if (!walker.reached(job, 2.5))
-            {
-                return false;
-            }
-            BlockState state = level.getBlockState(job);
-            if (planting)
-            {
-                int slot = seedSlot();
-                if (slot >= 0 && state.isAir() && level.getBlockState(job.below()).getBlock() instanceof FarmBlock)
-                {
-                    ItemStack seed = inventory.getItem(slot);
-                    level.setBlock(job, ((CropBlock) ((BlockItem) seed.getItem()).getBlock()).getStateForAge(0), 3);
-                    seed.shrink(1);
-                    swing(InteractionHand.MAIN_HAND);
-                }
-            }
-            else if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state))
-            {
-                List<ItemStack> drops = Block.getDrops(state, level, job, null, WorkingJoeEntity.this, ItemStack.EMPTY);
-                ItemStack seedItem = crop.getCloneItemStack(level, job, state);
-                boolean replanted = false;
-                for (ItemStack drop : drops)
-                {
-                    if (!replanted && ItemStack.isSameItem(drop, seedItem))
-                    {
-                        drop.shrink(1);
-                        replanted = true;
-                    }
-                    ItemStack left = store(drop);
-                    if (!left.isEmpty())
-                    {
-                        spawnAtLocation(left);
-                    }
-                }
-                level.levelEvent(2001, job, Block.getId(state));
-                level.setBlock(job, replanted ? crop.getStateForAge(0) : Blocks.AIR.defaultBlockState(), 3);
-                swing(InteractionHand.MAIN_HAND);
-                done++;
-            }
-            job = null;
-            return false;
-        }
-
-        private int seedSlot()
-        {
-            for (int i = 0; i < inventory.getContainerSize(); i++)
-            {
-                if (isSeed(inventory.getItem(i)))
-                {
-                    return i;
-                }
-            }
-            return -1;
-        }
-
-        @Nullable
-        private BlockPos findRipe()
-        {
-            return nearestIn(instr, pos ->
-            {
-                BlockState s = level().getBlockState(pos);
-                return s.getBlock() instanceof CropBlock crop && crop.isMaxAge(s);
-            });
-        }
-
-        @Nullable
-        private BlockPos findBareFarmland()
-        {
-            return nearestIn(instr, pos -> level().getBlockState(pos).isAir() && level().getBlockState(pos.below()).getBlock() instanceof FarmBlock);
-        }
-
-        @Override
-        public String describe()
-        {
-            return job == null ? "tending crops" : planting ? "planting at " + where(job) : "harvesting at " + where(job);
-        }
-    }
-
     @Nullable
-    private BlockPos nearestIn(Instr instr, java.util.function.Predicate<BlockPos> test)
+    BlockPos nearestIn(Instr instr, java.util.function.Predicate<BlockPos> test)
     {
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
@@ -1642,7 +1226,7 @@ public class WorkingJoeEntity extends PathfinderMob
     }
 
     /** What "maintain" looks after: powerlines, power gear, lights. */
-    private static boolean maintained(BlockState state)
+    static boolean maintained(BlockState state)
     {
         Block block = state.getBlock();
         return block instanceof org.avp.block.PowerlineBlock || block instanceof org.avp.block.BreakerBlock || block instanceof TorchBlock
@@ -1650,144 +1234,7 @@ public class WorkingJoeEntity extends PathfinderMob
                 || block instanceof org.avp.block.PoweredBlock && state.hasProperty(BlockStateProperties.LIT);
     }
 
-    class MaintainTask implements Task
-    {
-        private final Instr instr;
-        private final Walker walker = new Walker();
-        @Nullable
-        private BlockPos job;
-        private boolean fetched;
-        private int fixed;
-        private final List<String> missing = new ArrayList<>();
-
-        MaintainTask(Instr instr)
-        {
-            this.instr = instr;
-            if (!snapshots.containsKey(instr.line))
-            {
-                Map<BlockPos, BlockState> snap = new HashMap<>();
-                for (BlockPos pos : BlockPos.betweenClosed(instr.a, instr.b))
-                {
-                    BlockState state = level().getBlockState(pos);
-                    if (maintained(state) && snap.size() < 512)
-                    {
-                        snap.put(pos.immutable(), state);
-                    }
-                }
-                snapshots.put(instr.line, snap);
-                report("Maintenance survey: watching " + snap.size() + " fittings.");
-            }
-        }
-
-        private Map<BlockPos, BlockState> snap()
-        {
-            return snapshots.getOrDefault(instr.line, Map.of());
-        }
-
-        @Nullable
-        private BlockPos nextBroken()
-        {
-            BlockPos best = null;
-            double bestDist = Double.MAX_VALUE;
-            for (Map.Entry<BlockPos, BlockState> e : snap().entrySet())
-            {
-                BlockState now = level().getBlockState(e.getKey());
-                if (now.getBlock() != e.getValue().getBlock() && now.canBeReplaced() && count(e.getValue().getBlock().asItem()) > 0)
-                {
-                    double d = distanceToSqr(Vec3.atCenterOf(e.getKey()));
-                    if (d < bestDist)
-                    {
-                        best = e.getKey();
-                        bestDist = d;
-                    }
-                }
-            }
-            return best;
-        }
-
-        /** Parts needed for everything that's broken, by item. */
-        private Map<Item, Integer> needed()
-        {
-            Map<Item, Integer> need = new HashMap<>();
-            for (Map.Entry<BlockPos, BlockState> e : snap().entrySet())
-            {
-                BlockState now = level().getBlockState(e.getKey());
-                if (now.getBlock() != e.getValue().getBlock() && now.canBeReplaced())
-                {
-                    need.merge(e.getValue().getBlock().asItem(), 1, Integer::sum);
-                }
-            }
-            return need;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            if (!fetched)
-            {
-                fetched = true;
-                Map<Item, Integer> need = needed();
-                need.replaceAll((item, n) -> Math.max(0, n - count(item)));
-                need.values().removeIf(n -> n <= 0);
-                if (!need.isEmpty() && instr.store != null)
-                {
-                    runner.task = new FetchThenTask(instr.store, need, this);
-                    return false;
-                }
-            }
-            if (job == null)
-            {
-                job = nextBroken();
-                if (job == null)
-                {
-                    Map<Item, Integer> need = needed();
-                    if (!need.isEmpty())
-                    {
-                        need.forEach((item, n) -> missing.add(n + "x " + item.getDescription().getString()));
-                        report("Maintenance: unable to repair - need " + String.join(", ", missing) + ".");
-                    }
-                    else if (fixed > 0)
-                    {
-                        report("Maintenance complete: repaired " + fixed + " fittings.");
-                    }
-                    return true;
-                }
-            }
-            if (!walker.reached(job, 3.0))
-            {
-                return false;
-            }
-            BlockState want = snap().get(job);
-            BlockState now = level().getBlockState(job);
-            Item part = want == null ? Items.AIR : want.getBlock().asItem();
-            if (want != null && now.canBeReplaced() && now.getBlock() != want.getBlock() && take(part))
-            {
-                BlockState placed = Block.updateFromNeighbourShapes(want, level(), job);
-                if (placed.canSurvive(level(), job))
-                {
-                    level().setBlock(job, placed, 3);
-                    playSound(SoundEvents.METAL_PLACE, 1F, 1F);
-                    fixed++;
-                }
-                else
-                {
-                    store(new ItemStack(part));
-                    snapshots.get(instr.line).remove(job);
-                }
-                swing(InteractionHand.MAIN_HAND);
-            }
-            job = null;
-            return false;
-        }
-
-        @Override
-        public String describe()
-        {
-            return job == null ? "inspecting fittings" : "repairing at " + where(job);
-        }
-    }
-
-    private boolean take(Item item)
+    boolean take(Item item)
     {
         for (int i = 0; i < inventory.getContainerSize(); i++)
         {
@@ -1798,255 +1245,6 @@ public class WorkingJoeEntity extends PathfinderMob
             }
         }
         return false;
-    }
-
-    /** Collects parts from a store, then goes back to the task it was fetching for. */
-    class FetchThenTask implements Task
-    {
-        private final BlockPos store;
-        private final Map<Item, Integer> need;
-        private final Task then;
-        private final Walker walker = new Walker();
-
-        FetchThenTask(BlockPos store, Map<Item, Integer> need, Task then)
-        {
-            this.store = store;
-            this.need = need;
-            this.then = then;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            if (!walker.reached(store, 2.2))
-            {
-                return false;
-            }
-            IItemHandler from = container(store);
-            if (from != null)
-            {
-                for (int slot = 0; slot < from.getSlots(); slot++)
-                {
-                    ItemStack in = from.getStackInSlot(slot);
-                    int want = in.isEmpty() ? 0 : need.getOrDefault(in.getItem(), 0);
-                    if (want > 0)
-                    {
-                        ItemStack got = from.extractItem(slot, want, false);
-                        ItemStack left = store(got);
-                        if (!left.isEmpty())
-                        {
-                            from.insertItem(slot, left, false);
-                        }
-                        need.merge(in.getItem(), -(got.getCount() - left.getCount()), Integer::sum);
-                    }
-                }
-            }
-            runner.task = then;
-            return false;
-        }
-
-        @Override
-        public String describe()
-        {
-            return "collecting parts from " + where(store);
-        }
-    }
-
-    class SwitchTask implements Task
-    {
-        private final Instr instr;
-        private final Walker walker = new Walker();
-
-        SwitchTask(Instr instr)
-        {
-            this.instr = instr;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            if (!walker.reached(instr.a, 2.8))
-            {
-                return false;
-            }
-            Level level = level();
-            BlockState state = level.getBlockState(instr.a);
-            switch (instr.op)
-            {
-                case LEVER ->
-                {
-                    if (state.getBlock() instanceof LeverBlock lever)
-                    {
-                        if (state.getValue(LeverBlock.POWERED) != instr.flag)
-                        {
-                            lever.pull(state, level, instr.a, null);
-                        }
-                    }
-                    else
-                    {
-                        report("There is no lever at " + where(instr.a) + ".");
-                    }
-                }
-                case PRESS ->
-                {
-                    if (state.getBlock() instanceof ButtonBlock button)
-                    {
-                        if (!state.getValue(ButtonBlock.POWERED))
-                        {
-                            button.press(state, level, instr.a, null);
-                            level.playSound(null, instr.a, SoundEvents.STONE_BUTTON_CLICK_ON, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
-                        }
-                    }
-                    else
-                    {
-                        report("There is no button at " + where(instr.a) + ".");
-                    }
-                }
-                default ->
-                {
-                    boolean open = instr.op == JoeProgram.Op.OPEN;
-                    if (state.getBlock() instanceof DoorBlock door)
-                    {
-                        door.setOpen(WorkingJoeEntity.this, level, state, instr.a, open);
-                    }
-                    else if (state.hasProperty(BlockStateProperties.OPEN))
-                    {
-                        level.setBlock(instr.a, state.setValue(BlockStateProperties.OPEN, open), 10);
-                    }
-                    else
-                    {
-                        report("There is no door at " + where(instr.a) + ".");
-                    }
-                }
-            }
-            swing(InteractionHand.MAIN_HAND);
-            return true;
-        }
-
-        @Override
-        public String describe()
-        {
-            return instr.op.name().toLowerCase(java.util.Locale.ROOT) + " at " + where(instr.a);
-        }
-    }
-
-    class GuardTask implements Task
-    {
-        private final Instr instr;
-        private final Walker walker = new Walker();
-        private int left;
-
-        GuardTask(Instr instr)
-        {
-            this.instr = instr;
-            this.left = instr.m;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            guardCenter = instr.a;
-            guardRadius = instr.n;
-            if (!blockPosition().closerThan(instr.a, 2.5))
-            {
-                walker.reached(instr.a, 1.5);
-            }
-            else if (tickCount % 60 == 0)
-            {
-                getLookControl().setLookAt(getX() + random.nextInt(9) - 4, getEyeY(), getZ() + random.nextInt(9) - 4);
-            }
-            if (instr.m > 0 && --left <= 0)
-            {
-                guardCenter = null;
-                return true;
-            }
-            return false;
-        }
-
-        @Override
-        public String describe()
-        {
-            return "guarding " + where(instr.a) + (instr.m > 0 ? " (" + left / 20 + "s)" : "");
-        }
-    }
-
-    class FollowTask implements Task
-    {
-        private final int ticks;
-        private int left;
-
-        FollowTask(int ticks)
-        {
-            this.ticks = ticks;
-            this.left = ticks;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            Player player = ownerPlayer();
-            if (player == null)
-            {
-                return true;
-            }
-            double dist = distanceToSqr(player);
-            if (dist > 32 * 32 && player.onGround())
-            {
-                teleportTo(player.getX(), player.getY(), player.getZ());
-                getNavigation().stop();
-            }
-            else if (dist > 9 && (getNavigation().isDone() || tickCount % 20 == 0))
-            {
-                getNavigation().moveTo(player, 1.1);
-            }
-            else if (dist <= 9)
-            {
-                getNavigation().stop();
-                getLookControl().setLookAt(player);
-            }
-            return ticks > 0 && --left <= 0;
-        }
-
-        @Override
-        public String describe()
-        {
-            return "following its owner";
-        }
-    }
-
-    class ChargeTask implements Task
-    {
-        private final BlockPos charger;
-        private final Walker walker = new Walker();
-
-        ChargeTask(BlockPos charger)
-        {
-            this.charger = charger;
-        }
-
-        @Override
-        public boolean tick()
-        {
-            if (!needsCharge() || !JoeChargerBlockEntity.isCharger(level(), charger))
-            {
-                return true;
-            }
-            if (level().getBlockState(charger).getBlock() instanceof JoeServicePodBlock)
-            {
-                walker.reachedBerth(charger);
-            }
-            else
-            {
-                walker.reached(charger.above(), 1.8);
-            }
-            return walker.failed;
-        }
-
-        @Override
-        public String describe()
-        {
-            return "recharging (" + chargePercent() + "%)";
-        }
     }
 
     // ------------------------------------------------------------------ interaction

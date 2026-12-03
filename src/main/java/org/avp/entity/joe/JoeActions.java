@@ -8,7 +8,7 @@ import java.util.Locale;
 import javax.annotation.Nullable;
 
 import org.avp.entity.joe.JoeProgram.Instr;
-import org.avp.entity.joe.WorkingJoeEntity.Task;
+import org.avp.entity.joe.JoeTask;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -102,7 +102,7 @@ final class JoeActions
     }
 
     @Nullable
-    static Task task(WorkingJoeEntity joe, Instr instr)
+    static JoeTask task(WorkingJoeEntity joe, Instr instr)
     {
         switch (instr.op)
         {
@@ -548,14 +548,14 @@ final class JoeActions
     // ------------------------------------------------------------------ tasks
 
     /** Walk within reach of a block, then do something once. */
-    private static final class AtBlock implements Task
+    private static final class AtBlock implements JoeTask
     {
         private final WorkingJoeEntity joe;
         private final BlockPos at;
         private final double reach;
         private final String what;
         private final Runnable action;
-        private final WorkingJoeEntity.Walker walker;
+        private final Walker walker;
 
         AtBlock(WorkingJoeEntity joe, BlockPos at, double reach, String what, Runnable action)
         {
@@ -564,7 +564,7 @@ final class JoeActions
             this.reach = reach;
             this.what = what;
             this.action = action;
-            this.walker = joe.new Walker();
+            this.walker = new Walker(joe);
         }
 
         @Override
@@ -590,18 +590,18 @@ final class JoeActions
     }
 
     /** Breaks a block, taking as long as a person would (much faster with a drill), and keeps the drops. */
-    private static final class Dig implements Task
+    private static final class Dig implements JoeTask
     {
         private final WorkingJoeEntity joe;
         private final BlockPos at;
-        private final WorkingJoeEntity.Walker walker;
+        private final Walker walker;
         private int progress, needed = -1;
 
         Dig(WorkingJoeEntity joe, BlockPos at)
         {
             this.joe = joe;
             this.at = at;
-            this.walker = joe.new Walker();
+            this.walker = new Walker(joe);
         }
 
         @Override
@@ -678,7 +678,7 @@ final class JoeActions
     }
 
     /** Collects loose items nearby. */
-    private static final class Pickup implements Task
+    private static final class Pickup implements JoeTask
     {
         private final WorkingJoeEntity joe;
         private final int range;
@@ -735,7 +735,7 @@ final class JoeActions
     }
 
     /** Looks for the nearest block of a kind, a slice at a time (so big scans don't stall the server). */
-    private static final class Scan implements Task
+    private static final class Scan implements JoeTask
     {
         private final WorkingJoeEntity joe;
         private final String block;

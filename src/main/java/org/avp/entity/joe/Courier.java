@@ -3,7 +3,6 @@ package org.avp.entity.joe;
 import javax.annotation.Nullable;
 
 import org.avp.apollo.ApolloCoreBlockEntity;
-import org.avp.entity.joe.WorkingJoeEntity.Task;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -15,12 +14,12 @@ import net.minecraft.world.item.ItemStack;
  * "courier": takes one delivery job from its owner's APOLLO core, collects the items there and walks
  * them to the player who asked. "store": takes everything it carries to APOLLO.
  */
-final class Courier implements Task
+final class Courier implements JoeTask
 {
     private final WorkingJoeEntity joe;
     private final ApolloCoreBlockEntity core;
     private final ApolloCoreBlockEntity.Job job;
-    private final WorkingJoeEntity.Walker walker;
+    private final Walker walker;
     private int collected;
     private int timeout = 20 * 60 * 5;
     /** Path failures tolerated (the walker retries) before the delivery is abandoned. */
@@ -31,7 +30,7 @@ final class Courier implements Task
         this.joe = joe;
         this.core = core;
         this.job = job;
-        this.walker = joe.new Walker();
+        this.walker = new Walker(joe);
     }
 
     @Nullable
@@ -46,29 +45,29 @@ final class Courier implements Task
     }
 
     @Nullable
-    static Task start(WorkingJoeEntity joe)
+    static JoeTask start(WorkingJoeEntity joe)
     {
         ApolloCoreBlockEntity core = core(joe);
         if (core == null)
         {
             joe.log("Courier: no APOLLO core in reach.");
-            return joe.new WaitTask(100);
+            return new WaitTask(joe, 100);
         }
         if (!core.online())
         {
-            return joe.new WaitTask(40);
+            return new WaitTask(joe, 40);
         }
         ApolloCoreBlockEntity.Job job = core.nextJob();
         if (job == null)
         {
-            return joe.new WaitTask(40); // nothing to do: check again shortly
+            return new WaitTask(joe, 40); // nothing to do: check again shortly
         }
         joe.log("Courier: " + job.count() + " x " + job.item().getHoverName().getString());
         return new Courier(joe, core, job);
     }
 
     @Nullable
-    static Task storeAll(WorkingJoeEntity joe)
+    static JoeTask storeAll(WorkingJoeEntity joe)
     {
         ApolloCoreBlockEntity core = core(joe);
         if (core == null)
@@ -76,8 +75,8 @@ final class Courier implements Task
             joe.log("Store: no APOLLO core in reach.");
             return null;
         }
-        WorkingJoeEntity.Walker walker = joe.new Walker();
-        return new Task()
+        Walker walker = new Walker(joe);
+        return new JoeTask()
         {
             @Override
             public boolean tick()

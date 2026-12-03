@@ -19,7 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 /**
  * Runs a Working Joe's JOE-SCRIPT program: where it is in the program, the call stack, the variables, the "when"
  * responses and the message inbox. Instant statements (set, jumps, calls) run here; statements that take time start a
- * {@link WorkingJoeEntity.Task} that ticks until it's done. The Joe it belongs to supplies the body: moving, senses,
+ * {@link JoeTask} that ticks until it's done. The Joe it belongs to supplies the body: moving, senses,
  * talking and its inventory.
  */
 final class JoeRunner
@@ -43,7 +43,7 @@ final class JoeRunner
 
     // running state (not saved: a statement restarts after a reload)
     @Nullable
-    WorkingJoeEntity.Task task, interrupt;
+    JoeTask task, interrupt;
     boolean wasNight, wasLow, hurtFlag;
     long seenAlarm;
     final Map<Integer, Long> cooldown = new HashMap<>();
@@ -100,7 +100,7 @@ final class JoeRunner
 
     /** Runs one statement: instant ones happen now (returns null); ones that take time return a task. */
     @Nullable
-    WorkingJoeEntity.Task execute(Instr instr)
+    JoeTask execute(Instr instr)
     {
         try
         {
@@ -263,7 +263,7 @@ final class JoeRunner
             BlockPos at = JoeNetwork.alarmPos(joe.owner);
             if (at != null && at.closerThan(joe.blockPosition(), 64))
             {
-                interrupt = joe.new GotoTask(at, 3.0);
+                interrupt = new GotoTask(joe, at, 3.0);
             }
         }
         wasNight = night;
@@ -320,7 +320,7 @@ final class JoeRunner
     }
 
     @Nullable
-    private WorkingJoeEntity.Task taskFor(Instr instr)
+    private JoeTask taskFor(Instr instr)
     {
         switch (instr.op)
         {
@@ -333,15 +333,15 @@ final class JoeRunner
                     case OWNER -> joe.ownerPlayer() != null ? joe.ownerPlayer().blockPosition() : null;
                     case POINT -> instr.points.get(0);
                 };
-                return target == null ? null : joe.new GotoTask(target, 1.5);
+                return target == null ? null : new GotoTask(joe, target, 1.5);
             }
             case PATROL ->
             {
-                return joe.new PatrolTask(instr.points);
+                return new PatrolTask(joe, instr.points);
             }
             case WAIT ->
             {
-                return joe.new WaitTask(instr.n);
+                return new WaitTask(joe, instr.n);
             }
             case SAY ->
             {
@@ -367,27 +367,27 @@ final class JoeRunner
             }
             case HAUL ->
             {
-                return joe.new HaulTask(instr);
+                return new HaulTask(joe, instr);
             }
             case FARM ->
             {
-                return joe.new FarmTask(instr);
+                return new FarmTask(joe, instr);
             }
             case MAINTAIN ->
             {
-                return joe.new MaintainTask(instr);
+                return new MaintainTask(joe, instr);
             }
             case LEVER, PRESS, OPEN, CLOSE ->
             {
-                return joe.new SwitchTask(instr);
+                return new SwitchTask(joe, instr);
             }
             case GUARD ->
             {
-                return joe.new GuardTask(instr);
+                return new GuardTask(joe, instr);
             }
             case FOLLOW ->
             {
-                return joe.new FollowTask(instr.m);
+                return new FollowTask(joe, instr.m);
             }
             case CHARGE ->
             {
@@ -397,7 +397,7 @@ final class JoeRunner
                     joe.report("Unable to recharge: no Joe charger within range.");
                     return null;
                 }
-                return joe.new ChargeTask(charger);
+                return new ChargeTask(joe, charger);
             }
             case SECURITY ->
             {
@@ -416,7 +416,7 @@ final class JoeRunner
             case JUMP ->
             {
                 pc = program.labels.getOrDefault(instr.text, pc);
-                return joe.new WaitTask(1); // a loop with nothing in it can't hang the server
+                return new WaitTask(joe, 1); // a loop with nothing in it can't hang the server
             }
             case STOP ->
             {

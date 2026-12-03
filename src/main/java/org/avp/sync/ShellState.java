@@ -27,6 +27,8 @@ public class ShellState implements Comparable<ShellState>
     public float powerReceived;
     public boolean isConstructor;
     public boolean isHome;
+    /** AvP: the body here is a Working Joe (a Seegson Joe Storage), so the menu draws a Joe. */
+    public boolean isJoe;
     /** The stored body's visible gear ("Inventory" list). */
     public CompoundTag equipment = new CompoundTag();
     /** Client only: a RemotePlayer wearing that gear (kept as Object so servers never load client classes). */

@@ -91,6 +91,41 @@ public final class JoeStorageSmoke {
         });
     }
 
+    /** Starting a sync out of a Joe body into another docked Joe keeps both storages standing. */
+    @GameTest(template = "colony_outage_empty", timeoutTicks = 60)
+    public static void syncingBetweenJoeStoragesKeepsTheBlocks(GameTestHelper test) {
+        var target = place(test);
+        var originLocal = STORAGE.west(2);
+        var lower = ModBlocks.JOE_STORAGE.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+        test.setBlock(originLocal, lower);
+        test.setBlock(originLocal.above(), lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+        test.setBlock(originLocal.west(), Blocks.REDSTONE_BLOCK);
+        var origin = (JoeStorageBlockEntity)test.getBlockEntity(originLocal);
+        var player = player(test);
+        joeAtDoor(test, player, 1000);
+        target.use(player);
+        var form = new CompoundTag();
+        form.putInt("Charge", 5000);
+        JoeForm.become(player, form);
+        var at = test.absolutePos(originLocal);
+        player.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        origin.setPlayer(player);
+        origin.occupied = true;
+        var request = new org.avp.sync.packet.PacketSyncRequest(at, test.getLevel().dimension(), test.absolutePos(STORAGE), test.getLevel().dimension());
+        request.process(player).ifPresent(Runnable::run);
+        test.assertTrue(origin.syncing, "The sync request was refused");
+        // the click that picked the Joe in the menu is still held: it must not break the storage being left
+        var originState = test.getLevel().getBlockState(at);
+        test.assertTrue(!originState.onDestroyedByPlayer(test.getLevel(), at, player, false, test.getLevel().getFluidState(at)),
+                "A syncing player broke the storage they were leaving");
+        test.runAtTickTime(20, () -> {
+            test.assertBlockPresent(ModBlocks.JOE_STORAGE.get(), originLocal);
+            test.assertBlockPresent(ModBlocks.JOE_STORAGE.get(), originLocal.above());
+            test.assertBlockPresent(ModBlocks.JOE_STORAGE.get(), STORAGE);
+            test.succeed();
+        });
+    }
+
     @GameTest(template = "colony_outage_empty", timeoutTicks = 40)
     public static void breakingTheStorageReleasesTheJoe(GameTestHelper test) {
         var storage = place(test);

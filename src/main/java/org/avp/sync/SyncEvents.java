@@ -117,6 +117,8 @@ public final class SyncEvents
             return;
         }
         event.setCanceled(true);
+        AliensVsPredator.LOGGER.info("Sync: {} died ({}), death resync to {}", player.getGameProfile().getName(),
+                event.getSource().getMsgId(), target.getBlockPos());
         // the dying body: its message, and its inventory falls where it lay
         if (player.serverLevel().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES))
         {

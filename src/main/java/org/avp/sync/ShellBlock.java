@@ -40,6 +40,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -386,6 +387,19 @@ public class ShellBlock extends BaseEntityBlock
         return super.playerWillDestroy(level, pos, state, player);
     }
 
+    /** AvP: a player can't break the machine they're standing in or syncing through (a held click from the menu). */
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid)
+    {
+        ShellMachineBlockEntity m = machine(level, pos, state);
+        if (m != null && (ShellHandler.SYNC_IN_PROGRESS.containsKey(player.getUUID()) || m.resyncPlayer > -10
+                || m instanceof ShellStorageBlockEntity ss && ss.occupied && !ss.syncing && ss.matchesPlayer(player)))
+        {
+            return false;
+        }
+        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+    }
+
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving)
     {
@@ -400,6 +414,7 @@ public class ShellBlock extends BaseEntityBlock
     /** Sync's breakBlock: a stored body drops its gear and shatters; a syncing player dies. */
     private static void shellDestroyed(ServerLevel level, BlockPos pos, ShellMachineBlockEntity m)
     {
+        org.avp.AliensVsPredator.LOGGER.info("Sync: shell machine at {} removed (owner {}, countdown {})", pos, m.getPlayerName(), m.resyncPlayer);
         if (m instanceof ShellStorageBlockEntity ss && ss.resyncPlayer <= -10 && ss.syncing && ss.getPlayerNBT().contains("Inventory"))
         {
             FakePlayer fake = new FakePlayer(level, m.profile());

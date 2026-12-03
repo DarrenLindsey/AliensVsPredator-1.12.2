@@ -13,15 +13,19 @@ import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 
 /** Draws players who wear a Working Joe's body (synced from a Seegson Joe Storage) as a Working Joe. */
@@ -59,19 +63,47 @@ public final class JoeFormClient
         model = null;
     }
 
-    @SubscribeEvent
-    public static void render(RenderPlayerEvent.Pre event)
+    private static HumanoidModel<LivingEntity> model()
     {
-        Player player = event.getEntity();
+        if (model == null)
+        {
+            model = new HumanoidModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(HumanRenderer.LAYER));
+        }
+        return model;
+    }
+
+    /** First person: a Joe's arm, not the player's skin. */
+    @SubscribeEvent
+    public static void renderArm(RenderArmEvent event)
+    {
+        Player player = event.getPlayer();
         if (!isJoe(player))
         {
             return;
         }
         event.setCanceled(true);
-        if (model == null)
+        HumanoidModel<LivingEntity> joe = model();
+        joe.attackTime = 0F;
+        joe.crouching = false;
+        joe.swimAmount = 0F;
+        joe.setupAnim(player, 0F, 0F, 0F, 0F, 0F);
+        ModelPart arm = event.getArm() == HumanoidArm.RIGHT ? joe.rightArm : joe.leftArm;
+        arm.xRot = 0F;
+        arm.render(event.getPoseStack(), event.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(JoeStorageBlockEntity.JOE_SKIN)),
+                event.getPackedLight(), OverlayTexture.NO_OVERLAY);
+    }
+
+    @SubscribeEvent
+    public static void render(RenderPlayerEvent.Pre event)
+    {
+        Player player = event.getEntity();
+        // only the player in the world: stored bodies and sync-menu previews share their UUID but stay human
+        if (!isJoe(player) || player.level().getEntity(player.getId()) != player)
         {
-            model = new HumanoidModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(HumanRenderer.LAYER));
+            return;
         }
+        event.setCanceled(true);
+        HumanoidModel<LivingEntity> model = model();
         float pt = event.getPartialTick();
         float bodyYaw = Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot);
         float headYaw = Mth.rotLerp(pt, player.yHeadRotO, player.yHeadRot);

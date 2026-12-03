@@ -1,5 +1,6 @@
 package org.avp.entity.joe;
 
+import org.avp.config.AvpConfig;
 import org.avp.power.PowerNetwork;
 import org.avp.registry.ModBlockEntities;
 import org.avp.registry.ModItems;
@@ -41,13 +42,15 @@ public final class JoeFabricationBlockEntity extends BlockEntity
     private float clientProgress;
     private boolean clientShowing;
     private boolean returningOutput;
+    private long intakeTick = Long.MIN_VALUE;
+    private int intakeThisTick;
 
     private final IEnergyStorage energyInput = new IEnergyStorage()
     {
         @Override
         public int receiveEnergy(int amount, boolean simulate)
         {
-            int accepted = building() ? Math.clamp(amount, 0, required - supplied) : 0;
+            int accepted = building() ? Math.clamp(Math.min(amount, intakeLeftThisTick()), 0, required - supplied) : 0;
             if (!simulate && accepted > 0)
             {
                 advance(accepted);
@@ -251,8 +254,21 @@ public final class JoeFabricationBlockEntity extends BlockEntity
         }
     }
 
+    /** FE intake is capped per tick (joeFabricationRate), so a print takes time however much power is on hand. */
+    private int intakeLeftThisTick()
+    {
+        long now = level == null ? 0 : level.getGameTime();
+        if (now != intakeTick)
+        {
+            intakeTick = now;
+            intakeThisTick = 0;
+        }
+        return Math.max(0, AvpConfig.server(AvpConfig.SERVER.joeFabricationRate) - intakeThisTick);
+    }
+
     private void advance(int accepted)
     {
+        intakeThisTick += accepted;
         int previousSignal = signal();
         supplied += accepted;
         if (level != null)

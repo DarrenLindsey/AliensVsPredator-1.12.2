@@ -119,6 +119,7 @@ public class PacketSyncRequest extends AbstractPacket
         {
             return false;
         }
+        AliensVsPredator.LOGGER.info("Sync: {} syncs from {} to {}", player.getGameProfile().getName(), pos, shellPos);
         // leave this body behind in the storage
         origin.setPlayer(player);
         origin.occupied = true;

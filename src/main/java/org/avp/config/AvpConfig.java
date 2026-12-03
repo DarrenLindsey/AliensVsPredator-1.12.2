@@ -239,6 +239,7 @@ public final class AvpConfig
         public final ModConfigSpec.IntValue powerlineCapacity;
         public final ModConfigSpec.IntValue joeBattery;
         public final ModConfigSpec.IntValue joeChargeRate;
+        public final ModConfigSpec.IntValue joeFabricationRate;
         public final ModConfigSpec.BooleanValue joeNeedsPower;
         public final ModConfigSpec.BooleanValue joeReports;
         public final ModConfigSpec.BooleanValue joeChatter;
@@ -564,6 +565,9 @@ public final class AvpConfig
             joeChargeRate = b
                     .comment("FE per tick a Joe charger gives a Joe.")
                     .defineInRange("joeChargeRate", 600, 1, 1_000_000);
+            joeFabricationRate = b
+                    .comment("Most FE per tick the Seegson Fabrication Chamber takes, which sets how long a Working Joe takes to print.")
+                    .defineInRange("joeFabricationRate", 60, 1, 1_000_000);
             joeNeedsPower = b
                     .comment("Working Joes run on a battery (and power down when it's empty). Off: they run forever.")
                     .define("joeNeedsPower", true);

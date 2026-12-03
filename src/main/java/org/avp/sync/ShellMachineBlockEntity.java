@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import org.avp.AliensVsPredator;
 import org.avp.config.AvpConfig;
 import org.avp.sync.packet.PacketSyncedPlayer;
 import org.avp.sync.packet.PacketZoomCamera;
@@ -185,6 +186,8 @@ public abstract class ShellMachineBlockEntity extends BlockEntity
         player.removeAllEffects();
         HolderLookup.Provider registries = level.registryAccess();
         boolean hasBody = getPlayerNBT().contains("Inventory");
+        AliensVsPredator.LOGGER.info("Sync: {} arrives at {} ({}), stored body: {}, from {}", player.getGameProfile().getName(), worldPosition,
+                getClass().getSimpleName(), hasBody, resyncOrigin == null ? "death" : resyncOrigin.getBlockPos());
         if (AvpConfig.server(AvpConfig.SERVER.syncTransferPersistentItems))
         {
             if (wasDead && hasBody)
@@ -263,6 +266,12 @@ public abstract class ShellMachineBlockEntity extends BlockEntity
     protected void bodyLoaded(ServerPlayer player)
     {
         player.getPersistentData().remove(BODY_FORM);
+    }
+
+    /** AvP: the body kept here is a Working Joe, not a human. */
+    public boolean holdsJoe()
+    {
+        return false;
     }
 
     /** AvP: colour multiplied into the machine's model (white for W-Y machines). */

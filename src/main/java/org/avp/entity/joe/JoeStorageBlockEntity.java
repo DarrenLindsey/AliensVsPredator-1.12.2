@@ -163,6 +163,7 @@ public final class JoeStorageBlockEntity extends ShellStorageBlockEntity
         {
             ShellHandler.addShell(js.playerUUID, js, true);
             js.syncToClients();
+            AliensVsPredator.LOGGER.info("Joe Storage at {}: in {}'s sync menu", pos, js.getPlayerName());
         }
     }
 
@@ -195,7 +196,7 @@ public final class JoeStorageBlockEntity extends ShellStorageBlockEntity
         }
         Vec3 door = Vec3.atBottomCenterOf(worldPosition.relative(face().getOpposite()));
         WorkingJoeEntity nearest = null;
-        for (WorkingJoeEntity candidate : level.getEntitiesOfClass(WorkingJoeEntity.class, new AABB(door, door).inflate(3)))
+        for (WorkingJoeEntity candidate : level.getEntitiesOfClass(WorkingJoeEntity.class, new AABB(worldPosition).inflate(4)))
         {
             if (candidate.isAlive() && candidate.isOwner(player) && !candidate.isRogue()
                     && (nearest == null || candidate.distanceToSqr(door) < nearest.distanceToSqr(door)))
@@ -209,7 +210,7 @@ public final class JoeStorageBlockEntity extends ShellStorageBlockEntity
             return;
         }
         dock(nearest, player);
-        tell(player, "docked", nearest.joeName());
+        tell(player, isPowered() ? "docked" : "docked_unpowered", nearest.joeName());
     }
 
     /** Takes a Working Joe off the world and stands it in the storage, registered to its owner. */
@@ -221,6 +222,7 @@ public final class JoeStorageBlockEntity extends ShellStorageBlockEntity
             packed.putString(NAME_KEY, entity.getCustomName().getString());
         }
         entity.discard();
+        AliensVsPredator.LOGGER.info("Joe Storage at {}: docked {} for {}", worldPosition, entity.joeName(), owner.getGameProfile().getName());
         joe = packed;
         setPlayer(owner);
         occupied = true;
@@ -328,6 +330,20 @@ public final class JoeStorageBlockEntity extends ShellStorageBlockEntity
     }
 
     @Override
+    public boolean holdsJoe()
+    {
+        return docked() || bodyIsJoe();
+    }
+
+    /** Unnamed storages show the docked Joe's name (over the door and in the sync menu). */
+    @Override
+    public String getName()
+    {
+        String own = super.getName();
+        return own.isEmpty() && docked() ? joe.getString(NAME_KEY) : own;
+    }
+
+    @Override
     public int frameTint()
     {
         return SEEGSON_TINT;
@@ -358,7 +374,7 @@ public final class JoeStorageBlockEntity extends ShellStorageBlockEntity
 
     private static void tell(ServerPlayer player, String key, Object... args)
     {
-        player.displayClientMessage(Component.translatable("message.avp.joe_storage." + key, args), true);
+        player.displayClientMessage(Component.translatable("message.avp.joe_storage." + key, args), false);
     }
 
     // ------------------------------------------------------------------ saving

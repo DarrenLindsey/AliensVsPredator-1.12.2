@@ -19,6 +19,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import org.avp.AliensVsPredator;
+import org.avp.registry.ModEntities;
 import org.avp.sync.ShellMachineBlockEntity;
 import org.avp.sync.ShellState;
 import org.avp.sync.ShellStorageBlockEntity;
@@ -71,6 +72,8 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 public final class SyncClient
 {
     public static final List<ShellState> SHELLS = new ArrayList<>();
+    /** AvP: swallow the held click that closed the radial menu until the button is released. */
+    private static boolean clickGuard;
     /** Players not to draw (they're mid-sync), by remaining ticks. */
     public static final Map<UUID, Integer> REFUSE_RENDER = new HashMap<>();
     public static boolean forceRender;
@@ -116,12 +119,20 @@ public final class SyncClient
             Minecraft mc = Minecraft.getInstance();
             if (mc.level != null && mc.player != null)
             {
-                RemotePlayer preview = new RemotePlayer(mc.level, mc.player.getGameProfile());
-                if (!state.isConstructor)
+                if (state.isJoe)
                 {
-                    applyEquipment(preview, state.equipment.getList("Inventory", Tag.TAG_COMPOUND), mc.level);
+                    // AvP: a docked Working Joe is drawn as one
+                    state.playerState = ModEntities.WORKING_JOE.get().create(mc.level);
                 }
-                state.playerState = preview;
+                else
+                {
+                    RemotePlayer preview = new RemotePlayer(mc.level, mc.player.getGameProfile());
+                    if (!state.isConstructor)
+                    {
+                        applyEquipment(preview, state.equipment.getList("Inventory", Tag.TAG_COMPOUND), mc.level);
+                    }
+                    state.playerState = preview;
+                }
             }
             SHELLS.add(state);
         }
@@ -364,6 +375,13 @@ public final class SyncClient
     {
         if (!radialShow)
         {
+            // AvP: the click that picked a shell is still held: don't let it hit the storage you're standing in (in
+            // creative that breaks it, and the body in it, at once). The server also refuses that break mid-sync.
+            if (clickGuard && event.isAttack())
+            {
+                event.setCanceled(true);
+                event.setSwingHand(false);
+            }
             return;
         }
         event.setCanceled(true);
@@ -377,6 +395,7 @@ public final class SyncClient
                 Sync.channel.sendToServer(new PacketSyncRequest(lockedStorage, mc.level.dimension(), selected.pos, selected.dimension));
             }
         }
+        clickGuard = true;
         closeRadial();
     }
 
@@ -402,6 +421,10 @@ public final class SyncClient
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event)
     {
+        if (clickGuard && !Minecraft.getInstance().options.keyAttack.isDown())
+        {
+            clickGuard = false;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null)
         {

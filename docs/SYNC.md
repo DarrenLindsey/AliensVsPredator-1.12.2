@@ -38,7 +38,8 @@ shell state, does not sync anyone, and never touches player inventory, health or
 - Use a kit on either half, or have an AE2 Pattern Provider insert one: the build starts at once. Both halves share
   one kit slot, one result slot, one FE input and one comparator signal (build progress).
 - The cost is one player shell's, in FE: shellConstructionPowerRequirement / energyRatio (24,000 FE by default),
-  captured when the kit goes in. FE is credited straight to the build; a power cut pauses it.
+  captured when the kit goes in. FE is credited straight to the build, at most joeFabricationRate FE per tick
+  (60 by default, so a print takes 20 seconds); a power cut pauses it.
 - When it finishes, the kit becomes one boxed Working Joe. Take it with an empty hand, or it is pushed into an
   item handler on the copper-strip face (a Pattern Provider, so an AE2 processing pattern completes). Deploy the box
   as usual to spawn and own the Joe.
@@ -55,12 +56,13 @@ A Shell Storage in Seegson colours that holds a **Working Joe** instead of a hum
 - **Crafting:** a Shell Storage recipe with White Concrete in place of Obsidian and a Joe Charger in place of the
   Iron Block. It needs a redstone signal, like any storage.
 - **Dock and release:**
-  - Dock: stand one of your Joes at the door and right-click the storage with an empty hand. The Joe steps in and
-    disappears from the world.
+  - Dock: right-click the storage with an empty hand while one of your Joes is within 4 blocks of it. The Joe steps
+    in and disappears from the world. The chat says if the storage still needs a redstone signal.
   - Release: right-click again, and it walks back out with everything it had. Breaking the storage also releases it.
 - **Recharge:** FE fed into the storage charges the docked Joe, up to `joeChargeRate` per tick. A player in Joe form
   standing in the storage charges the same way.
-- **Sync in:** a powered, docked Joe appears in its owner's sync menu like any shell. Syncing in makes you that Joe
+- **Sync in:** a powered, docked Joe appears in its owner's sync menu like any shell, drawn as a Working Joe under its
+  name. Syncing in makes you that Joe
   (**Joe form**):
   - Stats: the Joe's health, armour, attack, knockback resistance and step height. Plating adds +20 health and +10
     armour, and servos add 35% speed.
@@ -69,7 +71,7 @@ A Shell Storage in Seegson colours that holds a **Working Joe** instead of a hum
     - Drain: it runs down faster when you sprint or swing.
     - Warnings at 25% and when flat; flat cuts your speed by 80%.
   - The Joe's cargo is put in your inventory.
-  - Other players see a Working Joe, and you spray milk when hit.
+  - Other players see a Working Joe, you see its arm in first person, and you spray milk when hit.
 - **Sync out:** you can only leave a Joe body in a Joe Storage, and a human body never goes in one. When the sync
   finishes, the Joe stands there as an NPC again with its program, charge, upgrades and health. What you carried goes
   into its cargo, and anything that doesn't fit drops at the door.
@@ -77,7 +79,7 @@ A Shell Storage in Seegson colours that holds a **Working Joe** instead of a hum
 - **Limits:**
   - A player-controlled Joe can't go rogue.
   - The drill, sensor, fabricator and anchor upgrades only work on the NPC.
-  - The Joe model shows no held items or armour, and first person shows your own arm.
+  - The Joe model shows no held items or armour.
 
 ## Changes from Sync
 
@@ -88,6 +90,8 @@ A Shell Storage in Seegson colours that holds a **Working Joe** instead of a hum
   shells in the menu are dim silhouettes.
 - Mid-sync save guard (Sync's canSavePlayer): for 3 s after a sync starts, world saves leave out the body just
   left, so a crash can't duplicate it. This applies to saves only; clients always see the body.
+- The click that picks a shell in the menu is ignored until the button is released, and no one can break the
+  machine they stand in or a shell machine while their sync runs: a held click used to break the storage being left.
 - Not ported: Waila/The One Probe, Morph, hardcore recipes. API: `org.avp.sync.api.SyncStartEvent`.
 
 ## Verification status

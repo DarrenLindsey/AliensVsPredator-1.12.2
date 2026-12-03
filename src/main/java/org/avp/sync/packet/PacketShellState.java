@@ -43,6 +43,7 @@ public class PacketShellState extends AbstractPacket
         state.name = shell.getName();
         state.isConstructor = shell.isConstructor();
         state.isHome = shell.isHomeUnit;
+        state.isJoe = shell.holdsJoe();
         state.equipment = new CompoundTag();
         state.equipment.put("Inventory", ShellMachineBlockEntity.showableEquipment(shell.getPlayerNBT()));
     }
@@ -58,6 +59,7 @@ public class PacketShellState extends AbstractPacket
         buf.writeUtf(state.name);
         buf.writeBoolean(state.isConstructor);
         buf.writeBoolean(state.isHome);
+        buf.writeBoolean(state.isJoe);
         buf.writeNbt(state.equipment);
     }
 
@@ -71,6 +73,7 @@ public class PacketShellState extends AbstractPacket
         state.name = buf.readUtf();
         state.isConstructor = buf.readBoolean();
         state.isHome = buf.readBoolean();
+        state.isJoe = buf.readBoolean();
         state.equipment = buf.readNbt();
     }
 

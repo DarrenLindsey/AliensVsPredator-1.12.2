@@ -25,14 +25,16 @@ On Windows with Java 21 and the dependencies already cached:
   The gate does not verify unscripted hive behavior, production-world
   pathfinding, rendering, modpack compatibility, or deployment.
 
-## Latest run (2026-12-02, port/1.21.1 with the Joe Storage added)
+## Latest run (2026-12-02, port/1.21.1 with the JOE-SCRIPT tests added)
 
     .\gradlew.bat -I tools/avp-smoke/init.gradle build verifyAvpSmokeGate runAvpSmoke --console=plain
 
-20 required tests passed on NeoForge 21.1.77 (log SHA-256
-`fa0e40e99f437b78f0e9dc0231d4ec0c499ee9253945db8285c53a6b459fad11`), including
-`JOE_FABRICATION: one kit, 24000 FE` and the four Joe Storage tests in
-`JoeStorageSmoke` (ADR 0011). A clean build's jar contained no test
+30 required tests passed on NeoForge 21.1.77 (log SHA-256
+`75d4db28126d5b6765cf1d4b4382969521be094cbd97463876fb9c7b11fd21d4`), including
+`JOE_FABRICATION: one kit, 24000 FE`, the Joe Storage tests in
+`JoeStorageSmoke` (ADR 0011), and the eight `JoeScriptSmoke` tests that pin
+how JOE-SCRIPT programs behave before the interpreter leaves
+`WorkingJoeEntity`. A clean build's jar contained no test
 classes or fixtures. Earlier NeoSync/AE2 evidence is on branch
 `wip/joe-neosync-snapshot`; the AE2 Pattern Provider job has not been
 repeated since the chamber moved to the built-in Sync.

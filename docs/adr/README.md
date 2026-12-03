@@ -18,6 +18,7 @@ for experiments, implementation status, and open work.
 | [0009: Optional NeoSync integration for Working Joes](0009-optional-neosync-working-joe-integration.md) | Superseded by 0010 |
 | [0010: Build shells and Joe fabrication on AvP's own Sync port](0010-built-in-sync-replaces-cloning.md) | Accepted; implemented |
 | [0011: Let players sync into Working Joes through a Seegson Joe Storage](0011-joe-storage-and-joe-form.md) | Accepted; implemented |
+| [0012: Build AvP's own powered Containment Field](0012-containment-field.md) | Accepted; not built |
 
 For the full list of changes known at backfill, see [Known changes](KNOWN-CHANGES.md).
 

@@ -232,3 +232,10 @@ A network carrying transformer power; it loses less but burns devices not rated 
 
 **Lab Feeder**:
 The branch of the colony grid that supplies containment equipment.
+
+**Containment Field**:
+A powered barrier of field blocks raised by a Field Projector; damage to it drains the projector instead of breaking it.
+_Avoid_: force field, shield
+
+**Field Projector**:
+The Powerline Network machine that raises, holds and drops a Containment Field.

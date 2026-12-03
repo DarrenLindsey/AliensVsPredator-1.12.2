@@ -37,7 +37,7 @@ public final class JoeFormClient
 {
     private static final Set<UUID> JOES = new HashSet<>();
     private static HumanoidModel<LivingEntity> model;
-    /** The local player's battery, in percent, while they are a Joe. */
+    /** The local player's battery, in tenths of a percent, while they are a Joe. */
     private static int ownBattery;
 
     /** A Joe has no hunger: its battery takes the food bar's place. */
@@ -57,22 +57,24 @@ public final class JoeFormClient
         mc.gui.rightHeight += 10;
         int width = 81, height = 9;
         int left = right - width;
-        int colour = ownBattery > 50 ? 0xFF3FCF5A : ownBattery > 25 ? 0xFFE0C030 : 0xFFD03030;
-        // casing, terminal nub, then ten cells filled to the charge
+        int colour = ownBattery > 500 ? 0xFF3FCF5A : ownBattery > 250 ? 0xFFE0C030 : 0xFFD03030;
+        // casing and terminal nub, a smooth fill to the charge, then cell dividers over it
         g.fill(left, top, right - 3, top + height, 0xFF202020);
         g.fill(right - 3, top + 2, right, top + height - 2, 0xFF202020);
-        g.fill(left + 1, top + 1, right - 4, top + height - 1, 0xFF505050);
-        int cells = (int) Math.ceil(ownBattery / 10F);
-        int cellWidth = (width - 6) / 10;
-        for (int i = 0; i < 10; i++)
+        g.fill(left + 1, top + 1, right - 4, top + height - 1, 0xFF2A2A2A);
+        int inner = width - 5;
+        g.fill(left + 1, top + 1, left + 1 + Math.round(inner * ownBattery / 1000F), top + height - 1, colour);
+        for (int i = 1; i < 10; i++)
         {
-            int x = left + 2 + i * cellWidth;
-            g.fill(x, top + 2, x + cellWidth - 1, top + height - 2, i < cells ? colour : 0xFF2A2A2A);
+            int x = left + 1 + inner * i / 10;
+            g.fill(x, top + 1, x + 1, top + height - 1, 0x60000000);
         }
-        if (ownBattery <= 25 && ownBattery > 0 && mc.player.tickCount / 10 % 2 == 0)
+        if (ownBattery <= 250 && ownBattery > 0 && mc.player.tickCount / 10 % 2 == 0)
         {
             g.fill(left + 1, top + 1, right - 4, top + height - 1, 0x40FF0000);
         }
+        String label = (ownBattery / 10) + "." + (ownBattery % 10) + "%";
+        g.drawString(mc.font, label, left + 1 + (inner - mc.font.width(label)) / 2, top + 1, 0xFFFFFFFF, true);
     }
 
     private JoeFormClient()

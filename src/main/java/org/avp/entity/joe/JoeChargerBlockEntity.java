@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
-/** Receives AVP power for the legacy proximity pad or the Service Pod berth. */
+/** Receives AVP power for the Service Pod berth, the Power Loader charger, or a legacy proximity pad. */
 public class JoeChargerBlockEntity extends BlockEntity
 {
     private static final Map<Level, Set<BlockPos>> CHARGERS = new WeakHashMap<>();
@@ -151,6 +151,11 @@ public class JoeChargerBlockEntity extends BlockEntity
             charger.serviceBerth(server, pos, state, rate);
             return;
         }
+        if (state.getBlock() instanceof org.avp.mining.PowerLoaderChargerBlock)
+        {
+            charger.chargeLoaders(level, pos, rate);
+            return;
+        }
         if (charger.stored() <= 0)
         {
             return;
@@ -163,14 +168,20 @@ public class JoeChargerBlockEntity extends BlockEntity
             }
             charger.chargeJoe(server, joe, rate);
         }
+        charger.chargeLoaders(level, pos, rate);
+        charger.setChanged();
+    }
+
+    private void chargeLoaders(Level level, BlockPos pos, int rate)
+    {
         for (org.avp.mining.PowerLoaderEntity loader : level.getEntitiesOfClass(org.avp.mining.PowerLoaderEntity.class, new AABB(pos).inflate(1.5, 2, 1.5)))
         {
-            if (loader.needsCharge())
+            if (loader.needsCharge() && energy.getEnergyStored() > 0)
             {
-                charger.energy.drain(loader.addCharge(Math.min(rate, charger.energy.getEnergyStored())));
+                energy.drain(loader.addCharge(Math.min(rate, energy.getEnergyStored())));
+                setChanged();
             }
         }
-        charger.setChanged();
     }
 
     private void serviceBerth(ServerLevel level, BlockPos pos, BlockState state, int rate)

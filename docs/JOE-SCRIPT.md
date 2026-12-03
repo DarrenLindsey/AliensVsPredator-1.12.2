@@ -191,7 +191,7 @@ any container beside it - a PneuPost station or the APOLLO core make good ones -
 
 ## Power Loader
 Use the crate on the ground; right-click to climb in; sneak-click to open its 27-slot hold; sneak-click with a
-maintenance jack to crate it again. Runs on a battery (charge it at a Joe Charger or feed it lithium ingots).
+maintenance jack to crate it again. Runs on a battery (park it on or next to a Power Loader Charger wired to the power network, or feed it lithium ingots).
 Inside: you mine 4x faster, 3x3 at a time, and everything goes into the hold; empty-handed attacks are 16-damage loader
 punches; empty-handed right-click on a block lifts it (chests keep their contents) and right-click again sets it down.
 

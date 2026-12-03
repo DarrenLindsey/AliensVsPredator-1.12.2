@@ -1271,14 +1271,18 @@ public abstract class XenomorphEntity extends Monster
 
     // ---------------------------------------------------------------- shared adult behaviour
 
-    /** Who a Xenomorph hunts: anything living that isn't one of them - but never a host carrying an embryo. */
+    /**
+     * Who a Xenomorph hunts: anything living that isn't one of them - but never a host carrying an embryo, nor a
+     * Working Joe (NPC or a player in a Joe body) while xenosIgnoreJoes is on.
+     */
     public static boolean isPrey(LivingEntity target)
     {
         if (!target.isAlive() || target.getType().is(ModTags.XENOMORPHS)
                 || target instanceof ArmorStand
                 || target.hasData(ModAttachments.EMBRYO) || target.hasData(ModAttachments.COCOONED)
                 || target.getVehicle() instanceof XenomorphEntity
-                || target instanceof WorkingJoeEntity && AvpConfig.server(AvpConfig.SERVER.xenosIgnoreJoes))
+                || (target instanceof WorkingJoeEntity || target instanceof Player joe && org.avp.entity.joe.JoeForm.isJoe(joe))
+                        && AvpConfig.server(AvpConfig.SERVER.xenosIgnoreJoes))
         {
             return false;
         }

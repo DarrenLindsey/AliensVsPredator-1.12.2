@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "avp:block/industrialwall",
-    "top": "avp:block/joe_charger_top",
+    "top": "avp:block/power_loader_charger_top",
     "side": "avp:block/industrialwall",
     "bottom": "avp:block/industrialwall2"
   },

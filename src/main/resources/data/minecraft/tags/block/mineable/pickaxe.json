@@ -136,7 +136,6 @@
     "avp:breaker",
     "avp:fusion_reactor",
     "avp:atmosphere_processor",
-    "avp:joe_charger",
     "avp:seegson_terminal",
     "avp:seegson_server",
     "avp:conveyor",
@@ -169,6 +168,7 @@
     "avp:shell_constructor",
     "avp:shell_storage",
     "avp:seegson_joe_storage",
+    "avp:power_loader_charger",
     "avp:treadmill"
   ]
 }

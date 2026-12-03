@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "avp:joe_charger"
+          "name": "avp:power_loader_charger"
         }
       ],
       "conditions": [

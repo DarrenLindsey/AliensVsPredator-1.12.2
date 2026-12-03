@@ -126,6 +126,21 @@ public final class JoeStorageSmoke {
         });
     }
 
+    /** Castes hunt and facehuggers infect a human player, but leave a player in a Joe body alone. */
+    @GameTest(template = "colony_outage_empty", timeoutTicks = 20)
+    public static void castesIgnoreAPlayerInAJoeBody(GameTestHelper test) {
+        var player = player(test);
+        var lenient = org.avp.config.AvpConfig.server(org.avp.config.AvpConfig.SERVER.facehuggersTargetPlayers);
+        test.assertTrue(org.avp.entity.xenomorph.XenomorphEntity.isPrey(player), "A human player should be prey");
+        test.assertTrue(!lenient || org.avp.entity.parasite.FacehuggerEntity.isValidHost(player), "A human player should be a valid host");
+        var form = new CompoundTag();
+        form.putInt("Charge", 1000);
+        JoeForm.become(player, form);
+        test.assertTrue(!org.avp.entity.xenomorph.XenomorphEntity.isPrey(player), "Castes hunted a player in a Joe body");
+        test.assertTrue(!org.avp.entity.parasite.FacehuggerEntity.isValidHost(player), "A facehugger would infect a player in a Joe body");
+        test.succeed();
+    }
+
     @GameTest(template = "colony_outage_empty", timeoutTicks = 40)
     public static void breakingTheStorageReleasesTheJoe(GameTestHelper test) {
         var storage = place(test);

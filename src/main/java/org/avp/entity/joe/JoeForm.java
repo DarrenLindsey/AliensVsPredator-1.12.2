@@ -99,6 +99,12 @@ public final class JoeForm
         return WorkingJoeEntity.batteryCapacity(upgradeCount(form, "battery"));
     }
 
+    /** Charge in tenths of a percent, for the battery bar. */
+    static int chargePermille(CompoundTag form)
+    {
+        return (int) Math.min(1000L, 1000L * form.getInt("Charge") / Math.max(1, maxCharge(form)));
+    }
+
     public static int chargePercent(CompoundTag form)
     {
         return Math.round(100F * form.getInt("Charge") / Math.max(1, maxCharge(form)));
@@ -214,7 +220,7 @@ public final class JoeForm
         else if (form != null && player.tickCount % 10 == 0)
         {
             // the battery bar on the player's own HUD
-            PacketDistributor.sendToPlayer(player, new JoeFormPayload(player.getUUID(), true, chargePercent(form)));
+            PacketDistributor.sendToPlayer(player, new JoeFormPayload(player.getUUID(), true, chargePermille(form)));
         }
     }
 
@@ -275,7 +281,7 @@ public final class JoeForm
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new JoeFormPayload(player.getUUID(), joe, 0));
         if (joe && form != null)
         {
-            PacketDistributor.sendToPlayer(player, new JoeFormPayload(player.getUUID(), true, chargePercent(form)));
+            PacketDistributor.sendToPlayer(player, new JoeFormPayload(player.getUUID(), true, chargePermille(form)));
         }
     }
 }

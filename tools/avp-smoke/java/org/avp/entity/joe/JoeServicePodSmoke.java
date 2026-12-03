@@ -121,17 +121,23 @@ public final class JoeServicePodSmoke {
         });
     }
 
+    /** The Power Loader Charger (the old Joe pad) tops up a loader parked beside it, and leaves Joes alone. */
     @GameTest(template = "colony_outage_empty")
-    public static void legacyPadStillChargesBesideBlock(GameTestHelper test) {
+    public static void loaderChargerChargesLoadersOnly(GameTestHelper test) {
         floor(test);
-        test.setBlock(POD, ModBlocks.JOE_CHARGER.get());
+        test.setBlock(POD, ModBlocks.POWER_LOADER_CHARGER.get());
         var pad = (JoeChargerBlockEntity)test.getBlockEntity(POD);
         pad.energyFor().receiveEnergy(9_000, false);
+        var loader = org.avp.registry.ModEntities.POWER_LOADER.get().create(test.getLevel());
+        var at = test.absolutePos(POD.south());
+        loader.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        test.getLevel().addFreshEntity(loader);
         var joe = lowBatteryJoe(test, POD.north());
         joe.setNoAi(true);
-        int before = battery(joe);
+        int joeBefore = battery(joe);
         test.runAtTickTime(40, () -> {
-            test.assertTrue(battery(joe) > before + 5_000, "Legacy charger no longer charges Joe standing next to it");
+            test.assertTrue(loader.charge() > 5_000, "The loader charger did not charge a parked Power Loader; charge=" + loader.charge());
+            test.assertTrue(battery(joe) <= joeBefore, "The loader charger charged a Working Joe");
             test.succeed();
         });
     }

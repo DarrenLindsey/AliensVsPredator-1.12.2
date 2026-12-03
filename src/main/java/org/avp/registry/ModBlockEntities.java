@@ -44,7 +44,8 @@ public final class ModBlockEntities
                     org.avp.entity.joe.JoeFabricationBlockEntity::new, ModBlocks.JOE_FABRICATION.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.entity.joe.JoeChargerBlockEntity>> JOE_CHARGER = BLOCK_ENTITIES.register("joe_charger",
-            () -> BlockEntityType.Builder.of(org.avp.entity.joe.JoeChargerBlockEntity::new, ModBlocks.JOE_CHARGER.get(), ModBlocks.JOE_SERVICE_POD.get()).build(null));
+            () -> BlockEntityType.Builder.of(org.avp.entity.joe.JoeChargerBlockEntity::new, ModBlocks.JOE_SERVICE_POD.get(),
+                    ModBlocks.POWER_LOADER_CHARGER.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.entity.joe.SeegsonTerminalBlockEntity>> SEEGSON_TERMINAL = BLOCK_ENTITIES.register("seegson_terminal",
             () -> BlockEntityType.Builder.of(org.avp.entity.joe.SeegsonTerminalBlockEntity::new, ModBlocks.SEEGSON_TERMINAL.get(), ModBlocks.SEEGSON_SERVER.get()).build(null));

@@ -53,7 +53,7 @@ shell state, does not sync anyone, and never touches player inventory, health or
 A Shell Storage in Seegson colours that holds a **Working Joe** instead of a human body
 ([ADR 0011](adr/0011-joe-storage-and-joe-form.md)).
 
-- **Crafting:** a Shell Storage recipe with White Concrete in place of Obsidian and a Joe Charger in place of the
+- **Crafting:** a Shell Storage recipe with White Concrete in place of Obsidian and a Joe Service Pod in place of the
   Iron Block. It needs a redstone signal, like any storage.
 - **Dock and release:**
   - Dock: right-click the storage with an empty hand while one of your Joes is within 4 blocks of it. The Joe steps
@@ -69,11 +69,13 @@ A Shell Storage in Seegson colours that holds a **Working Joe** instead of a hum
   - No air or food needed. The battery replaces hunger:
     - Size: battery modules enlarge it.
     - Drain: it runs down faster when you sprint or swing.
-    - A battery bar takes the hunger bar's place: ten cells, green, then yellow below 50%, then red and flashing
-      at 25% or less.
+    - A battery bar takes the hunger bar's place: a smooth fill with the charge to a tenth of a percent, green,
+      then yellow below 50%, then red and flashing at 25% or less.
     - Warnings at 25% and when flat; flat cuts your speed by 80%.
   - The Joe's cargo is put in your inventory.
   - Other players see a Working Joe, you see its arm in first person, and you spray milk when hit.
+  - Xenomorph castes don't hunt you and facehuggers don't try to infect you, as with NPC Joes (`xenosIgnoreJoes`,
+    on by default).
 - **Sync out:** you can only leave a Joe body in a Joe Storage, and a human body never goes in one. When the sync
   finishes, the Joe stands there as an NPC again with its program, charge, upgrades and health. What you carried goes
   into its cargo, and anything that doesn't fit drops at the door.

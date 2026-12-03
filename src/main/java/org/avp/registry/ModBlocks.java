@@ -260,8 +260,8 @@ public final class ModBlocks
             () -> new org.avp.block.AtmosphereProcessorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                     .strength(8.0F, 20.0F).requiresCorrectToolForDrops().lightLevel(s -> 7)));
 
-    public static final DeferredBlock<org.avp.entity.joe.JoeChargerBlock> JOE_CHARGER = register("joe_charger", Tab.BLOCKS,
-            () -> new org.avp.entity.joe.JoeChargerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+    public static final DeferredBlock<org.avp.mining.PowerLoaderChargerBlock> POWER_LOADER_CHARGER = register("power_loader_charger", Tab.BLOCKS,
+            () -> new org.avp.mining.PowerLoaderChargerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
                     .strength(3.0F, 6.0F).noOcclusion().lightLevel(s -> 4)));
 
     public static final DeferredBlock<org.avp.entity.joe.JoeFabricationBlock> JOE_FABRICATION = BLOCKS.register("seegson_fabrication_chamber",

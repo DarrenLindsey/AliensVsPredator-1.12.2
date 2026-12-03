@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Server -> client: this player is (or is no longer) wearing a Working Joe's body, so draw them as one. The battery
- * percentage is for that player's own HUD (0 when sent about someone else).
+ * charge, in tenths of a percent, is for that player's own HUD (0 when sent about someone else).
  */
 public record JoeFormPayload(UUID player, boolean joe, int battery) implements CustomPacketPayload
 {

@@ -5,8 +5,8 @@ separate Fabrication Chamber; damaged-Joe rebuild remains a proposal.
 
 ## First slice: physical docking and charging
 
-The Service Pod is an AVP block, not a player shell. Craft it from a
-Joe Charger and a Processor. Connect it to low-voltage AVP power. The pod
+The Service Pod is an AVP block, not a player shell. Craft it from two Copper
+Ingots, a Power Supply, a Processor and two Iron Ingots. Connect it to low-voltage AVP power. The pod
 accepts FE and holds energy in the same-sized buffer as the legacy pad. A
 buffer can keep charging the Joe briefly after the feeder is severed.
 
@@ -19,8 +19,9 @@ buffer can keep charging the Joe briefly after the feeder is severed.
 - When the buffer is empty, charging pauses without inventing energy.
   Restoring power resumes charging. At the existing top-up threshold, the
   Joe relinquishes the charging goal and resumes its program.
-- Legacy Joe Chargers keep their proximity charging for Joes and Power
-  Loaders. The Service Pod is Joe-only. No owner, inventory, or shell identity
+- The legacy Joe Charger was removed on 2026-12-02. The Service Pod is
+  Joe-only; Power Loaders charge at the Power Loader Charger (the old pad,
+  now loaders only) or from lithium ingots. No owner, inventory, or shell identity
   is transferred. Current occupancy is rechecked, not saved as a reservation.
 
 ## Seegson Fabrication Chamber

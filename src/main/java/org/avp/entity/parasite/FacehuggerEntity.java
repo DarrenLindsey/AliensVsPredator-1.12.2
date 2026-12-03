@@ -210,7 +210,9 @@ public class FacehuggerEntity extends Monster
         }
         if (host instanceof Player player)
         {
+            // a player in a Working Joe's body has nothing alive in it to host an embryo
             return !player.isCreative() && !player.isSpectator() && AvpConfig.server(AvpConfig.SERVER.facehuggersTargetPlayers)
+                    && !org.avp.entity.joe.JoeForm.isJoe(player)
                     && !player.getItemBySlot(EquipmentSlot.HEAD).is(ModTags.FACEHUGGER_PROOF);
         }
         return true;

@@ -635,7 +635,7 @@ public final class AvpConfig
                     .comment("Joes with a chunk anchor module keep their chunk loaded (so they work anywhere). Off: the module does nothing.")
                     .define("joeChunkLoading", true);
             xenosIgnoreJoes = b
-                    .comment("Xenomorphs ignore Working Joes (nothing alive in them to hunt).")
+                    .comment("Xenomorphs ignore Working Joes, and players in a Joe body (nothing alive in them to hunt).")
                     .define("xenosIgnoreJoes", true);
             powerlineCapacity = b
                     .comment("FE per tick one powerline network can carry. Forcing more through it overloads it: it sparks, arcs, and may burn out (a breaker trips instead).")

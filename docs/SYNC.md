@@ -69,6 +69,8 @@ A Shell Storage in Seegson colours that holds a **Working Joe** instead of a hum
   - No air or food needed. The battery replaces hunger:
     - Size: battery modules enlarge it.
     - Drain: it runs down faster when you sprint or swing.
+    - A battery bar takes the hunger bar's place: ten cells, green, then yellow below 50%, then red and flashing
+      at 25% or less.
     - Warnings at 25% and when flat; flat cuts your speed by 80%.
   - The Joe's cargo is put in your inventory.
   - Other players see a Working Joe, you see its arm in first person, and you spray milk when hit.

@@ -211,6 +211,11 @@ public final class JoeForm
         {
             tellClients(player, form != null);
         }
+        else if (form != null && player.tickCount % 10 == 0)
+        {
+            // the battery bar on the player's own HUD
+            PacketDistributor.sendToPlayer(player, new JoeFormPayload(player.getUUID(), true, chargePercent(form)));
+        }
     }
 
     /** Hit Joes bleed their white fluid. */
@@ -240,7 +245,7 @@ public final class JoeForm
     {
         if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer viewer && isJoe(target))
         {
-            PacketDistributor.sendToPlayer(viewer, new JoeFormPayload(target.getUUID(), true));
+            PacketDistributor.sendToPlayer(viewer, new JoeFormPayload(target.getUUID(), true, 0));
         }
     }
 
@@ -266,6 +271,11 @@ public final class JoeForm
         {
             SHOWN.remove(player.getUUID());
         }
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new JoeFormPayload(player.getUUID(), joe));
+        CompoundTag form = form(player);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new JoeFormPayload(player.getUUID(), joe, 0));
+        if (joe && form != null)
+        {
+            PacketDistributor.sendToPlayer(player, new JoeFormPayload(player.getUUID(), true, chargePercent(form)));
+        }
     }
 }

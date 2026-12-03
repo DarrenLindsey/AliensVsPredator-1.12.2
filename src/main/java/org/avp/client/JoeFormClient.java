@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
@@ -26,6 +27,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 
 /** Draws players who wear a Working Joe's body (synced from a Seegson Joe Storage) as a Working Joe. */
@@ -34,13 +37,55 @@ public final class JoeFormClient
 {
     private static final Set<UUID> JOES = new HashSet<>();
     private static HumanoidModel<LivingEntity> model;
+    /** The local player's battery, in percent, while they are a Joe. */
+    private static int ownBattery;
+
+    /** A Joe has no hunger: its battery takes the food bar's place. */
+    @SubscribeEvent
+    public static void hud(RenderGuiLayerEvent.Pre event)
+    {
+        Minecraft mc = Minecraft.getInstance();
+        if (!event.getName().equals(VanillaGuiLayers.FOOD_LEVEL) || mc.player == null || !isJoe(mc.player) || mc.options.hideGui
+                || !mc.gameMode.canHurtPlayer())
+        {
+            return;
+        }
+        event.setCanceled(true);
+        GuiGraphics g = event.getGuiGraphics();
+        int right = g.guiWidth() / 2 + 91;
+        int top = g.guiHeight() - mc.gui.rightHeight;
+        mc.gui.rightHeight += 10;
+        int width = 81, height = 9;
+        int left = right - width;
+        int colour = ownBattery > 50 ? 0xFF3FCF5A : ownBattery > 25 ? 0xFFE0C030 : 0xFFD03030;
+        // casing, terminal nub, then ten cells filled to the charge
+        g.fill(left, top, right - 3, top + height, 0xFF202020);
+        g.fill(right - 3, top + 2, right, top + height - 2, 0xFF202020);
+        g.fill(left + 1, top + 1, right - 4, top + height - 1, 0xFF505050);
+        int cells = (int) Math.ceil(ownBattery / 10F);
+        int cellWidth = (width - 6) / 10;
+        for (int i = 0; i < 10; i++)
+        {
+            int x = left + 2 + i * cellWidth;
+            g.fill(x, top + 2, x + cellWidth - 1, top + height - 2, i < cells ? colour : 0xFF2A2A2A);
+        }
+        if (ownBattery <= 25 && ownBattery > 0 && mc.player.tickCount / 10 % 2 == 0)
+        {
+            g.fill(left + 1, top + 1, right - 4, top + height - 1, 0x40FF0000);
+        }
+    }
 
     private JoeFormClient()
     {
     }
 
-    public static void set(UUID player, boolean joe)
+    public static void set(UUID player, boolean joe, int battery)
     {
+        Player self = Minecraft.getInstance().player;
+        if (self != null && self.getUUID().equals(player) && joe)
+        {
+            ownBattery = battery;
+        }
         if (joe)
         {
             JOES.add(player);

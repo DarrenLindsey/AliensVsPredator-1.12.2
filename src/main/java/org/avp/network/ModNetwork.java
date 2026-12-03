@@ -105,7 +105,7 @@ public final class ModNetwork
                     }
                 });
         registrar.playToClient(org.avp.entity.joe.net.JoeFormPayload.TYPE, org.avp.entity.joe.net.JoeFormPayload.CODEC,
-                (payload, context) -> org.avp.client.JoeFormClient.set(payload.player(), payload.joe()));
+                (payload, context) -> org.avp.client.JoeFormClient.set(payload.player(), payload.joe(), payload.battery()));
         registrar.playToClient(org.avp.entity.joe.net.JoeTerminalDataPayload.TYPE, org.avp.entity.joe.net.JoeTerminalDataPayload.CODEC,
                 (payload, context) -> org.avp.client.ClientHooks.joeTerminal(payload.data()));
         registrar.playToServer(org.avp.pneumatic.StationPayloads.Action.TYPE, org.avp.pneumatic.StationPayloads.Action.CODEC, (payload, context) ->

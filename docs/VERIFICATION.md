@@ -25,7 +25,16 @@ On Windows with Java 21 and the dependencies already cached:
   The gate does not verify unscripted hive behavior, production-world
   pathfinding, rendering, modpack compatibility, or deployment.
 
-## Latest run (2026-12-03, port/1.21.1 with SOLID, Field Boots and the doorway)
+## Latest run (2026-12-03, port/1.21.1 with the acid breach spill fix)
+
+    .\gradlew.bat -I tools/avp-smoke/init.gradle build verifyAvpSmokeGate runAvpSmoke --console=plain
+
+46 required tests passed on NeoForge 21.1.77 (log SHA-256
+`93c648d31e0ff86d8476dbdefcacb61ff6042cc76450969896c29a95ac14980f`), adding
+`AcidBreachSmoke.breachWoundSpillsAcid`. A drone wounded by a packmate for its
+blood now leaves an acid pool.
+
+## Earlier run (2026-12-03, port/1.21.1 with SOLID, Field Boots and the doorway)
 
     .\gradlew.bat -I tools/avp-smoke/init.gradle build verifyAvpSmokeGate runAvpSmoke --console=plain
 

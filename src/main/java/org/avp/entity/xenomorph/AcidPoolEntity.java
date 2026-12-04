@@ -30,10 +30,20 @@ public final class AcidPoolEntity extends Entity
         super(type, level);
     }
 
+    /** A wound from something (not fire, acid, falling or drowning) leaves acid under the Xenomorph. */
     public static void bleed(LivingEntity xeno, DamageSource hit)
     {
-        if (!(xeno.level() instanceof ServerLevel level) || hit.is(DamageTypeTags.IS_FIRE) || hit.is(ModDamageTypes.ACID)
-                || hit.getDirectEntity() == null && hit.getEntity() == null)
+        if (hit.is(DamageTypeTags.IS_FIRE) || hit.is(ModDamageTypes.ACID) || hit.getDirectEntity() == null && hit.getEntity() == null)
+        {
+            return;
+        }
+        spill(xeno);
+    }
+
+    /** Leaves (or refreshes) an acid pool on the floor under the Xenomorph, whatever wounded it. */
+    public static void spill(LivingEntity xeno)
+    {
+        if (!(xeno.level() instanceof ServerLevel level))
         {
             return;
         }

@@ -532,6 +532,20 @@ public final class XenoBrain
         }
     }
 
+    /**
+     * The acid breach wound: a plain wound with no attacker, so the donor doesn't turn on the Xeno that cut it. Such a
+     * wound doesn't spill acid by itself, so the pool is spilled here.
+     */
+    public static boolean wound(XenomorphEntity xeno, XenomorphEntity donor)
+    {
+        if (donor.hurt(xeno.damageSources().generic(), 3.0F))
+        {
+            AcidPoolEntity.spill(donor);
+            return true;
+        }
+        return false;
+    }
+
     /** Acid on a block: builds melt progress until it gives way. A Containment Field drains its projector instead (ADR 0012). */
     public static void melt(net.minecraft.server.level.ServerLevel level, BlockPos pos, float amount, XenomorphEntity source)
     {
@@ -675,8 +689,7 @@ public final class XenoBrain
             {
                 timer = 0;
                 xeno.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                // a plain wound (no attacker), so the donor doesn't turn on it
-                donor.hurt(xeno.damageSources().generic(), 3.0F);
+                wound(xeno, donor);
                 if (xeno.level() instanceof net.minecraft.server.level.ServerLevel level && donor.distanceToSqr(Vec3.atCenterOf(door)) < 6)
                 {
                     melt(level, door, 3.0F, donor);

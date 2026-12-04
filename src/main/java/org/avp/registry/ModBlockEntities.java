@@ -67,6 +67,9 @@ public final class ModBlockEntities
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.apollo.ApolloCoreBlockEntity>> APOLLO_CORE = BLOCK_ENTITIES.register("apollo_core",
             () -> BlockEntityType.Builder.of(org.avp.apollo.ApolloCoreBlockEntity::new, ModBlocks.APOLLO_CORE.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.field.FieldProjectorBlockEntity>> FIELD_PROJECTOR = BLOCK_ENTITIES.register("field_projector",
+            () -> BlockEntityType.Builder.of(org.avp.field.FieldProjectorBlockEntity::new, ModBlocks.FIELD_PROJECTOR.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<org.avp.mining.SeismicDrillBlockEntity>> SEISMIC_DRILL = BLOCK_ENTITIES.register("seismic_drill",
             () -> BlockEntityType.Builder.of(org.avp.mining.SeismicDrillBlockEntity::new, ModBlocks.SEISMIC_DRILL.get()).build(null));
 

@@ -29,7 +29,7 @@ Text joins with `+`. Unknown variables are 0.
 hostile player security name homex homey homez ownerx ownery ownerz found fx fy fz block solid target moved crafted msg sender channel pi`
 
 **Built-in functions:** `count(item)`, `items(X,Y,Z[,item])` (container contents), `block(X,Y,Z)`, `isair(X,Y,Z)`,
-`ripe(X,Y,Z)`, `powered(X,Y,Z)`, `dist(X,Y,Z)`, `light(X,Y,Z)`, `upgrade(id)`, `joes()`, `random(n)`, `chance(pct)`,
+`ripe(X,Y,Z)`, `powered(X,Y,Z)`, `field(X,Y,Z)` (1 if that projector's field is up), `fieldpower(X,Y,Z)` (its buffer, 0-100), `dist(X,Y,Z)`, `light(X,Y,Z)`, `upgrade(id)`, `joes()`, `random(n)`, `chance(pct)`,
 `abs floor ceil round sqrt min max sin cos`, `str num len upper lower contains(s,t) word(s,i) var(name)`.
 
 ## Blocks
@@ -79,6 +79,8 @@ Up to 32 nested calls. `label NAME` / `jump NAME` also work.
 | `farm A B [-> STORE]` | harvests and replants ripe crops in a box |
 | `maintain A B [<- STORE]` | puts back missing powerlines and lights |
 | `lever X Y Z on/off`, `press`, `open`, `close` | switches and doors |
+| `field X Y Z on/off/redstone` | sets a Field Projector's mode (the Joe must be within 4 blocks; its owner must be the projector's owner or trusted) |
+| `field X Y Z shape wall/box/dome W H [D]` | sets the projector's shape and size; see [Containment Field](CONTAINMENT-FIELD.md) |
 
 ## Senses
 `scan BLOCK [radius]` (block id or `#tag`) and `find hostile|player|animal|joe|xeno|item|ENTITY [radius]` set

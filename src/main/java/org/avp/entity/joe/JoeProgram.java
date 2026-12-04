@@ -36,7 +36,7 @@ public final class JoeProgram
         SAY, REPORT, PRINT, SEND, ALARM,
         // world
         HAUL, REPAIRSPARE, FARM, MAINTAIN, LEVER, PRESS, OPEN, CLOSE, DIG, PLACE, USE, INTERACT, ATTACK, PICKUP, DROP, TAKE, PUT, CRAFT, EQUIP,
-        SCAN, FIND, INSPECT, SECURITY, COURIER, STORE,
+        SCAN, FIND, INSPECT, SECURITY, COURIER, STORE, FIELD,
         // flow
         SET, LABEL, JUMP, STOP, IF, UNLESS, BRANCH, GOTOPC, CALL, RETURN, NOP
     }
@@ -66,6 +66,8 @@ public final class JoeProgram
         /** A second text (the message of "send"). */
         public String extra = "";
         public int n, m;
+        /** A third number (the depth of a "field ... shape"). */
+        public int k;
         @Nullable
         public Item item;
         public boolean flag;
@@ -792,6 +794,31 @@ public final class JoeProgram
             }
             case FOLLOW -> instr.m = t.has() ? (int) (number(t, "seconds") * 20) : 0;
             case SECURITY -> instr.flag = t.next("on or off").equalsIgnoreCase("on");
+            case FIELD ->
+            {
+                instr.a = pos(t);
+                String setting = t.next("on, off, redstone or shape").toLowerCase(Locale.ROOT);
+                if (setting.equals("shape"))
+                {
+                    String kind = t.next("wall, box or dome").toLowerCase(Locale.ROOT);
+                    if (!kind.equals("wall") && !kind.equals("box") && !kind.equals("dome"))
+                    {
+                        throw new ParseError("a field shape is wall, box or dome");
+                    }
+                    instr.text = kind;
+                    instr.n = (int) number(t, "a width");
+                    instr.m = (int) number(t, "a height");
+                    instr.k = t.has() ? (int) number(t, "a depth") : instr.n;
+                }
+                else if (setting.equals("on") || setting.equals("off") || setting.equals("redstone"))
+                {
+                    instr.text = setting;
+                }
+                else
+                {
+                    throw new ParseError("field needs on, off, redstone or shape");
+                }
+            }
             case LABEL, JUMP -> instr.text = t.next("a label name").toLowerCase(Locale.ROOT);
             case CALL -> instr.text = t.next("a function name").toLowerCase(Locale.ROOT);
             case SET ->

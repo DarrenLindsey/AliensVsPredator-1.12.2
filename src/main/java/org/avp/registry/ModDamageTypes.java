@@ -55,6 +55,10 @@ public final class ModDamageTypes
     public static final ResourceKey<DamageType> SYNC_FAIL = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "sync_fail"));
 
+    /** Touching a Containment Field without access. */
+    public static final ResourceKey<DamageType> FIELD_SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(AliensVsPredator.MOD_ID, "field_shock"));
+
     public static DamageSource of(Level level, ResourceKey<DamageType> key)
     {
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key));

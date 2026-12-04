@@ -3,6 +3,9 @@ package org.avp.entity.joe;
 import java.util.List;
 import java.util.Locale;
 
+import org.avp.config.AvpConfig;
+import org.avp.field.FieldProjectorBlockEntity;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -148,6 +151,18 @@ final class JoeContext implements JoeExpr.Context
             case "block" -> { return blockId(pos(a, 0)); }
             case "isair" -> { return joe.level().getBlockState(pos(a, 0)).isAir(); }
             case "powered" -> { return joe.powered(pos(a, 0)); }
+            case "field" ->
+            {
+                return joe.level().getBlockEntity(pos(a, 0)) instanceof FieldProjectorBlockEntity p && p.isUp() ? 1.0 : 0.0;
+            }
+            case "fieldpower" ->
+            {
+                if (joe.level().getBlockEntity(pos(a, 0)) instanceof FieldProjectorBlockEntity p)
+                {
+                    return Math.floor(100.0 * p.stored() / Math.max(1, AvpConfig.server(AvpConfig.SERVER.fieldProjectorBuffer)));
+                }
+                return 0.0;
+            }
             case "ripe" ->
             {
                 BlockState s = joe.level().getBlockState(pos(a, 0));

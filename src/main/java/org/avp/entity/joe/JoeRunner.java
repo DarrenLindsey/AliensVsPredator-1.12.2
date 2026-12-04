@@ -12,6 +12,7 @@ import javax.annotation.Nullable;
 
 import org.avp.entity.joe.JoeProgram.Cond;
 import org.avp.entity.joe.JoeProgram.Instr;
+import org.avp.field.FieldProjectorBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -402,6 +403,26 @@ final class JoeRunner
             case SECURITY ->
             {
                 joe.security = instr.flag;
+                return null;
+            }
+            case FIELD ->
+            {
+                if (!joe.blockPosition().closerThan(instr.a, 4.5))
+                {
+                    fault(instr.line, "too far from the field projector at " + WorkingJoeEntity.where(instr.a));
+                }
+                else if (joe.level().getBlockEntity(instr.a) instanceof FieldProjectorBlockEntity projector)
+                {
+                    String problem = projector.scriptCommand(joe.owner(), instr.text, instr.n, instr.m, instr.k);
+                    if (problem != null)
+                    {
+                        fault(instr.line, problem);
+                    }
+                }
+                else
+                {
+                    fault(instr.line, "there is no field projector at " + WorkingJoeEntity.where(instr.a));
+                }
                 return null;
             }
             case ALARM ->

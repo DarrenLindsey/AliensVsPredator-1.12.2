@@ -245,6 +245,17 @@ public final class AvpConfig
         public final ModConfigSpec.BooleanValue joeChatter;
         public final ModConfigSpec.BooleanValue joesMalfunction;
         public final ModConfigSpec.IntValue joeMalfunctionChance;
+        public final ModConfigSpec.BooleanValue containmentFields;
+        public final ModConfigSpec.IntValue fieldProjectorBuffer;
+        public final ModConfigSpec.IntValue fieldProjectorInput;
+        public final ModConfigSpec.IntValue fieldBlockCost;
+        public final ModConfigSpec.IntValue fieldRaiseMultiplier;
+        public final ModConfigSpec.IntValue fieldBlocksPerTick;
+        public final ModConfigSpec.IntValue fieldMaxSize;
+        public final ModConfigSpec.IntValue fieldHitCost;
+        public final ModConfigSpec.IntValue fieldExplosionCost;
+        public final ModConfigSpec.IntValue fieldAcidCost;
+        public final ModConfigSpec.IntValue fieldShockCost;
         public final ModConfigSpec.BooleanValue joesFightXenos;
         public final ModConfigSpec.BooleanValue xenosIgnoreJoes;
         public final ModConfigSpec.BooleanValue joeChunkLoading;
@@ -583,6 +594,39 @@ public final class AvpConfig
             joeMalfunctionChance = b
                     .comment("Percent chance, per hit below 35% health, that a Joe malfunctions.")
                     .defineInRange("joeMalfunctionChance", 15, 0, 100);
+            containmentFields = b
+                    .comment("Field Projectors can raise Containment Fields. Off: projectors never raise a field.")
+                    .define("containmentFields", true);
+            fieldProjectorBuffer = b
+                    .comment("Field Projector FE buffer.")
+                    .defineInRange("fieldProjectorBuffer", 200_000, 1_000, 100_000_000);
+            fieldProjectorInput = b
+                    .comment("Most FE per tick a Field Projector accepts.")
+                    .defineInRange("fieldProjectorInput", 2_048, 1, 1_000_000);
+            fieldBlockCost = b
+                    .comment("FE per field block per second to keep a Containment Field up.")
+                    .defineInRange("fieldBlockCost", 2, 0, 10_000);
+            fieldRaiseMultiplier = b
+                    .comment("Raising a field (or putting back a lost block) costs this many times the per-block upkeep, once.")
+                    .defineInRange("fieldRaiseMultiplier", 10, 1, 1_000);
+            fieldBlocksPerTick = b
+                    .comment("How many field blocks a projector places per tick.")
+                    .defineInRange("fieldBlocksPerTick", 16, 1, 1_024);
+            fieldMaxSize = b
+                    .comment("The largest width, height or depth of a Containment Field.")
+                    .defineInRange("fieldMaxSize", 32, 3, 64);
+            fieldHitCost = b
+                    .comment("FE a projector loses each time a player hits its field.")
+                    .defineInRange("fieldHitCost", 200, 0, 1_000_000);
+            fieldExplosionCost = b
+                    .comment("FE a projector loses per field block caught in an explosion.")
+                    .defineInRange("fieldExplosionCost", 2_000, 0, 1_000_000);
+            fieldAcidCost = b
+                    .comment("FE a projector loses per unit of Xenomorph acid on its field.")
+                    .defineInRange("fieldAcidCost", 500, 0, 1_000_000);
+            fieldShockCost = b
+                    .comment("FE a projector spends each time its field shocks something.")
+                    .defineInRange("fieldShockCost", 100, 0, 1_000_000);
             joesFightXenos = b
                     .comment("Joes on security duty also attack Xenomorphs (they mostly lose).")
                     .define("joesFightXenos", false);

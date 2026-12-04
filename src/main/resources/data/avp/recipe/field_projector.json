@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "SCS",
+    "IXI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "avp:part_processor"
+    },
+    "S": {
+      "item": "avp:part_sensor_array"
+    },
+    "C": {
+      "item": "avp:part_powersupply"
+    },
+    "X": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "id": "avp:field_projector",
+    "count": 1
+  }
+}

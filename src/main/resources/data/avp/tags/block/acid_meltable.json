@@ -3,6 +3,7 @@
   "values": [
     "minecraft:iron_door",
     "minecraft:iron_trapdoor",
-    "minecraft:iron_bars"
+    "minecraft:iron_bars",
+    "avp:containment_field"
   ]
 }

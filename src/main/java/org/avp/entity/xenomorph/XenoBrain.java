@@ -532,10 +532,21 @@ public final class XenoBrain
         }
     }
 
-    private static void melt(net.minecraft.server.level.ServerLevel level, BlockPos pos, float amount, XenomorphEntity source)
+    /** Acid on a block: builds melt progress until it gives way. A Containment Field drains its projector instead (ADR 0012). */
+    public static void melt(net.minecraft.server.level.ServerLevel level, BlockPos pos, float amount, XenomorphEntity source)
     {
         if (!source.mayBreakTerrain(pos))
         {
+            return;
+        }
+        if (level.getBlockState(pos).getBlock() instanceof org.avp.field.ContainmentFieldBlock)
+        {
+            if (org.avp.field.FieldAccess.projectorFor(level, pos) instanceof org.avp.field.FieldProjectorBlockEntity projector)
+            {
+                projector.drain(Math.round(AvpConfig.server(AvpConfig.SERVER.fieldAcidCost) * amount));
+            }
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.3, 0.4, 0.3, 0.01);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, net.minecraft.sounds.SoundSource.HOSTILE, 0.8F, 1.4F);
             return;
         }
         java.util.Map<BlockPos, Float> progress = MELT.computeIfAbsent(level, l -> new java.util.HashMap<>());

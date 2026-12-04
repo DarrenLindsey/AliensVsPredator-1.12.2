@@ -366,6 +366,16 @@ public final class ModBlocks
             () -> new org.avp.mining.DrillCasingBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).sound(SoundType.METAL).strength(4.0F, 12.0F)
                     .requiresCorrectToolForDrops()));
 
+    // ---- Containment Field (org.avp.field, ADR 0012) ----
+    public static final DeferredBlock<org.avp.field.FieldProjectorBlock> FIELD_PROJECTOR = register("field_projector", Tab.BLOCKS,
+            () -> new org.avp.field.FieldProjectorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(5.0F, 20.0F).requiresCorrectToolForDrops().lightLevel(s -> 5)));
+    public static final DeferredBlock<org.avp.field.ContainmentFieldBlock> CONTAINMENT_FIELD = BLOCKS.register("containment_field",
+            () -> new org.avp.field.ContainmentFieldBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).sound(SoundType.GLASS)
+                    .strength(-1.0F, 3_600_000.0F).noLootTable().noOcclusion().lightLevel(s -> 7).randomTicks()
+                    .pushReaction(PushReaction.BLOCK).isValidSpawn((s, l, p, e) -> false).isRedstoneConductor((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
+
     // ---- Portals to the dimensions (org.avp.world.dimension) ----
     public static final DeferredBlock<org.avp.world.dimension.DimensionPortalBlock> PORTAL_VARDA = portal("portal_varda",
             org.avp.world.dimension.ModDimensions.VARDA);

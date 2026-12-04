@@ -233,6 +233,7 @@ public final class ClientSetup
         event.register(ModMenus.REFINERY.get(), org.avp.client.screen.RefineryScreen::new);
         event.register(ModMenus.PNEUMATIC_STATION.get(), org.avp.client.screen.PneumaticStationScreen::new);
         event.register(ModMenus.SEISMIC_DRILL.get(), org.avp.client.screen.SeismicDrillScreen::new);
+        event.register(ModMenus.FIELD_PROJECTOR.get(), org.avp.client.screen.FieldProjectorScreen::new);
         event.register(ModMenus.CRAFTING_BELT.get(), org.avp.client.screen.CraftingBeltScreen::new);
         event.register(ModMenus.XENO_LAB.get(), org.avp.client.screen.LabScreen::new);
     }

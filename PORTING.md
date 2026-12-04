@@ -34,6 +34,7 @@ newer `21.1.x`; don't change the pin just to work around a missing cache.
 | Xeno genetics, Queen Cells, and Bio-Reactors | [Xeno genetics guide](docs/XENO-GENETICS.md) |
 | Shells, syncing, death resync, and the Joe Fabrication Chamber | [Shell syncing (Sync port)](docs/SYNC.md) |
 | Hive founding, rooms, castes, and blueprints | [Xenomorph hives](docs/HIVES.md) |
+| Field Projectors and Containment Fields | [Containment Field](docs/CONTAINMENT-FIELD.md) |
 | Containment, power-cut response, and repair | [Colony outage pilot](docs/COLONY-OUTAGE-PILOT.md) |
 | Architecture and open integration work | [ADR index](docs/adr/README.md) and [systems integration](docs/SYSTEMS-INTEGRATION.md) |
 | Batch-by-batch history, legacy ideas, and early validation | [Porting archive](docs/PORTING-ARCHIVE.md) |

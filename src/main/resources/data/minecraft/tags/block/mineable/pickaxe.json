@@ -169,6 +169,7 @@
     "avp:shell_storage",
     "avp:seegson_joe_storage",
     "avp:power_loader_charger",
-    "avp:treadmill"
+    "avp:treadmill",
+    "avp:field_projector"
   ]
 }

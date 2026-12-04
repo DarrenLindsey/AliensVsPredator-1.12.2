@@ -8,6 +8,7 @@
     "minecraft:reinforced_deepslate",
     "avp:blastdoor",
     "avp:blastdoor_sevastopol",
-    "avp:hive_core"
+    "avp:hive_core",
+    "avp:containment_field"
   ]
 }

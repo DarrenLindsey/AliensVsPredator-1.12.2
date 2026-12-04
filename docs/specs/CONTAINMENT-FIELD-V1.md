@@ -1,6 +1,6 @@
 # Containment Field, version 1
 
-Status: accepted spec. Not built.  
+Status: accepted spec; built on `port/1.21.1` (see Built differently, at the end).  
 Decision: [ADR 0012](../adr/0012-containment-field.md). Background: [reference notes](CONTAINMENT-FIELD-REFERENCE.md).
 Written from scratch; no MFFS code is used.
 
@@ -273,3 +273,21 @@ boundaries that aren't loaded.
 1. **Shock:** on by default for a new projector.
 2. **Creative players** pass through, as spectators do.
 3. **Recipe:** no extra tier gate; the shaped recipe above is enough.
+
+## Built differently (2026-12-03)
+
+Where the first build departs from this spec:
+
+- **Screen changes:** they go through the menu's button clicks (`clickMenuButton`, checked on the server: owner
+  only, values clamped), not a new `FieldProjectorConfigPayload`.
+- **Client access:** the client has no ownership map, so it matches a field block to a loaded, raised projector by
+  the shape's bounding box. Overlapping fields can disagree with the server.
+- **Shock shape:** with shock on, a field block's solid part is inset by 1/16, so whatever presses against it is
+  "inside" and gets hurt. With shock off, it is a full cube.
+- **Status on terminals:** not done. The panel and the comparator show the field's state.
+- **Tests:**
+  - `brokenBlockReturnsAndCostsPower` removes a block with `setBlock`, the "any other removal" path, which costs the
+    raising price. A creative break is free.
+  - The script test is `JoeFieldScriptSmoke.fieldScriptStatements`. It lives in the Joe package because it reads
+    the program's variables.
+  - An extra test, `strangersJoeCannotRunTheProjector`, brings the gate to 41.

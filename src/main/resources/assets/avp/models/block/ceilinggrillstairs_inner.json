@@ -1,8 +1,9 @@
 {
-    "parent": "block/inner_stairs",
-    "textures": {
-        "bottom": "avp:blocks/ceilinggrill",
-        "top": "avp:blocks/ceilinggrill",
-        "side": "avp:blocks/ceilinggrill"
-    }
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "avp:block/ceilinggrill",
+    "top": "avp:block/ceilinggrill",
+    "side": "avp:block/ceilinggrill"
+  },
+  "render_type": "minecraft:translucent"
 }

@@ -1,8 +1,9 @@
 {
-    "parent": "block/stairs",
-    "textures": {
-        "bottom": "avp:blocks/floorgrill",
-        "top": "avp:blocks/floorgrill",
-        "side": "avp:blocks/floorgrill"
-    }
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "avp:block/floorgrill",
+    "top": "avp:block/floorgrill",
+    "side": "avp:block/floorgrill"
+  },
+  "render_type": "minecraft:translucent"
 }

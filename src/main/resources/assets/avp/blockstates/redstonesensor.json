@@ -1,16 +1,10 @@
 {
-    "forge_marker": 1,
-    "defaults": {
-        "textures": {
-            "all": "avp:blocks/redstonesensor"
-        }
+  "variants": {
+    "powered=false": {
+      "model": "avp:block/redstonesensor"
     },
-    "variants": {
-        "normal": [{
-            "model": "cube_all"
-        }],
-        "inventory": [{
-            "model": "cube_all"
-        }]
+    "powered=true": {
+      "model": "avp:block/redstonesensor_on"
     }
+  }
 }

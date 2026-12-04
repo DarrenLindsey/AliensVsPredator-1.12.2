@@ -1,73 +1,396 @@
 {
-  "xeno.attack": 					{ "sounds": [ "avp:mobs/alien/attack0", "avp:mobs/alien/attack1", "avp:mobs/alien/attack2", "avp:mobs/alien/attack3" ] },
-  "xeno.death": 					{ "sounds": [ "avp:mobs/alien/death0", "avp:mobs/alien/death1" ] },
-  "xeno.living": 					{ "sounds": [ "avp:mobs/alien/living0", "avp:mobs/alien/living1", "avp:mobs/alien/living2", "avp:mobs/alien/living3" ] },
-  "xeno.hurt": 						{ "sounds": [ "avp:mobs/alien/hurt0", "avp:mobs/alien/hurt1" ] },
-  "prequelmorph.attack": 			{ "sounds": [ "avp:mobs/prequelmorph/attack0", "avp:mobs/prequelmorph/attack1", "avp:mobs/prequelmorph/attack2", "avp:mobs/prequelmorph/attack3" ] },
-  "prequelmorph.death": 			{ "sounds": [ "avp:mobs/prequelmorph/death0", "avp:mobs/prequelmorph/death1" ] },
-  "prequelmorph.living": 			{ "sounds": [ "avp:mobs/prequelmorph/living0", "avp:mobs/prequelmorph/living1", "avp:mobs/prequelmorph/living2", "avp:mobs/prequelmorph/living3" ] },
-  "prequelmorph.hurt": 				{ "sounds": [ "avp:mobs/prequelmorph/hurt0", "avp:mobs/prequelmorph/hurt1" ] },
-  "facehugger.death": 				{ "sounds": [ "avp:mobs/facehugger/death0", "avp:mobs/facehugger/death1", "avp:mobs/facehugger/death2" ] },
-  "facehugger.hurt": 				{ "sounds": [ "avp:mobs/facehugger/hurt0" ] },
-  "facehugger.implant": 			{ "sounds": [ "avp:mobs/facehugger/implant0", "avp:mobs/facehugger/implant1", "avp:mobs/facehugger/implant2" ] },
-  "facehugger.living": 				{ "sounds": [ "avp:mobs/facehugger/living0", "avp:mobs/facehugger/living1", "avp:mobs/facehugger/living2" ] },
-  "chestburster.death": 			{ "sounds": [ "avp:mobs/chestburster/death" ] },
-  "chestburster.attack": 			{ "sounds": [ "avp:mobs/chestburster/attack" ] },
-  "chestburster.burst": 			{ "sounds": [ "avp:mobs/chestburster/burst" ] },
-  "chestburster.burst.predalien": 	{ "sounds": [ "avp:mobs/chestburster/burst-predalien" ] },
-  "chestburster.grow": 				{ "sounds": [ "avp:mobs/chestburster/grow" ] },
-  "chestburster.hurt": 				{ "sounds": [ "avp:mobs/chestburster/hurt" ] },
-  "marine.death": 					{ "sounds": [ "avp:mobs/marine/death" ] },
-  "marine.hurt": 					{ "sounds": [ "avp:mobs/marine/hurt" ] },
-  "ovamorph.living": 				{ "sounds": [ "avp:mobs/ovamorph/living0", "avp:mobs/ovamorph/living1" ] },
-  "ovamorph.open": 					{ "sounds": [ "avp:mobs/ovamorph/open" ] },
-  "predator.death": 				{ "sounds": [ "avp:mobs/predator/death0", "avp:mobs/predator/death1" ] },
-  "predator.hurt": 					{ "sounds": [ "avp:mobs/predator/hurt0", "avp:mobs/predator/hurt1" ] },
-  "predator.living": 				{ "sounds": [ "avp:mobs/predator/living0", "avp:mobs/predator/living1", "avp:mobs/predator/living2", "avp:mobs/predator/living3" ] },
-  "predalien.death": 				{ "sounds": [ "avp:mobs/predalien/death0" ] },
-  "predalien.attack": 				{ "sounds": [ "avp:mobs/predalien/attack0", "avp:mobs/predalien/attack1" ] },
-  "predalien.hurt": 				{ "sounds": [ "avp:mobs/alien/hurt0", "avp:mobs/alien/hurt1", "avp:mobs/predator/hurt0", "avp:mobs/predator/hurt1" ] },
-  "predalien.living": 				{ "sounds": [ "avp:mobs/predalien/living0", "avp:mobs/alien/living0", "avp:mobs/alien/living1", "avp:mobs/alien/living2", "avp:mobs/alien/living3" ] },
-  "praetorian.death": 				{ "sounds": [ "avp:mobs/praetorian/death0", "avp:mobs/praetorian/death1" ] },
-  "praetorian.hurt": 				{ "sounds": [ "avp:mobs/praetorian/hurt0", "avp:mobs/praetorian/hurt1", "avp:mobs/praetorian/hurt2", "avp:mobs/praetorian/hurt3" ] },
-  "praetorian.living": 				{ "sounds": [ "avp:mobs/praetorian/living0", "avp:mobs/praetorian/living1", "avp:mobs/praetorian/living2" ] },
-  "queen.death": 					{ "sounds": [ "avp:mobs/queen/hurt0", "avp:mobs/queen/hurt1", "avp:mobs/queen/hurt2", "avp:mobs/queen/hurt3" ] },
-  "queen.hurt": 					{ "sounds": [ "avp:mobs/queen/hurt0", "avp:mobs/queen/hurt1", "avp:mobs/queen/hurt2", "avp:mobs/queen/hurt3" ] },
-  "queen.living": 					{ "sounds": [ "avp:mobs/queen/living0", "avp:mobs/queen/living1", "avp:mobs/queen/living2", "avp:mobs/queen/living3" ] },
-  "queen.living.constant": 			{ "sounds": [ "avp:mobs/queen/living-constant" ] },
-  "weapon.pulserifle": 				{ "sounds": [ "avp:items/weapons/pulserifle/shoot0", "avp:items/weapons/pulserifle/shoot1", "avp:items/weapons/pulserifle/shoot2", "avp:items/weapons/pulserifle/shoot3" ] },
-  "predator.vision.switch": 		{ "sounds": [ "avp:items/predvision/switch" ] },
-  "weapon.pulserifle.old": 			{ "sounds": [ "avp:items/weapons/pulserifle/original"] },
-  "weapon.blades": 					{ "sounds": [ "avp:items/weapons/wristbracer/hit" ] },
-  "weapon.blades.alarm": 			{ "sounds": [ "avp:items/weapons/wristbracer/alarm" ] },
-  "weapon.plasmacaster": 			{ "sounds": [ "avp:items/weapons/plasmacaster/plasma_caster_shot_01", "avp:items/weapons/plasmacaster/plasma_caster_shot_02", "avp:items/weapons/plasmacaster/plasma_caster_shot_03" ] },
-  "weapon.plasmacaster.charge": 	{ "sounds": [ "avp:items/weapons/plasmacaster/plasma_caster_charge_05" ] },
-  "weapon.plasmacaster.noenergy": 	{ "sounds": [ "avp:items/weapons/plasmacaster/plasma_caster_no_energy_01" ] },
-  "weapon.plasmacaster.explosion": 	{ "sounds": [ "avp:items/weapons/plasmacaster/plasma_bolt_explosion_01", "avp:items/weapons/plasmacaster/plasma_bolt_explosion_02", "avp:items/weapons/plasmacaster/plasma_bolt_explosion_03", "avp:items/weapons/plasmacaster/plasma_bolt_explosion_04", "avp:items/weapons/plasmacaster/plasma_bolt_explosion_05" ] },
-  "weapon.flamethrower": 			{ "sounds": [ "avp:items/weapons/flamethrower/shoot0" ] },
-  "weapon.stunbaton": 				{ "sounds": [ "avp:items/weapons/stunbaton/hit0", "avp:items/weapons/stunbaton/hit1", "avp:items/weapons/stunbaton/hit2", "avp:items/weapons/stunbaton/hit3" ] },
-  "weapon.cooldown": 				{ "sounds": [ "avp:items/weapons/cooldown" ] },
-  "weapon.gunshot": 				{ "sounds": [ "avp:items/weapons/gunshot-manual" ] },
-  "weapon.gunshot.auto":			{ "sounds": [ "avp:items/weapons/gunshot-auto" ] },
-  "weapon.pistol": 					{ "sounds": [ "avp:items/weapons/pistol/shoot0", "avp:items/weapons/pistol/shoot1" ] },
-  "weapon.sniper": 					{ "sounds": [ "avp:items/weapons/sniper/shoot0" ] },
-  "weapon.ak47": 					{ "sounds": [ "avp:items/weapons/ak47/shoot0" ] },
-  "weapon.m4": 						{ "sounds": [ "avp:items/weapons/m4/shoot0" ] },
-  "weapon.m56sg": 					{ "sounds": [ "avp:items/weapons/smartgun/shoot0", "avp:items/weapons/smartgun/shoot1", "avp:items/weapons/smartgun/shoot2" ] },
-  "weapon.m56sg.old": 				{ "sounds": [ "avp:items/weapons/smartgun/original" ] },
-  "motiontracker.ping": 			{ "sounds": [ "avp:items/motiontracker/ping" ] },
-  "motiontracker.pong": 			{ "sounds": [ "avp:items/motiontracker/pong" ] },
-  "blocks.turret.shoot": 			{ "sounds": [ "avp:blocks/turret/shoot" ] },
-  "blocks.blastdoor.sevastopol.open": { "sounds": [ "avp:blocks/blastdoor/sevastopol/open" ] },
-  "blocks.blastdoor.sevastopol.close": { "sounds": [ "avp:blocks/blastdoor/sevastopol/close" ] },
-  "blocks.blastdoor.open": 			{ "sounds": [ "avp:blocks/blastdoor/open" ] },
-  "blocks.blastdoor.close": 		{ "sounds": [ "avp:blocks/blastdoor/close" ] },
-  "blocks.blastdoor.lock": 			{ "sounds": [ "avp:blocks/blastdoor/lock" ] },
-  "blocks.blastdoor.unlock": 		{ "sounds": [ "avp:blocks/blastdoor/unlock" ] },
-  "blocks.blastdoor.pass_deny": 	{ "sounds": [ "avp:blocks/blastdoor/password_deny" ] },
-  "blocks.hive.step": 				{ "sounds": [ "avp:blocks/hive/step0", "avp:blocks/hive/step1", "avp:blocks/hive/step2", "avp:blocks/hive/step3" ] },
-  "blocks.newglass.step": 			{ "sounds": [ "avp:blocks/newglass/step0", "avp:blocks/newglass/step1", "avp:blocks/newglass/step2", "avp:blocks/newglass/step3" ] },
-  "blocks.alarm.access": 			{ "sounds": [ "avp:blocks/alarm/access" ] },
-  "blocks.alarm.buzzer": 			{ "sounds": [ "avp:blocks/alarm/buzzer" ] },
-  "blocks.alarm.emergency":			{ "sounds": [ "avp:blocks/alarm/emergency" ] }
+  "blocks.blastdoor.sevastopol.open": {
+    "sounds": [
+      "avp:blocks/blastdoor/sevastopol/open"
+    ]
+  },
+  "blocks.blastdoor.sevastopol.close": {
+    "sounds": [
+      "avp:blocks/blastdoor/sevastopol/close"
+    ]
+  },
+  "blocks.blastdoor.open": {
+    "sounds": [
+      "avp:blocks/blastdoor/open"
+    ]
+  },
+  "blocks.blastdoor.close": {
+    "sounds": [
+      "avp:blocks/blastdoor/close"
+    ]
+  },
+  "blocks.blastdoor.lock": {
+    "sounds": [
+      "avp:blocks/blastdoor/lock"
+    ]
+  },
+  "blocks.blastdoor.unlock": {
+    "sounds": [
+      "avp:blocks/blastdoor/unlock"
+    ]
+  },
+  "blocks.blastdoor.pass_deny": {
+    "sounds": [
+      "avp:blocks/blastdoor/password_deny"
+    ]
+  },
+  "blocks.turret.fire": {
+    "subtitle": "subtitles.avp.turret.fire",
+    "sounds": [
+      "avp:blocks/turret/fire0",
+      "avp:blocks/turret/fire1",
+      "avp:blocks/turret/fire2"
+    ]
+  },
+  "mobs.chestburster.burst": {
+    "subtitle": "subtitles.avp.chestburster.burst",
+    "sounds": [
+      "avp:mobs/chestburster/burst"
+    ]
+  },
+  "mobs.facehugger.living": {
+    "subtitle": "subtitles.avp.facehugger.living",
+    "sounds": [
+      "avp:mobs/facehugger/living0",
+      "avp:mobs/facehugger/living1",
+      "avp:mobs/facehugger/living2"
+    ]
+  },
+  "mobs.facehugger.hurt": {
+    "subtitle": "subtitles.avp.facehugger.hurt",
+    "sounds": [
+      "avp:mobs/facehugger/hurt0"
+    ]
+  },
+  "mobs.facehugger.death": {
+    "subtitle": "subtitles.avp.facehugger.death",
+    "sounds": [
+      "avp:mobs/facehugger/death0",
+      "avp:mobs/facehugger/death1",
+      "avp:mobs/facehugger/death2"
+    ]
+  },
+  "mobs.facehugger.implant": {
+    "subtitle": "subtitles.avp.facehugger.implant",
+    "sounds": [
+      "avp:mobs/facehugger/implant0",
+      "avp:mobs/facehugger/implant1",
+      "avp:mobs/facehugger/implant2"
+    ]
+  },
+  "mobs.chestburster.hurt": {
+    "subtitle": "subtitles.avp.chestburster.hurt",
+    "sounds": [
+      "avp:mobs/chestburster/hurt"
+    ]
+  },
+  "mobs.chestburster.death": {
+    "subtitle": "subtitles.avp.chestburster.death",
+    "sounds": [
+      "avp:mobs/chestburster/death"
+    ]
+  },
+  "mobs.chestburster.attack": {
+    "subtitle": "subtitles.avp.chestburster.attack",
+    "sounds": [
+      "avp:mobs/chestburster/attack"
+    ]
+  },
+  "mobs.chestburster.grow": {
+    "subtitle": "subtitles.avp.chestburster.grow",
+    "sounds": [
+      "avp:mobs/chestburster/grow"
+    ]
+  },
+  "mobs.ovamorph.living": {
+    "subtitle": "subtitles.avp.ovamorph.living",
+    "sounds": [
+      "avp:mobs/ovamorph/living0",
+      "avp:mobs/ovamorph/living1"
+    ]
+  },
+  "mobs.ovamorph.open": {
+    "subtitle": "subtitles.avp.ovamorph.open",
+    "sounds": [
+      "avp:mobs/ovamorph/open"
+    ]
+  },
+  "mobs.alien.living": {
+    "subtitle": "subtitles.avp.alien.living",
+    "sounds": [
+      "avp:mobs/alien/living0",
+      "avp:mobs/alien/living1",
+      "avp:mobs/alien/living2",
+      "avp:mobs/alien/living3"
+    ]
+  },
+  "mobs.alien.hurt": {
+    "subtitle": "subtitles.avp.alien.hurt",
+    "sounds": [
+      "avp:mobs/alien/hurt0",
+      "avp:mobs/alien/hurt1"
+    ]
+  },
+  "mobs.alien.death": {
+    "subtitle": "subtitles.avp.alien.death",
+    "sounds": [
+      "avp:mobs/alien/death0",
+      "avp:mobs/alien/death1"
+    ]
+  },
+  "mobs.alien.attack": {
+    "subtitle": "subtitles.avp.alien.attack",
+    "sounds": [
+      "avp:mobs/alien/attack0",
+      "avp:mobs/alien/attack1",
+      "avp:mobs/alien/attack2",
+      "avp:mobs/alien/attack3"
+    ]
+  },
+  "mobs.praetorian.living": {
+    "subtitle": "subtitles.avp.praetorian.living",
+    "sounds": [
+      "avp:mobs/praetorian/living0",
+      "avp:mobs/praetorian/living1",
+      "avp:mobs/praetorian/living2"
+    ]
+  },
+  "mobs.praetorian.hurt": {
+    "subtitle": "subtitles.avp.praetorian.hurt",
+    "sounds": [
+      "avp:mobs/praetorian/hurt0",
+      "avp:mobs/praetorian/hurt1",
+      "avp:mobs/praetorian/hurt2"
+    ]
+  },
+  "mobs.praetorian.death": {
+    "subtitle": "subtitles.avp.praetorian.death",
+    "sounds": [
+      "avp:mobs/praetorian/death0",
+      "avp:mobs/praetorian/death1"
+    ]
+  },
+  "mobs.queen.living": {
+    "subtitle": "subtitles.avp.queen.living",
+    "sounds": [
+      "avp:mobs/queen/living0",
+      "avp:mobs/queen/living1",
+      "avp:mobs/queen/living2",
+      "avp:mobs/queen/living3"
+    ]
+  },
+  "mobs.queen.hurt": {
+    "subtitle": "subtitles.avp.queen.hurt",
+    "sounds": [
+      "avp:mobs/queen/hurt0",
+      "avp:mobs/queen/hurt1",
+      "avp:mobs/queen/hurt2",
+      "avp:mobs/queen/hurt3"
+    ]
+  },
+  "mobs.queen.death": {
+    "subtitle": "subtitles.avp.queen.death",
+    "sounds": [
+      "avp:mobs/queen/hurt0",
+      "avp:mobs/queen/hurt1",
+      "avp:mobs/queen/hurt2",
+      "avp:mobs/queen/hurt3"
+    ]
+  },
+  "mobs.predalien.living": {
+    "subtitle": "subtitles.avp.predalien.living",
+    "sounds": [
+      "avp:mobs/predalien/living0"
+    ]
+  },
+  "mobs.predalien.death": {
+    "subtitle": "subtitles.avp.predalien.death",
+    "sounds": [
+      "avp:mobs/predalien/death0"
+    ]
+  },
+  "mobs.predalien.attack": {
+    "subtitle": "subtitles.avp.predalien.attack",
+    "sounds": [
+      "avp:mobs/predalien/attack0",
+      "avp:mobs/predalien/attack1"
+    ]
+  },
+  "mobs.predator.living": {
+    "subtitle": "subtitles.avp.predator.living",
+    "sounds": [
+      "avp:mobs/predator/living0",
+      "avp:mobs/predator/living1",
+      "avp:mobs/predator/living2",
+      "avp:mobs/predator/living3"
+    ]
+  },
+  "mobs.predator.hurt": {
+    "subtitle": "subtitles.avp.predator.hurt",
+    "sounds": [
+      "avp:mobs/predator/hurt0",
+      "avp:mobs/predator/hurt1"
+    ]
+  },
+  "mobs.predator.death": {
+    "subtitle": "subtitles.avp.predator.death",
+    "sounds": [
+      "avp:mobs/predator/death0",
+      "avp:mobs/predator/death1"
+    ]
+  },
+  "mobs.predalien.hurt": {
+    "subtitle": "subtitles.avp.predalien.hurt",
+    "sounds": [
+      "avp:mobs/alien/hurt0",
+      "avp:mobs/alien/hurt1",
+      "avp:mobs/predator/hurt0",
+      "avp:mobs/predator/hurt1"
+    ]
+  },
+  "mobs.prequelmorph.living": {
+    "subtitle": "subtitles.avp.prequelmorph.living",
+    "sounds": [
+      "avp:mobs/prequelmorph/living0",
+      "avp:mobs/prequelmorph/living1",
+      "avp:mobs/prequelmorph/living2",
+      "avp:mobs/prequelmorph/living3"
+    ]
+  },
+  "mobs.prequelmorph.hurt": {
+    "subtitle": "subtitles.avp.prequelmorph.hurt",
+    "sounds": [
+      "avp:mobs/prequelmorph/hurt0",
+      "avp:mobs/prequelmorph/hurt1"
+    ]
+  },
+  "mobs.prequelmorph.death": {
+    "subtitle": "subtitles.avp.prequelmorph.death",
+    "sounds": [
+      "avp:mobs/prequelmorph/death0",
+      "avp:mobs/prequelmorph/death1"
+    ]
+  },
+  "mobs.prequelmorph.attack": {
+    "subtitle": "subtitles.avp.prequelmorph.attack",
+    "sounds": [
+      "avp:mobs/prequelmorph/attack0",
+      "avp:mobs/prequelmorph/attack1",
+      "avp:mobs/prequelmorph/attack2",
+      "avp:mobs/prequelmorph/attack3"
+    ]
+  },
+  "mobs.marine.hurt": {
+    "subtitle": "subtitles.avp.marine.hurt",
+    "sounds": [
+      "avp:mobs/marine/hurt"
+    ]
+  },
+  "mobs.marine.death": {
+    "subtitle": "subtitles.avp.marine.death",
+    "sounds": [
+      "avp:mobs/marine/death"
+    ]
+  },
+  "weapons.pulserifle": {
+    "subtitle": "subtitles.avp.pulserifle",
+    "sounds": [
+      "avp:items/weapons/pulserifle/shoot0",
+      "avp:items/weapons/pulserifle/shoot1",
+      "avp:items/weapons/pulserifle/shoot2",
+      "avp:items/weapons/pulserifle/shoot3"
+    ]
+  },
+  "weapons.pistol": {
+    "subtitle": "subtitles.avp.weapons.pistol",
+    "sounds": [
+      "avp:items/weapons/pistol/shoot0",
+      "avp:items/weapons/pistol/shoot1"
+    ]
+  },
+  "weapons.sniper": {
+    "subtitle": "subtitles.avp.weapons.sniper",
+    "sounds": [
+      "avp:items/weapons/sniper/shoot0"
+    ]
+  },
+  "weapons.ak47": {
+    "subtitle": "subtitles.avp.weapons.ak47",
+    "sounds": [
+      "avp:items/weapons/ak47/shoot0"
+    ]
+  },
+  "weapons.m4": {
+    "subtitle": "subtitles.avp.weapons.m4",
+    "sounds": [
+      "avp:items/weapons/m4/shoot0"
+    ]
+  },
+  "weapons.m56sg": {
+    "subtitle": "subtitles.avp.weapons.m56sg",
+    "sounds": [
+      "avp:items/weapons/smartgun/shoot0",
+      "avp:items/weapons/smartgun/shoot1",
+      "avp:items/weapons/smartgun/shoot2"
+    ]
+  },
+  "weapons.reload": {
+    "subtitle": "subtitles.avp.weapons.reload",
+    "sounds": [
+      "avp:items/weapons/cooldown"
+    ]
+  },
+  "weapons.flamethrower": {
+    "subtitle": "subtitles.avp.weapons.flamethrower",
+    "sounds": [
+      "avp:items/weapons/flamethrower/shoot0"
+    ]
+  },
+  "motiontracker.ping": {
+    "subtitle": "subtitles.avp.motiontracker",
+    "sounds": [
+      "avp:items/motiontracker/ping"
+    ]
+  },
+  "motiontracker.pong": {
+    "subtitle": "subtitles.avp.motiontracker",
+    "sounds": [
+      "avp:items/motiontracker/pong"
+    ]
+  },
+  "weapons.plasmacaster": {
+    "subtitle": "subtitles.avp.weapons.plasmacaster",
+    "sounds": [
+      "avp:items/weapons/plasmacaster/plasma_caster_shot_01",
+      "avp:items/weapons/plasmacaster/plasma_caster_shot_02",
+      "avp:items/weapons/plasmacaster/plasma_caster_shot_03"
+    ]
+  },
+  "weapons.plasmacaster.charge": {
+    "subtitle": "subtitles.avp.weapons.plasmacaster.charge",
+    "sounds": [
+      "avp:items/weapons/plasmacaster/plasma_caster_charge_05"
+    ]
+  },
+  "weapons.blades.alarm": {
+    "subtitle": "subtitles.avp.weapons.blades.alarm",
+    "sounds": [
+      "avp:items/weapons/wristbracer/alarm"
+    ]
+  },
+  "predator.vision.switch": {
+    "subtitle": "subtitles.avp.predator.vision.switch",
+    "sounds": [
+      "avp:items/predvision/switch"
+    ]
+  },
+  "weapons.stunbaton": {
+    "subtitle": "subtitles.avp.weapons.stunbaton",
+    "sounds": [
+      "avp:items/weapons/stunbaton/hit0",
+      "avp:items/weapons/stunbaton/hit1",
+      "avp:items/weapons/stunbaton/hit2",
+      "avp:items/weapons/stunbaton/hit3"
+    ]
+  }
 }

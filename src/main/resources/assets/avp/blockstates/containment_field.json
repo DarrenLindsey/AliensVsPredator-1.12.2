@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "shock=true": {
+      "model": "avp:block/containment_field_shock"
+    },
+    "shock=false": {
+      "model": "avp:block/containment_field"
+    }
+  }
+}

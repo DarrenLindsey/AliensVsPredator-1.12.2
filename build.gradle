@@ -1,153 +1,89 @@
-buildscript {
-    repositories {
-        jcenter()
-        maven {
-            name = "forge"
-            url = "http://files.minecraftforge.net/maven" 
-        }
-        maven {
-            url = "https://oss.sonatype.org/content/groups/public"
-        }
-        maven {
-            url = "https://plugins.gradle.org/m2/"
-        }
-    }
-    dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:2.3-SNAPSHOT'
-        classpath 'org.ajoberstar:gradle-git:0.10.1'
-        classpath "gradle.plugin.com.matthewprenger:CurseGradle:1.1.0"
-    }
-}
-
 plugins {
-  id "com.matthewprenger.cursegradle" version "1.1.0"
+    id 'java-library'
+    id 'idea'
+    // ModDevGradle: NeoForge's Gradle plugin (replaces ForgeGradle)
+    id 'net.neoforged.moddev' version '[2.0,2.1)'
 }
 
-apply plugin: 'net.minecraftforge.gradle.forge'
-apply plugin: 'com.matthewprenger.cursegradle'
-apply plugin: 'maven'
+version = mod_version
+group = mod_group_id
 
-configurations {
-    deployerJars
+base {
+    archivesName = mod_id
 }
 
-repositories {
-    maven {
-        name = "aliensvspredator"
-        url = "http://maven.aliensvspredator.org/"
+// Minecraft 1.21.1 runs on Java 21
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        // the bundled library runs as its own mod in dev runs too
+        ichunutil {
+            sourceSet(project(':ichunutil').sourceSets.main)
+        }
     }
 }
-
-def version_minecraft="1.12.2"
-def version_forge="14.23.5.2847"
-def version_mappings="stable_39"
-def mdxversion="3.0.0.25"
-def curseforge_id="221641"
-def curseforge_release_type="release"
-def curseforge_api_key=project.ext.properties.curseforge_api_key == null ? "00000-00000-00000-00000-00000" : project.ext.properties.curseforge_api_key
-def mavenUsername=project.ext.properties.mavenUsername == null ? "user" : project.ext.properties.mavenUsername
-def mavenPassword=project.ext.properties.mavenPassword == null ? "none" : project.ext.properties.mavenPassword
-
-version = "${System.env.PROJECT_VERSION}"
-group = "org.avp"
-archivesBaseName = "aliensvspredator"
-
-tasks.withType(JavaCompile) {
-	sourceCompatibility = "1.8"
-	targetCompatibility = "1.8"
-	options.encoding = 'UTF-8'
-}
-
-minecraft {
-    version = "${version_minecraft}-${version_forge}"
-    runDir = "run"
-    mappings = version_mappings
-    
-    replace "required-after:mdxlib", "required-after:mdxlib@[${mdxversion},)" 
-    replaceIn 'AliensVsPredator.java'
-}
-
-println "Minecraft ${version_minecraft}"
-println "Minecraft Forge ${version_minecraft} with mappings ${version_mappings}"
-println "Minecraft Development Library X ${mdxversion}"
 
 dependencies {
-    deployerJars 'org.apache.maven.wagon:wagon-ftp:2.2'
-    compile "com.asx:mdxlib:${mdxversion}:deobf"
-    compile fileTree(dir: 'lib', includes: ['*.jar'])
+    // iChunUtil (LGPL-3.0, by iChun): compiled against and shipped inside our jar as a jar-in-jar.
+    implementation project(':ichunutil')
+    jarJar(project(':ichunutil'))
 }
 
-jar {
-	archiveName = "${archivesBaseName}-${version}.jar"
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
 
-task srcJar(type: Jar) {
-    from sourceSets.main.output
-	archiveName = "${archivesBaseName}-${version}-sources.jar"
-    classifier = 'sources'
-}
-
-task deobfJar(type: Jar) {
-    from sourceSets.main.output
-	archiveName = "${archivesBaseName}-${version}-deobf.jar"
-    classifier = 'deobf'
-}
-
-artifacts {
-    archives srcJar, deobfJar
-}
-
-curseforge {
-        apiKey = curseforge_api_key
-
-        project {
-            id = curseforge_id
-            changelog = ''
-            releaseType = hasProperty('curseforge_release_type') ? curseforge_release_type : 'release'
-
-            mainArtifact jar
-
-            relations {
-                requiredLibrary 'mdxlib'
-        }
+// Optional JEI integration (gradle.properties: with_jei=true). Off by default so the build never depends on it.
+if (project.findProperty('with_jei') == 'true') {
+    repositories {
+        maven { url = 'https://maven.blamejared.com' }
     }
-}
-
-processResources {
-    inputs.property "version", version
-    inputs.property "mcversion", minecraft.version
-
-    from(sourceSets.main.resources.srcDirs) {
-        include 'mcmod.info'
-        expand 'version':version, 'mcversion':minecraft.version
+    dependencies {
+        compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+        runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     }
-        
-    from(sourceSets.main.resources.srcDirs) {
-        exclude 'mcmod.info'
-    }
-}
-
-idea {
-    module {
-        inheritOutputDirs = true 
-    }
-}
-task("publishToMaven", dependsOn:"build") {
-    description = "Uploads the artifacts generated during the build process to the aliensvspredator maven repository"
-
-    uploadArchives {
-        repositories.mavenDeployer {
-            configuration = configurations.deployerJars
-            repository(url: "ftp://localhost") {
-                authentication(userName: mavenUsername, password: mavenPassword)
-            }
-            
-            pom.project {
-        		properties {
-            		forgeVersion = version_minecraft
-	            	mcVersion = minecraft.version
-            	}
-            }
-        }
-    }
+    sourceSets.main.java.srcDir 'src/jei/java'
 }

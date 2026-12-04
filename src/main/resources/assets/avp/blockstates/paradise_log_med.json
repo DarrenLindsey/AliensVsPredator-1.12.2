@@ -1,15 +1,16 @@
 {
-    "forge_marker": 1,
-    "variants": {
-        "normal": [{
-            "model": "avp:paradise_log_med"
-        }],
-        "inventory": [{
-            "model": "avp:paradise_log_med"
-        }],
-        "axis=y":    [{ "model": "avp:paradise_log_med" }],
-        "axis=z":     [{ "model": "avp:paradise_log_med", "x": 90 }],
-        "axis=x":     [{ "model": "avp:paradise_log_med", "x": 90, "y": 90 }],
-        "axis=none":   [{ "model": "avp:paradise_log_med" }]
+  "variants": {
+    "axis=y": {
+      "model": "avp:block/paradise_log_med"
+    },
+    "axis=z": {
+      "model": "avp:block/paradise_log_med_horizontal",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "avp:block/paradise_log_med_horizontal",
+      "x": 90,
+      "y": 90
     }
+  }
 }

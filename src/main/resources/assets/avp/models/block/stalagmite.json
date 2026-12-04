@@ -1,6 +1,7 @@
 {
-    "parent": "block/cross",
-    "textures": {
-        "cross": "avp:blocks/stalagmite"
-    }
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "avp:block/stalagmite"
+  },
+  "render_type": "minecraft:cutout"
 }

@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "avp:ore_enabled",
+      "ore": "lithium"
+    }
+  ],
+  "type": "neoforge:add_features",
+  "biomes": "#avp:has_ore/lithium",
+  "features": "avp:ore_lithium",
+  "step": "underground_ores"
+}

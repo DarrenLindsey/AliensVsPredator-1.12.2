@@ -1,6 +1,13 @@
 {
-    "variants": {
-        "half=bottom": { "model": "avp:industrialslab" },
-        "half=top": { "model": "avp:industrialslab_upper" }
+  "variants": {
+    "type=bottom": {
+      "model": "avp:block/industrialslab"
+    },
+    "type=top": {
+      "model": "avp:block/industrialslab_top"
+    },
+    "type=double": {
+      "model": "avp:block/industrialwall"
     }
+  }
 }

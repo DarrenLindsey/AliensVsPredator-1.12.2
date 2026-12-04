@@ -1,7 +1,7 @@
 {
-    "parent": "block/cube_column",
-    "textures": {
-        "end": "avp:blocks/paradise_large_log_top",
-        "side": "avp:blocks/paradise_large_log_side"
-    }
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "avp:block/paradise_large_log_top",
+    "side": "avp:block/paradise_large_log_side"
+  }
 }

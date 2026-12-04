@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_block"
+    },
+    {
+      "item": "minecraft:iron_block"
+    },
+    {
+      "item": "avp:part_sensor_array"
+    },
+    {
+      "item": "avp:part_motherboard"
+    },
+    {
+      "item": "avp:part_processor"
+    },
+    {
+      "item": "avp:part_powersupply"
+    },
+    {
+      "item": "avp:part_servo"
+    }
+  ],
+  "result": {
+    "id": "avp:joe_fabrication_kit",
+    "count": 1
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "avp:yautja_warrior",
+    "avp:yautja_berserker",
+    "avp:predator_hound"
+  ]
+}

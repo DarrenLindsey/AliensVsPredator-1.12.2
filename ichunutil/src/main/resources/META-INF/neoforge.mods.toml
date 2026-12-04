@@ -1,0 +1,32 @@
+# iChunUtil 1.0.3 (MC 1.21-1.21.1), built from iChun's source (github.com/iChun/iChunUtil, branch 1.21,
+# commit e809b85). Bundled inside AliensVsPredator as a jar-in-jar; licensed LGPL-3.0, see COPYING.LESSER.
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GNU Lesser General Public License v3.0"
+issueTrackerURL="https://github.com/iChun/iChunUtil/issues"
+
+[[mods]]
+    modId="ichunutil"
+    version="1.0.3"
+    displayName="iChunUtil"
+    displayURL="https://www.curseforge.com/members/ohaiichun/projects"
+    logoFile="icon.png"
+    authors="iChun"
+    description="Shared library mod required by most of iChun's Mods. (Bundled with AliensVsPredator for its Sync-based cloning.)"
+    displayTest="IGNORE_ALL_VERSION"
+
+[[mixins]]
+    config="ichunutil.mixins.json"
+
+[[dependencies.ichunutil]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.0,)"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.ichunutil]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21,1.22)"
+    ordering="NONE"
+    side="BOTH"

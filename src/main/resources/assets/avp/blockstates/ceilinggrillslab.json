@@ -1,6 +1,13 @@
 {
-    "variants": {
-        "half=bottom": { "model": "avp:ceilinggrillslab" },
-        "half=top": { "model": "avp:ceilinggrillslab_upper" }
+  "variants": {
+    "type=bottom": {
+      "model": "avp:block/ceilinggrillslab"
+    },
+    "type=top": {
+      "model": "avp:block/ceilinggrillslab_top"
+    },
+    "type=double": {
+      "model": "avp:block/ceilinggrill"
     }
+  }
 }

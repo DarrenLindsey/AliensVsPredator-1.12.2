@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,part=front": {
+      "model": "avp:block/sync_treadmill"
+    },
+    "facing=north,part=back": {
+      "model": "avp:block/sync_treadmill"
+    },
+    "facing=south,part=front": {
+      "model": "avp:block/sync_treadmill"
+    },
+    "facing=south,part=back": {
+      "model": "avp:block/sync_treadmill"
+    },
+    "facing=east,part=front": {
+      "model": "avp:block/sync_treadmill"
+    },
+    "facing=east,part=back": {
+      "model": "avp:block/sync_treadmill"
+    },
+    "facing=west,part=front": {
+      "model": "avp:block/sync_treadmill"
+    },
+    "facing=west,part=back": {
+      "model": "avp:block/sync_treadmill"
+    }
+  }
+}

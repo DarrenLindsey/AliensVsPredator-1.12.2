@@ -274,6 +274,27 @@ boundaries that aren't loaded.
 2. **Creative players** pass through, as spectators do.
 3. **Recipe:** no extra tier gate; the shaped recipe above is enough.
 
+## Addition: solid to the owner, Field Boots, punch-out doorway (Darren, 2026-12-03)
+
+- **SOLID setting:** a per-projector toggle (`SolidToTrusted`, panel button 13, off by default). When on, the field is
+  a full block to the owner and trusted players, and to their Joes, bonded Xenos and creative players. Spectators
+  still pass.
+- **Field Boots** (`avp:field_boots`): boots, 1 armour. To someone with access who is standing on top of a field
+  block, the block is solid. Sneaking drops them through when SOLID is off.
+- **Doorway:**
+  - Three punches within 40 ticks, by someone with access, open a 2×2 doorway for 40 ticks.
+  - The doorway is the block hit, one block beside it (relative to how the player faces), and the two above or below
+    them. Punched from above, the doorway lies flat on the roof.
+  - It's free, and the blocks are put back once the gap is clear of entities.
+  - The doorway isn't saved: a reload closes it.
+- **Tests:**
+  - `solidToOwnerSettingBlocksTheOwner`
+  - `fieldBootsStandOnTop`
+  - `threePunchesOpenADoorwayForTwoSeconds`
+  - `strangersPunchesOpenNothing`
+
+  These bring the gate to 45.
+
 ## Built differently (2026-12-03)
 
 Where the first build departs from this spec:

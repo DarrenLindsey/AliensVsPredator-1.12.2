@@ -10,10 +10,13 @@ import javax.annotation.Nullable;
 
 import org.avp.entity.joe.WorkingJoeEntity;
 import org.avp.entity.xenomorph.XenomorphEntity;
+import org.avp.registry.ModArmor;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -108,6 +111,12 @@ public final class FieldAccess
             return trusts(projector, xeno.bond().owner);
         }
         return false;
+    }
+
+    /** Field boots on the feet: a wearer with access can stand on the field. */
+    public static boolean wearsFieldBoots(Entity entity)
+    {
+        return entity instanceof LivingEntity living && living.getItemBySlot(EquipmentSlot.FEET).is(ModArmor.FIELD_BOOTS.get());
     }
 
     private static boolean trusts(FieldProjectorBlockEntity projector, @Nullable UUID id)

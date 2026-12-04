@@ -25,7 +25,17 @@ On Windows with Java 21 and the dependencies already cached:
   The gate does not verify unscripted hive behavior, production-world
   pathfinding, rendering, modpack compatibility, or deployment.
 
-## Latest run (2026-12-03, port/1.21.1 with the Containment Field)
+## Latest run (2026-12-03, port/1.21.1 with SOLID, Field Boots and the doorway)
+
+    .\gradlew.bat -I tools/avp-smoke/init.gradle build verifyAvpSmokeGate runAvpSmoke --console=plain
+
+45 required tests passed on NeoForge 21.1.77 (log SHA-256
+`767a7d6797a1c8450b2171c9fefd3f07b026b434d6c4979323b9d0573f55faed`), adding four
+`ContainmentFieldSmoke` tests for the SOLID setting, Field Boots and the
+three-punch doorway. The fake owner player is shared between parallel tests,
+so each test moves it into place just before checking.
+
+## Earlier run (2026-12-03, port/1.21.1 with the Containment Field)
 
     .\gradlew.bat -I tools/avp-smoke/init.gradle build verifyAvpSmokeGate runAvpSmoke --console=plain
 

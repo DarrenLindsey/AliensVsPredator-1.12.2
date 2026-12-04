@@ -1290,5 +1290,6 @@
   "message.avp.field_not_owner": "Only the projector's owner can change it",
   "message.avp.field_unknown_player": "No player named %s is known to this server",
   "message.avp.field_trusted": "%s may now pass the field",
-  "message.avp.field_untrusted": "%s may no longer pass the field"
+  "message.avp.field_untrusted": "%s may no longer pass the field",
+  "item.avp.field_boots": "Field Boots"
 }

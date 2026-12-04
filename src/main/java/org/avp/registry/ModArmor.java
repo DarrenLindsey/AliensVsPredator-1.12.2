@@ -38,6 +38,12 @@ public final class ModArmor
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> XENO = material("xeno", 3, 7, 6, 3, 2.0F, 0.05F, 15,
             SoundEvents.ARMOR_EQUIP_TURTLE, "avp:royaljelly");
 
+    /** Containment Field boots: let a wearer with access stand on their own field (ADR 0012). Uses the pressure-suit look for now. */
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> FIELD = material("field", 0, 0, 0, 1, 0F, 0F, 10,
+            SoundEvents.ARMOR_EQUIP_IRON, "avp:part_sensor_array");
+    public static final DeferredItem<Item> FIELD_BOOTS = ModItems.ITEMS.register("field_boots",
+            () -> new ArmorItem(FIELD, ArmorItem.Type.BOOTS, new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(15))));
+
     /** set name -> [helmet, chestplate, leggings, boots] */
     public static final Map<String, List<DeferredItem<Item>>> SETS = new java.util.LinkedHashMap<>();
 
@@ -48,6 +54,7 @@ public final class ModArmor
         set("mk50", MK50, 15);
         set("pressure", PRESSURE, 12);
         set("xeno", XENO, 30);
+        Tab.BLOCKS.add(FIELD_BOOTS);
     }
 
     private static DeferredHolder<ArmorMaterial, ArmorMaterial> material(String name, int helm, int chest, int legs, int boots,

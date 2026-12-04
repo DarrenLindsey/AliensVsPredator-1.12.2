@@ -23,7 +23,7 @@ public class FieldProjectorScreen extends AbstractContainerScreen<FieldProjector
     {
         super(menu, inv, title);
         imageWidth = 196;
-        imageHeight = 166;
+        imageHeight = 182;
     }
 
     @Override
@@ -43,6 +43,7 @@ public class FieldProjectorScreen extends AbstractContainerScreen<FieldProjector
         }
         addRenderableWidget(new SeegsonTerminalScreen.TermButton(x + 124, y + 70, 30, 14, "SHOCK", () -> press(11), false));
         addRenderableWidget(new SeegsonTerminalScreen.TermButton(x + 156, y + 70, 32, 14, "MODE", () -> press(12), false));
+        addRenderableWidget(new SeegsonTerminalScreen.TermButton(x + 8, y + 162, 56, 14, "SOLID", () -> press(13), false));
     }
 
     private void press(int id)
@@ -84,6 +85,8 @@ public class FieldProjectorScreen extends AbstractContainerScreen<FieldProjector
         {
             g.drawCenteredString(font, labels[i], 8 + i * 46 + 21, 94, LCD_TEXT);
         }
+        g.drawString(font, menu.data.get(12) == 1 ? "SOLID TO YOU" : "YOU WALK THROUGH", 68, 166,
+                menu.data.get(12) == 1 ? HAZARD : LCD_DIM, false);
         g.drawString(font, "TRUSTED (shift-use a name tag)", 12, 114, LCD_DIM, false);
         int line = 0;
         if (minecraft.level != null && minecraft.level.getBlockEntity(menu.pos) instanceof FieldProjectorBlockEntity be)

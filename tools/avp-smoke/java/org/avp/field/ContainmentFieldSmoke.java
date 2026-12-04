@@ -10,6 +10,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -19,6 +21,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.avp.block.entity.PowerMachineBlockEntity;
 import org.avp.config.AvpConfig;
 import org.avp.entity.xenomorph.XenoBrain;
+import org.avp.registry.ModArmor;
 import org.avp.registry.ModBlocks;
 import org.avp.registry.ModEntities;
 
@@ -255,5 +258,94 @@ public final class ContainmentFieldSmoke {
         state.randomTick(test.getLevel(), pos, test.getLevel().getRandom());
         test.assertTrue(test.getBlockState(orphan).isAir(), "An orphaned field block did not remove itself");
         test.succeed();
+    }
+
+    // ------------------------------------------------------------------ solid to the owner, boots, doorways
+
+    private static net.minecraft.server.level.ServerPlayer owner(GameTestHelper test, BlockPos local, float yaw) {
+        var player = FakePlayerFactory.get(test.getLevel(), new GameProfile(OWNER, "field_owner"));
+        var at = test.absolutePos(local);
+        player.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0);
+        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        return player;
+    }
+
+    @GameTest(template = "colony_outage_empty", timeoutTicks = 100)
+    public static void solidToOwnerSettingBlocksTheOwner(GameTestHelper test) {
+        var be = raised(test);
+        test.runAtTickTime(60, () -> {
+            // the fake owner is shared between parallel tests, so place it just before use
+            var player = owner(test, new BlockPos(5, 1, 5), 180);
+            var level = test.getLevel();
+            var pos = test.absolutePos(new BlockPos(5, 1, 4));
+            var state = level.getBlockState(pos);
+            test.assertTrue(state.getCollisionShape(level, pos, CollisionContext.of(player)).isEmpty(), "The owner was blocked with the setting off");
+            be.button(player, 13);
+            test.assertTrue(be.solidToTrusted(), "The SOLID button did not switch the setting on");
+            test.assertTrue(!state.getCollisionShape(level, pos, CollisionContext.of(player)).isEmpty(), "The owner walked through a solid-to-owner field");
+            test.assertTrue(be.isUp() && fieldBlocks(test, wall(test, be)) == 15, "Switching SOLID took the field down");
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "colony_outage_empty", timeoutTicks = 100)
+    public static void fieldBootsStandOnTop(GameTestHelper test) {
+        var be = raised(test);
+        // standing on top of the wall (y = 4 is the top of the 3-high wall's last row at y = 3)
+        test.runAtTickTime(60, () -> {
+            var player = owner(test, new BlockPos(5, 4, 4), 180);
+            var level = test.getLevel();
+            var pos = test.absolutePos(new BlockPos(5, 3, 4));
+            var state = level.getBlockState(pos);
+            test.assertTrue(state.getCollisionShape(level, pos, CollisionContext.of(player)).isEmpty(), "The owner stood on the field without boots");
+            player.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModArmor.FIELD_BOOTS.get()));
+            test.assertTrue(!state.getCollisionShape(level, pos, CollisionContext.of(player)).isEmpty(), "Field boots did not hold the owner up");
+            var below = owner(test, new BlockPos(5, 1, 5), 180); // the same fake player, moved below
+            below.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModArmor.FIELD_BOOTS.get()));
+            var side = test.absolutePos(new BlockPos(5, 1, 4));
+            test.assertTrue(level.getBlockState(side).getCollisionShape(level, side, CollisionContext.of(below)).isEmpty(),
+                    "Field boots blocked the owner walking into the side of the field");
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "colony_outage_empty", timeoutTicks = 160)
+    public static void threePunchesOpenADoorwayForTwoSeconds(GameTestHelper test) {
+        var be = raised(test);
+        var hit = test.absolutePos(new BlockPos(5, 1, 4));
+        test.runAtTickTime(60, () -> {
+            var player = owner(test, new BlockPos(5, 1, 5), 180);
+            be.button(player, 13); // solid to the owner
+            var level = test.getLevel();
+            var state = level.getBlockState(hit);
+            state.attack(level, hit, player);
+            state.attack(level, hit, player);
+            test.assertTrue(level.getBlockState(hit).is(ModBlocks.CONTAINMENT_FIELD.get()), "Two punches opened the field");
+            int before = be.stored();
+            state.attack(level, hit, player);
+            int open = 0;
+            for (BlockPos p : wall(test, be)) if (be.isHole(p) && level.getBlockState(p).isAir()) open++;
+            test.assertTrue(open == 4 && level.getBlockState(hit).isAir(), "Three punches should open a 2 x 2 doorway; open=" + open);
+            test.assertTrue(be.stored() == before, "Opening the doorway cost power");
+        });
+        test.runAtTickTime(90, () -> test.assertTrue(test.getLevel().getBlockState(hit).isAir(), "The doorway closed too soon"));
+        test.runAtTickTime(130, () -> {
+            test.assertTrue(fieldBlocks(test, wall(test, be)) == 15, "The doorway did not close after 2 seconds: "
+                    + fieldBlocks(test, wall(test, be)) + "/15");
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "colony_outage_empty", timeoutTicks = 100)
+    public static void strangersPunchesOpenNothing(GameTestHelper test) {
+        var be = raised(test);
+        var stranger = FakePlayerFactory.get(test.getLevel(), new GameProfile(UUID.randomUUID(), "field_puncher"));
+        var hit = test.absolutePos(new BlockPos(5, 1, 4));
+        test.runAtTickTime(60, () -> {
+            var level = test.getLevel();
+            for (int i = 0; i < 5; i++) level.getBlockState(hit).attack(level, hit, stranger);
+            test.assertTrue(fieldBlocks(test, wall(test, be)) == 15, "A stranger punched a hole in the field");
+            test.succeed();
+        });
     }
 }

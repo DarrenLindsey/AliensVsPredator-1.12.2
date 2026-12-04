@@ -59,7 +59,12 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
     private final Map<UUID, String> trusted = new LinkedHashMap<>();
     private FieldShape shape = FieldShape.WALL;
     private int width = 9, height = 5, depth = 9, offset = 1, mode = MODE_OFF;
-    private boolean shock = true, up;
+    private boolean shock = true, up, solidToTrusted;
+    /** Doorways punched open by someone with access: position -> game time it closes. */
+    private final Map<BlockPos, Long> holes = new java.util.HashMap<>();
+    /** Punches toward a doorway: player -> {count, game time of the last punch}. */
+    private final Map<UUID, long[]> punches = new java.util.HashMap<>();
+    public static final int HOLE_TICKS = 40, PUNCHES = 3;
     private long lastChange = -SWITCH_DELAY;
     /** Positions still to place (not saved: a loaded projector that is up works them out again). */
     private final Deque<BlockPos> pending = new ArrayDeque<>();
@@ -86,6 +91,7 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
                 case 9 -> Math.min(placed, 32_000);
                 case 10 -> Math.min(total, 32_000);
                 case 11 -> Math.min(upkeepPerSecond(), 32_000);
+                case 12 -> solidToTrusted ? 1 : 0;
                 default -> 0;
             };
         }
@@ -98,7 +104,7 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
         @Override
         public int getCount()
         {
-            return 12;
+            return 13;
         }
     };
 
@@ -158,6 +164,17 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
     public boolean trusts(UUID id)
     {
         return id.equals(owner) || trusted.containsKey(id);
+    }
+
+    /** On: the field is solid to its owner and trusted players too (field boots, or three punches, get them through). */
+    public boolean solidToTrusted()
+    {
+        return solidToTrusted;
+    }
+
+    public boolean isHole(BlockPos pos)
+    {
+        return holes.containsKey(pos);
     }
 
     public int upkeepPerSecond()
@@ -261,12 +278,76 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
             case 10 -> offset = Math.min(MAX_OFFSET, offset + 1);
             case 11 -> shock = !shock;
             case 12 -> mode = (mode + 1) % 3;
+            case 13 -> solidToTrusted = !solidToTrusted;
             default ->
             {
                 return;
             }
         }
-        changed(id != 12);
+        changed(id != 12 && id != 13);
+    }
+
+    /**
+     * A punch on the field by someone with access. The third within 2 seconds opens a 2 x 2 doorway (the block hit,
+     * one beside it and the two above or below) for {@link #HOLE_TICKS} ticks, free of charge.
+     */
+    public void punch(Player player, BlockPos hit)
+    {
+        if (!(level instanceof ServerLevel server) || !up)
+        {
+            return;
+        }
+        long now = server.getGameTime();
+        long[] p = punches.computeIfAbsent(player.getUUID(), k -> new long[2]);
+        if (now - p[1] > HOLE_TICKS)
+        {
+            p[0] = 0;
+        }
+        p[0]++;
+        p[1] = now;
+        if (p[0] < PUNCHES)
+        {
+            server.playSound(null, hit, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.6F);
+            return;
+        }
+        p[0] = 0;
+        openHole(server, hit, player);
+    }
+
+    private void openHole(ServerLevel server, BlockPos hit, Player player)
+    {
+        FieldOwnership ownership = FieldOwnership.get(server);
+        Direction look = player.getDirection();
+        boolean fromAbove = player.getY() >= hit.getY() + 0.5;
+        Direction[] firsts = fromAbove ? new Direction[] { look, look.getOpposite() } : new Direction[] { Direction.UP, Direction.DOWN };
+        Direction[] seconds = { look.getClockWise(), look.getCounterClockWise() };
+        List<BlockPos> best = List.of(hit);
+        for (Direction a : firsts)
+        {
+            for (Direction b : seconds)
+            {
+                List<BlockPos> square = List.of(hit, hit.relative(a), hit.relative(b), hit.relative(a).relative(b));
+                List<BlockPos> mine = new ArrayList<>();
+                for (BlockPos q : square)
+                {
+                    if (worldPosition.equals(ownership.owner(q)) && server.getBlockState(q).is(ModBlocks.CONTAINMENT_FIELD.get()))
+                    {
+                        mine.add(q);
+                    }
+                }
+                if (mine.size() > best.size())
+                {
+                    best = mine;
+                }
+            }
+        }
+        long closes = server.getGameTime() + HOLE_TICKS;
+        for (BlockPos q : best)
+        {
+            holes.put(q.immutable(), closes);
+            server.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        server.playSound(null, hit, net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, net.minecraft.sounds.SoundSource.BLOCKS, 0.7F, 1.8F);
     }
 
     /**
@@ -373,6 +454,18 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
                 }
             }
         }
+        if (!holes.isEmpty())
+        {
+            holes.entrySet().removeIf(e ->
+            {
+                if (e.getValue() <= now)
+                {
+                    pending.addFirst(e.getKey()); // waits for anyone still standing in the gap
+                    return true;
+                }
+                return false;
+            });
+        }
         place(server, ownership);
         if (now % 20 == 0)
         {
@@ -418,6 +511,7 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
         }
         boolean was = up;
         up = false;
+        holes.clear();
         placed = 0;
         pending.clear();
         retry.clear();
@@ -436,6 +530,10 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
         while (budget > 0 && !pending.isEmpty())
         {
             BlockPos p = pending.poll();
+            if (holes.containsKey(p))
+            {
+                continue;
+            }
             if (!server.isLoaded(p))
             {
                 retry.add(p);
@@ -476,7 +574,7 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
     {
         for (BlockPos p : ownership.owned(worldPosition))
         {
-            if (!server.isLoaded(p) || pending.contains(p))
+            if (!server.isLoaded(p) || holes.containsKey(p) || pending.contains(p))
             {
                 continue;
             }
@@ -560,6 +658,7 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
         tag.putInt("Depth", depth);
         tag.putInt("Offset", offset);
         tag.putBoolean("Shock", shock);
+        tag.putBoolean("SolidToTrusted", solidToTrusted);
         tag.putString("Mode", mode == MODE_ON ? "ON" : mode == MODE_REDSTONE ? "REDSTONE" : "OFF");
         tag.putBoolean("Up", up);
         tag.putInt("Placed", placed);
@@ -594,6 +693,7 @@ public class FieldProjectorBlockEntity extends BlockEntity implements MenuProvid
         depth = tag.contains("Depth") ? tag.getInt("Depth") : 9;
         offset = tag.getInt("Offset");
         shock = !tag.contains("Shock") || tag.getBoolean("Shock");
+        solidToTrusted = tag.getBoolean("SolidToTrusted");
         mode = switch (tag.getString("Mode"))
         {
             case "ON" -> MODE_ON;

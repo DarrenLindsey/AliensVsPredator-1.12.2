@@ -25,7 +25,7 @@ public class FieldProjectorMenu extends AbstractContainerMenu
 
     public FieldProjectorMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf)
     {
-        this(id, inv, new SimpleContainerData(12), buf.readBlockPos(), null);
+        this(id, inv, new SimpleContainerData(13), buf.readBlockPos(), null);
     }
 
     public FieldProjectorMenu(int id, Inventory inv, FieldProjectorBlockEntity be)

@@ -12,7 +12,7 @@ gradle.beforeProject { p ->
                     'data/avp/structure/colony_outage_empty.nbt'
         }
         // Update deliberately when the set of required smoke tests changes.
-        int expectedRequiredTests = 41
+        int expectedRequiredTests = 45
         p.tasks.register('verifyAvpSmokeGate') {
             group = 'verification'
             description = 'Checks that the AVP evidence gate rejects silent and partial test runs.'

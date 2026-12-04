@@ -22,6 +22,7 @@ I = iron ingot, P = processor, S = sensor array, C = power supply, X = block of 
    - **OFS**: how far in front of the projector the field starts
    - **SHOCK**: whether the field hurts whatever touches it without access (on by default)
    - **MODE**: OFF, ON, or REDSTONE (up while the projector has a redstone signal)
+   - **SOLID**: off (the default), you and your people walk through; on, the field is solid to you too
 4. **Raise it:** set MODE to ON. Raising costs a one-off charge, then the field builds a few blocks per tick.
 
 Only the owner can change the settings. Changing the shape or size while the field is up takes it down, and it comes
@@ -53,6 +54,14 @@ back up 2 seconds later.
 - bonded Xenos owned by the owner or a trusted player
 
 Everything else is stopped, items and arrows included. With shock on, a stranger touching the field takes 4 damage.
+
+**Getting past a solid field, or standing on any field:**
+- **Field Boots** (craft: `I I` / `ISI`, with I = iron ingot and S = sensor array). Wear them and anyone with access
+  can stand on top of the field, so a box or dome roof works as a floor. Sneak to drop through when SOLID is off.
+  They don't hold you up on a field you have no access to.
+- **Punch your way out:** someone with access punches the field three times within 2 seconds. That opens a 2×2
+  doorway (the block hit, one beside it, and the two above or below) for 2 seconds. It's free, and it closes once
+  the gap is clear. Strangers' punches only drain the projector and shock them.
 
 **Trusting a player:** rename a name tag to their name on an anvil, then shift-right-click the projector with it.
 Do it again to remove them. The panel lists who is trusted.

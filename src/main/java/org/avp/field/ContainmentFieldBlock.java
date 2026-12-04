@@ -61,10 +61,25 @@ public class ContainmentFieldBlock extends Block
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context)
     {
-        if (context instanceof EntityCollisionContext ec && ec.getEntity() != null && getter instanceof Level level
-                && FieldAccess.allows(level, pos, ec.getEntity()))
+        if (context instanceof EntityCollisionContext ec && ec.getEntity() instanceof Entity entity && getter instanceof Level level)
         {
-            return Shapes.empty();
+            if (entity.isSpectator())
+            {
+                return Shapes.empty();
+            }
+            FieldProjectorBlockEntity projector = FieldAccess.projectorFor(level, pos);
+            boolean access = entity instanceof Player player && player.isCreative()
+                    || projector != null && FieldAccess.allows(projector, entity);
+            if (access)
+            {
+                // "Solid to owner" on the projector, or field boots worn while standing on top (sneak to drop through)
+                if (projector != null && projector.solidToTrusted()
+                        || FieldAccess.wearsFieldBoots(entity) && !context.isDescending() && context.isAbove(Shapes.block(), pos, false))
+                {
+                    return Shapes.block();
+                }
+                return Shapes.empty();
+            }
         }
         return state.getValue(SHOCK) ? SHOCK_SHAPE : Shapes.block();
     }
@@ -122,6 +137,12 @@ public class ContainmentFieldBlock extends Block
         FieldProjectorBlockEntity projector = FieldAccess.projectorFor(level, pos);
         if (projector == null)
         {
+            return;
+        }
+        if (FieldAccess.allows(projector, player))
+        {
+            // someone with access: three quick punches open a 2 x 2 doorway for 2 seconds
+            projector.punch(player, pos);
             return;
         }
         projector.drain(AvpConfig.server(AvpConfig.SERVER.fieldHitCost));
